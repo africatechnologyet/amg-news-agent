@@ -627,7 +627,7 @@ def el_person(pp):
     return to_np(s)
 
 def el_picframe(cap):
-    w, h = 560, 315 + 46
+    w, h = CW, CH + 46
     s, c = surf(w + 12, h + 12)
     rrect(c, 4, 4, w + 4, h + 4, 18); glass_fill(c)
     c.set_source_rgba(1, 1, 1, 0.32); c.set_line_width(2); c.stroke()
@@ -640,12 +640,14 @@ def el_picframe(cap):
     c.set_source_rgb(*RED); c.rectangle(w - 70, h - 22, 56, 6); c.fill()
     return to_np(s)
 
+CW, CH = 960, 540  # picture / video card: centred, about a third of the screen
+CX, CY = (W - CW - 12) // 2, 400
 def pic_frame(big, t, dur):
-    z = 1.0 + 0.08 * min(1, t / dur); cw, ch = int(672 / z), int(378 / z)
-    x0 = int((672 - cw) * 0.5 + 10 * math.sin(t * 0.3)); y0 = (378 - ch) // 2
+    bh, bw = big.shape[:2]; z = 1.0 + 0.08 * min(1, t / dur); cw, ch = int(bw / z), int(bh / z)
+    x0 = int((bw - cw) * 0.5 + 10 * math.sin(t * 0.3)); y0 = (bh - ch) // 2
     crop = big[y0:y0 + ch, x0:x0 + cw]
-    img = cv2.resize(crop, (560, 315), interpolation=cv2.INTER_AREA)
-    return np.dstack([img, np.full((315, 560), 255, np.uint8)])
+    img = cv2.resize(crop, (CW, CH), interpolation=cv2.INTER_CUBIC)
+    return np.dstack([img, np.full((CH, CW), 255, np.uint8)])
 
 def el_iconcard(kind, cap):
     w, h = 330, 300
@@ -661,7 +663,7 @@ def el_number(txt, size=170):
     return el_text(txt, size, FB, padx=4, h=int(size * 1.05))
 
 def el_caption(txt):
-    s, c = surf(560, 40); font(c, FM, 22)
+    s, c = surf(330, 40); font(c, FM, 19)
     c.set_source_rgb(*RED); c.rectangle(0, 12, 22, 14); c.fill()
     c.set_source_rgba(1, 1, 1, 0.7); spaced(c, 34, 28, txt, 3)
     return to_np(s)
@@ -729,7 +731,7 @@ def el_loc(title, sub):
 
 # ---------------- subtitles ----------------
 VOFF = 0.5  # narration starts 0.5 s into every scene (make_edition.py)
-SUBY = 1530
+SUBY = 1585
 try: VLEN = json.load(open(os.path.join(WORK, 'vlen.json')))
 except Exception: VLEN = {}
 SUBS_ON = ED.get('subtitles', True) and os.environ.get('AMG_SUBS', '1') != '0'
@@ -836,7 +838,7 @@ def draw_subs(f, subs, t):
             break
 
 # ---------------- scenes ----------------
-PINX, PINY = 540, 1470
+PINX, PINY = 540, 1545
 FLY, INK0, INK1 = 0.9, 0.55, 1.55   # camera fly-in, red ink spread window (s)
 _rng = np.random.default_rng(3)
 _n = cv2.resize(_rng.random((H // 24, W // 24)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
@@ -872,8 +874,9 @@ def scene_story(i, frames=None):
     NSZ = 170
     if st['num']:
         E['cap'] = el_caption(st['num'][3]); v = st['num'][1]
+        s_, c_ = surf(348, 208); rrect(c_, 4, 4, 340, 200, 26); glass_fill(c_, 0.5); c_.set_source_rgba(1, 1, 1, 0.3); c_.set_line_width(2); c_.stroke(); E['nbox'] = to_np(s_)
         ft = f"{st['num'][0]}{v:.1f}{st['num'][2]}" if isinstance(v, float) else f"{st['num'][0]}{v:,}{st['num'][2]}"
-        NSZ = fit_size(ft, 150, 400)
+        NSZ = fit_size(ft, 110, 290)
     T_HEAD, T_PIN, T_CARD, T_NUM, T_SRC = 0.55, 1.0, 1.15, 1.45, 2.1
     SUBS = make_subs(str(i), st.get('narration', ''))
     LINK = st.get('link'); P2 = P(LINK[0], LINK[1]) if LINK else None
@@ -920,19 +923,21 @@ def scene_story(i, frames=None):
         if op > 0:
             if PEOPLE:  # people replace the picture: square name cards with status badges
                 for j, el in enumerate(PEOPLE[:2 if st['num'] else 4]):
-                    po, ps = pop_in(t, T_CARD + 0.15 * j, 0.4); comp(f, el, 50 + j * 250, 440 + 5 * math.sin(t * 2 + j), po * K, ps)
-            elif QC is not None: comp(f, QC, 50, 432, op * K, sc)
+                    po, ps = pop_in(t, T_CARD + 0.15 * j, 0.4); comp(f, el, 50 + j * 250, CY + 40 + 5 * math.sin(t * 2 + j), po * K, ps)
+            elif QC is not None:  # post card fills the picture slot (left of the number box when there is one)
+                qh, qw = QC.shape[:2]; qs = min(1.55, (CW if not st['num'] else CW - 360) / qw); qcx = W / 2 if not st['num'] else CX + (CW - 350) / 2
+                comp(f, QC, qcx - qw / 2, CY + (CH + 46 - qh) / 2, op * K, sc * qs)
             else:
-                comp(f, E['pframe'], 50, 432, op * K, sc, blur=True)
+                comp(f, E['pframe'], CX, CY, op * K, sc, blur=True)
                 bob = 6 * math.sin(t * 2.1)
-                if CLIP: pf = np.dstack([CLIP[int((t - T_CARD) * 15) % len(CLIP)], np.full((315, 560), 255, np.uint8)])
+                if CLIP: pf = np.dstack([cv2.resize(CLIP[int((t - T_CARD) * 15) % len(CLIP)], (CW, CH), interpolation=cv2.INTER_LINEAR), np.full((CH, CW), 255, np.uint8)])
                 else: pf = pic_frame(PIC, t, dur)
-                comp(f, pf, 56 + (1 - sc) * 280, 438 + bob + (1 - sc) * 180, op * K, sc)
+                comp(f, pf, CX + 6 + (1 - sc) * CW / 2, CY + 6 + bob + (1 - sc) * (CH + 46) / 2, op * K, sc)
         if st['num'] and t > T_NUM:
             pre, val, suf, _ = st['num']; p = prog(t, T_NUM, 1.0)
             txt = f"{pre}{val * p:.1f}{suf}" if isinstance(val, float) else f"{pre}{int(round(val * p)):,}{suf}"
             o2, s2_ = pop_in(t, T_NUM, 0.4)
-            comp(f, el_number(txt, NSZ), 640, 470, o2 * K, s2_); comp(f, E['cap'], 646, 640, prog(t, T_NUM + 0.3, 0.4) * K)
+            comp(f, E['nbox'], W - 56 - 340, CY - 10, o2 * K, s2_, blur=True); comp(f, el_number(txt, NSZ), W - 56 - 322, CY + 4, o2 * K, s2_); comp(f, E['cap'], W - 56 - 316, CY + 140, prog(t, T_NUM + 0.3, 0.4) * K)
         p = prog(t, T_PIN, 0.5)
         if GLOBAL:  # many pins dropping across continents
             gp_ = ease_io(min(t, FLY) / FLY); R_ = 380 + 120 * gp_ + 12 * t / dur; glon_ = st['lon'] - 40 * (1 - gp_) + 2.5 * t / dur
@@ -952,7 +957,7 @@ def scene_story(i, frames=None):
             if FL is not None:
                 fo, fs = pop_in(t, T_PIN + 0.15, 0.4); comp(f, wave_flag(FL, t), PINX + 3, ly + lh + 4, fo * K, fs)
             lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], PINX - 40, ly, lo * K, ls, blur=True)
-        so, ss = pop_in(t, T_SRC, 0.45); comp(f, E['src'], 56, 836, so * K, ss, blur=True)
+        so, ss = pop_in(t, T_SRC, 0.45); comp(f, E['src'], 56, CY + CH + 46 + 26, so * K, ss, blur=True)
         if ex > 0:  # story outro: push-in zoom, crimson light sweep, dip
             z = 1 + 0.10 * ex * ex; cw, ch = int(W / z), int(H / z)
             f = cv2.resize(f[(H - ch) // 2:(H - ch) // 2 + ch, (W - cw) // 2:(W - cw) // 2 + cw], (W, H), interpolation=cv2.INTER_LINEAR)

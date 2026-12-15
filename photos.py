@@ -38,7 +38,7 @@ def search(query, n=12, titles=None):
                     "credit": f"ፎቶ: {artist[:28]} · {lic}", "license": lic})
     return out
 
-def fetch(photo, dst_dir):
+def _fetch(photo, dst_dir):
     """photo: {"commons": "search words"} or {"file": "local path"} (+ optional "credit"). Returns (path, credit, page) or None."""
     if photo.get("file"):
         return (photo["file"], photo.get("credit", ""), "") if os.path.exists(photo["file"]) else None
@@ -52,7 +52,7 @@ def fetch(photo, dst_dir):
             print("photo download failed:", hit["title"], e)
     return None
 
-def to_card(path, w=672, h=378):
+def to_card(path, w=1152, h=648):
     """Centre-crop to 16:9 and size for the picture card (the card pans across it)."""
     im = cv2.imread(path); ih, iw = im.shape[:2]; r = w / h
     if iw / ih > r: nw = int(ih * r); im = im[:, (iw - nw) // 2:(iw - nw) // 2 + nw]
@@ -70,7 +70,22 @@ if __name__ == "__main__":  # review helper: python3 photos.py "search words" OU
         except Exception as e: print(i, h["title"], "download failed", e)
 
 
-def fetch_video(spec, dst_dir, seconds=12):
+MCACHE = os.path.expanduser(os.environ.get("AMG_MEDIA_CACHE", "~/.cache/amg_media"))
+def _cached(kind, spec, fn, *args):
+    """Reuse a fetched clip/photo for the same spec on rebuilds (avoids rate limits)."""
+    import hashlib, shutil
+    os.makedirs(MCACHE, exist_ok=True); key = hashlib.md5((kind + json.dumps(spec, sort_keys=True)).encode()).hexdigest()
+    meta = os.path.join(MCACHE, key + ".json")
+    if os.path.exists(meta):
+        m = json.load(open(meta))
+        if os.path.exists(m["path"]): return m["path"], m["credit"], m["page"]
+    got = fn(spec, *args)
+    if got:
+        keep = os.path.join(MCACHE, key + os.path.splitext(got[0])[1]); shutil.copy(got[0], keep)
+        json.dump({"path": keep, "credit": got[1], "page": got[2]}, open(meta, "w"))
+    return got
+
+def _fetch_video(spec, dst_dir, seconds=12):
     """spec: {"commons_file": "File:….webm", "start": 0} or {"file": "path", "credit": "…"}. Returns (clip.mp4 560x315 15 fps, credit, page)."""
     import subprocess
     if spec.get("file"):
@@ -110,7 +125,7 @@ def fetch_video(spec, dst_dir, seconds=12):
         h = hits[0]; src = os.path.join(dst_dir, "vsrc_" + re.sub(r"\W+", "_", h["title"])[:50] + os.path.splitext(h["orig"])[1])
         open(src, "wb").write(_get(h["orig"])); credit, page = spec.get("credit") or "ቪዲዮ: " + h["credit"].split(": ", 1)[-1], h["page"]
     out = os.path.join(dst_dir, "vclip_" + re.sub(r"\W+", "_", os.path.basename(src))[:50] + ".mp4")
-    vf = "scale=672:378:force_original_aspect_ratio=increase,crop=672:378,scale=560:316,fps=15"
+    vf = "scale=672:378:force_original_aspect_ratio=increase,crop=672:378,scale=960:540,fps=15"
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(spec.get("start", 0)), "-i", src, "-t", str(seconds), "-an", "-vf", vf,
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", out], check=True)
     return out, credit, page
@@ -121,5 +136,9 @@ def load_clip(path):
     while True:
         ok, f = cap.read()
         if not ok: break
-        fr.append(cv2.resize(f, (560, 315), interpolation=cv2.INTER_AREA) if f.shape[:2] != (315, 560) else f)
+        fr.append(f)
     return fr
+
+
+def fetch(photo, dst_dir): return _cached("photo", photo, _fetch, dst_dir)
+def fetch_video(spec, dst_dir, seconds=12): return _cached("video", spec, _fetch_video, dst_dir, seconds)
