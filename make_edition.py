@@ -38,7 +38,7 @@ def main(src, out):
     run(sys.executable, os.path.join(HERE, "music.py")); run(sys.executable, os.path.join(HERE, "sfx.py"))
     inputs, filt, acc = [], [], 0
     for k, n in enumerate(names):
-        off = acc + (0.5 if n == "intro" else 0.45); acc += durs[n]
+        off = acc + 0.5; acc += durs[n]  # voice starts with the typed headline
         inputs += ["-i", f"voice_{n}.wav"]; filt.append(f"[{k}:a]adelay={int(off*1000)}|{int(off*1000)},apad[v{k}]")
     filt.append("".join(f"[v{k}]" for k in range(len(names))) + f"amix=inputs={len(names)}:normalize=0,atrim=0:{acc}[voice]")
     run("ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", ";".join(filt), "-map", "[voice]", "-ac", "2", "voice.wav")
