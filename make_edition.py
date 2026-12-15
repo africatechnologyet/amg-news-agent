@@ -64,5 +64,9 @@ def main(src, out):
         for n in names: f.write(f"[{n}] {lines[n]}\n")
         f.write("\nSources:\n" + "\n".join(ed.get("source_urls", [])) + "\n")
     print("DONE", out, round(acc, 1), "s", vsrc)
+    ig = os.path.splitext(out)[0] + " IG.mp4"  # Instagram copy: under its 100 MB limit, fast start
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", out, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-maxrate", "5M",
+                    "-bufsize", "10M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", ig], check=True)
+    print("INSTAGRAM", ig, os.path.getsize(ig) // 1_000_000, "MB")
 
 if __name__ == "__main__": main(sys.argv[1], sys.argv[2])

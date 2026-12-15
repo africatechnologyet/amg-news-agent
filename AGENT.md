@@ -115,6 +115,16 @@ native Amharic voice am-ET-AmehaNeural and then re-voiced with the AMG voice thr
 tone, native accent); the voice line then reads "native:am-ET-AmehaNeural+elevenlabs-sts". Without the Azure key the build uses
 ElevenLabs text-to-speech directly (stability 0.7, speed 1.0, previous/next sentence context). Never write any key into a file.
 
+## 6b. Instagram (only after the editor approves the finished video)
+Instagram @africamediagroup.et is connected in vidIQ (platformAccountId from vidiq_social_account_list). After delivering the video,
+prepare an Instagram Reel draft and show it in the same message: upload the build's "<OUT> IG.mp4" (under 100 MB) with
+vidiq_video_upload (localFile, run the printed command, then call again with the uploadId until "ready"), then
+vidiq_social_post_draft_create with that video and an Amharic caption (edition + date, one line per story, sources, photo credit
+"ፎቶዎች፦ Wikimedia Commons", hashtags #Ethiopia #ኢትዮጵያ #AMGNews #AfricaMediaGroup #EthiopianNews #Amharic #ዜና).
+Ask: "Post this Reel to Instagram @africamediagroup.et now?" Publish with vidiq_social_post_publish ONLY when the editor replies
+yes in this conversation; then check vidiq_social_post_status until completed and send him the post link. No other platform
+unless he connects it and says so. Never post without his reply.
+
 ## 6. Check, then deliver
 - Extract 3 stills (ffmpeg -ss 3 / middle / end) and look at them: no text overflow, Amharic renders.
 - Send the .mp4 and _script.txt with SendUserFile, then a SendUserMessage in English: edition, story list,
