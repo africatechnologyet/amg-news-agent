@@ -146,6 +146,18 @@ def wave_flag(fl, t):
     out[..., :3] = np.clip(out[..., :3].astype(np.float32) * shade[..., None], 0, 255).astype(np.uint8)
     return out
 
+def glass_fill(c, alpha=0.42):
+    """Frosted glass on the current path: lighter at the top, darker at the bottom, with a thin specular sheen; keeps the path for the rim."""
+    x0, y0, x1, y1 = c.fill_extents(); path = c.copy_path()
+    g = cairo.LinearGradient(0, y0, 0, y1)
+    g.add_color_stop_rgba(0, 0.21, 0.21, 0.25, min(1, alpha + 0.14)); g.add_color_stop_rgba(0.45, 0.13, 0.13, 0.16, alpha)
+    g.add_color_stop_rgba(1, 0.08, 0.08, 0.10, max(0.25, alpha - 0.08))
+    c.set_source(g); c.fill_preserve()
+    c.save(); c.clip()
+    hg = cairo.LinearGradient(0, y0, 0, y0 + 26); hg.add_color_stop_rgba(0, 1, 1, 1, 0.22); hg.add_color_stop_rgba(1, 1, 1, 1, 0)
+    c.set_source(hg); c.rectangle(x0, y0, x1 - x0, 26); c.fill(); c.restore()
+    c.new_path(); c.append_path(path)
+
 def comp(dst, el, x, y, op=1.0, scale=1.0, blur=False):
     if op <= 0.003: return
     if blur:  # frosted glass: blur what is behind the card's shape
@@ -358,7 +370,7 @@ def pin(frame_full, x, y, t, strength=1.0):
 # ---------------- elements ----------------
 def el_topbar(idx, label, nxt=False):
     s, c = surf(W, 70)
-    rrect(c, 36, 2, W - 72, 66, 33); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve()
+    rrect(c, 36, 2, W - 72, 66, 33); glass_fill(c)
     c.set_source_rgba(1, 1, 1, 0.3); c.set_line_width(2); c.stroke()
     # logo mark
     c.set_source_rgb(*RED)
@@ -554,7 +566,7 @@ def el_person(pp):
     """Square name card: initials (no photos of real people), name tag and status badge."""
     name, role, status = pp.get('name', ''), pp.get('role', ''), pp.get('status', '')
     w, h = 230, 290; s, c = surf(w + 8, h + 8)
-    rrect(c, 4, 4, w, h, 16); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve(); c.set_source_rgba(1, 1, 1, 0.18); c.set_line_width(2); c.stroke()
+    rrect(c, 4, 4, w, h, 16); glass_fill(c); c.set_source_rgba(1, 1, 1, 0.18); c.set_line_width(2); c.stroke()
     rrect(c, 18, 18, w - 28, 170, 8); g = cairo.LinearGradient(0, 18, 0, 188); g.add_color_stop_rgb(0, 0.35, 0.05, 0.07); g.add_color_stop_rgb(1, 0.12, 0.03, 0.04); c.set_source(g); c.fill()
     ini = "".join(wd[0] for wd in name.split()[:2]); font(c, FB, 70); c.set_source_rgb(1, 1, 1); c.move_to(4 + (w - tw(c, ini)) / 2, 128); show(c, ini)
     font(c, FB, 22); c.set_source_rgb(1, 1, 1); c.move_to(18, 222); show(c, name[:18])
@@ -572,7 +584,7 @@ def el_person(pp):
 def el_picframe(cap):
     w, h = 560, 315 + 46
     s, c = surf(w + 12, h + 12)
-    rrect(c, 4, 4, w + 4, h + 4, 18); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve()
+    rrect(c, 4, 4, w + 4, h + 4, 18); glass_fill(c)
     c.set_source_rgba(1, 1, 1, 0.32); c.set_line_width(2); c.stroke()
     fs_ = 18
     while fs_ > 12:
@@ -593,7 +605,7 @@ def pic_frame(big, t, dur):
 def el_iconcard(kind, cap):
     w, h = 330, 300
     s, c = surf(w + 20, h + 20)
-    rrect(c, 4, 4, w, h, 18); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve()
+    rrect(c, 4, 4, w, h, 18); glass_fill(c)
     c.set_source_rgba(1, 1, 1, 0.30); c.set_line_width(2); c.stroke()
     draw_icon(c, kind, 4 + w / 2, 4 + 125)
     c.set_source_rgba(1, 1, 1, 0.08); c.rectangle(4, h - 44, w, 1.5); c.fill()
@@ -627,7 +639,7 @@ def el_source(st):
     lines.append(cur)
     lh = 54; h = 90 + len(lines) * lh + 85
     s, c = surf(w + 10, h + 10)
-    rrect(c, 4, 4, w, h, 18); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve()
+    rrect(c, 4, 4, w, h, 18); glass_fill(c)
     c.set_source_rgba(1, 1, 1, 0.30); c.set_line_width(2); c.stroke()
     c.save(); rrect(c, 4, 4, w, 66, 18); c.clip(); c.set_source_rgba(1, 1, 1, 0.07); c.rectangle(4, 4, w, 66); c.fill(); c.restore()
     font(c, FB, 28); c.set_source_rgb(1, 1, 1); c.move_to(4 + pad, 48); show(c, st['src'])
@@ -661,7 +673,7 @@ def el_loc(title, sub):
     s0, c0 = surf(10, 10); font(c0, FM, 26); w1 = spaced_w(c0, title, 4); font(c0, FM, 17); w2 = spaced_w(c0, sub, 3)
     w = int(max(w1, w2) + 36); h = 78
     s, c = surf(w + 6, h + 6)
-    rrect(c, 3, 3, w, h, 14); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve()
+    rrect(c, 3, 3, w, h, 14); glass_fill(c)
     c.set_source_rgba(1, 1, 1, 0.32); c.set_line_width(1.5); c.stroke()
     font(c, FM, 26); c.set_source_rgb(1, 1, 1); spaced(c, 21, 37, title, 4)
     font(c, FM, 17); c.set_source_rgba(1, 1, 1, 0.6); spaced(c, 21, 64, sub, 3)
@@ -704,13 +716,15 @@ def el_sub_states(text):
     out = []
     for k in range(len(words)):
         s, c = surf(W2, h + 10)
-        rrect(c, 0, 5, W2, h, h / 2); c.set_source_rgba(0.08, 0.08, 0.1, 0.55); c.fill_preserve()
+        rrect(c, 0, 5, W2, h, h / 2); glass_fill(c, 0.58)
         c.set_source_rgba(1, 1, 1, 0.28); c.set_line_width(2); c.stroke()
         x = padx; base = 5 + h * 0.5 + size * 0.36
         for j, (w_, ww) in enumerate(zip(words, ws)):
             font(c, FB, size)
             if j == k:
-                rrect(c, x - 10, 5 + h * 0.14, ww + 20, h * 0.72, 12); c.set_source_rgb(*RED); c.fill()
+                rrect(c, x - 10, 5 + h * 0.14, ww + 20, h * 0.72, 12)
+                g = cairo.LinearGradient(0, 5 + h * 0.14, 0, 5 + h * 0.86); g.add_color_stop_rgb(0, 0.96, 0.16, 0.20); g.add_color_stop_rgb(1, 0.72, 0.08, 0.12)
+                c.set_source(g); c.fill()
                 c.set_source_rgb(1, 1, 1)
             elif j < k: c.set_source_rgb(1, 1, 1)
             else: c.set_source_rgba(1, 1, 1, 0.5)
@@ -737,10 +751,10 @@ def make_subs(name, text):
 def draw_subs(f, subs, t):
     for t0, t1, line in subs:
         if t0 - 0.05 <= t < t1 + 0.12:
-            img = line[-1][2]
+            img, wp = line[-1][2], 1.0
             for tw0, tw1, im in line:
-                if t < tw1: img = im; break
-            a = min(1.0, (t - t0 + 0.05) / 0.12, (t1 + 0.12 - t) / 0.12); pop = 1 + 0.06 * max(0, 1 - (t - t0 + 0.05) / 0.15)
+                if t < tw1: img = im; wp = (t - tw0) / max(0.05, tw1 - tw0); break
+            a = min(1.0, (t - t0 + 0.05) / 0.12, (t1 + 0.12 - t) / 0.12); pop = (1 + 0.06 * max(0, 1 - (t - t0 + 0.05) / 0.15)) * (1 + 0.018 * math.sin(min(1.0, max(0.0, wp)) * math.pi))
             comp(f, img, (W - img.shape[1]) / 2, SUBY + 10 * (1 - min(1, (t - t0 + 0.05) / 0.12)), max(0, a), pop, blur=True); break
 
 # ---------------- scenes ----------------
