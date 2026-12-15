@@ -1,0 +1,53 @@
+"""AMG edition builder: python3 make_edition.py edition.json OUTPUT.mp4
+Builds narration (ElevenLabs or fallback), renders scenes, mixes music+sfx+voice."""
+import sys, os, json, subprocess, shutil, datetime
+from concurrent.futures import ThreadPoolExecutor
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import voice, ethdate
+
+def main(src, out):
+    work = os.environ.setdefault("AMG_WORK", "/tmp/amg_work")
+    if os.path.exists(work): shutil.rmtree(work)
+    os.makedirs(work)
+    ed = json.load(open(src))
+    if "date_short" not in ed:
+        ed.update(ethdate.labels(datetime.date.fromisoformat(ed.get("date_iso", str(datetime.date.today())))))
+    ed.setdefault("intro_l1", "የጠዋት" if ed.get("edition") == "morning" else "የምሽት"); ed.setdefault("intro_l2", "ዜና")
+    for st in ed["stories"]: st.setdefault("date", ed["date_short"])
+    json.dump(ed, open(os.path.join(work, "edition.json"), "w"), ensure_ascii=False)
+    names = ["intro"] + [str(i) for i in range(len(ed["stories"]))] + ["outro"]
+    lines = {"intro": ed["narration"]["intro"], "outro": ed["narration"]["outro"]}
+    for i, st in enumerate(ed["stories"]): lines[str(i)] = st["narration"]
+    vsrc = voice.make_voice({n: lines[n] for n in names}, work); print("voice:", vsrc)
+    durs = {}
+    for n in names:
+        L = voice.length(os.path.join(work, f"voice_{n}.wav"))
+        base, pad = (4.5, 1.0) if n == "intro" else (4.5, 1.8) if n == "outro" else (8.0, 1.5)
+        durs[n] = round(max(base, L + pad) * 30) / 30
+    json.dump(durs, open(os.path.join(work, "durs.json"), "w"))
+    env = dict(os.environ)
+    def rend(n): subprocess.run([sys.executable, os.path.join(HERE, "render.py"), "video", n], check=True, env=env)
+    with ThreadPoolExecutor(int(os.environ.get("AMG_JOBS", "3"))) as ex: list(ex.map(rend, names))
+    with open(os.path.join(work, "list.txt"), "w") as f:
+        for n in names: f.write(f"file 'scenes/{n}.mp4'\n")
+    run = lambda *a: subprocess.run(list(a), check=True, cwd=work)
+    run("ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", "video.mp4")
+    run(sys.executable, os.path.join(HERE, "music.py")); run(sys.executable, os.path.join(HERE, "sfx.py"))
+    inputs, filt, acc = [], [], 0
+    for k, n in enumerate(names):
+        off = acc + (0.5 if n == "intro" else 0.45); acc += durs[n]
+        inputs += ["-i", f"voice_{n}.wav"]; filt.append(f"[{k}:a]adelay={int(off*1000)}|{int(off*1000)},apad[v{k}]")
+    filt.append("".join(f"[v{k}]" for k in range(len(names))) + f"amix=inputs={len(names)}:normalize=0,atrim=0:{acc}[voice]")
+    run("ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", ";".join(filt), "-map", "[voice]", "-ac", "2", "voice.wav")
+    vg = "1.3" if vsrc.startswith("eleven") else "2.6"
+    run("ffmpeg", "-y", "-v", "error", "-i", "video.mp4", "-i", "voice.wav", "-i", "music_bed.wav", "-i", "sfx.wav", "-filter_complex",
+        f"[1:a]asplit[v1][v2];[2:a][v1]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[duck];[duck]volume=0.38[mm];[v2]volume={vg}[vv];[3:a]volume=0.8[fx];[vv][mm][fx]amix=inputs=3:normalize=0,volume=1.7,alimiter=limit=0.93[a]",
+        "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", os.path.abspath(out))
+    with open(os.path.splitext(out)[0] + "_script.txt", "w") as f:
+        f.write(f"Africa Media Group — {ed['date_long']} ({ed.get('edition')})\nVoice: {vsrc}\n\n")
+        for n in names: f.write(f"[{n}] {lines[n]}\n")
+        f.write("\nSources:\n" + "\n".join(ed.get("source_urls", [])) + "\n")
+    print("DONE", out, round(acc, 1), "s", vsrc)
+
+if __name__ == "__main__": main(sys.argv[1], sys.argv[2])
