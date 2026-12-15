@@ -104,7 +104,7 @@ def _sts(wav_bytes, key):
 def _addis_tts(text, key):
     """Addis AI Voice 2: native Ethiopian Amharic TTS (best native-speaker naturalness in Amharic listening tests)."""
     import base64, uuid
-    body = {"text": text, "voice_id": os.environ.get("AMG_ADDIS_VOICE", "am-tesfa"), "language": "am", "output_format": "wav_44100",
+    body = {"text": text, "voice_id": os.environ.get("AMG_ADDIS_VOICE", "am-simon"), "language": "am", "output_format": "wav_44100",
             "client_request_id": "amg-" + uuid.uuid4().hex}
     r = urllib.request.Request("https://api.addisassistant.com/api/v1/voice/generations", data=json.dumps(body).encode(), method="POST",
                                headers={"x-api-key": key, "content-type": "application/json", "User-Agent": "curl/8.5.0", "Accept": "*/*"})
@@ -120,7 +120,7 @@ def tts_native_addis(lines, outdir, el_key, ad_key):
         src = _addis_tts(text, ad_key); direct = os.environ.get("AMG_NATIVE_MODE", "direct") == "direct" or not el_key
         raw = os.path.join(outdir, f"v_{name}." + ("wav" if direct else "mp3")); open(raw, "wb").write(src if direct else _sts(src, el_key))
         _trim(raw, os.path.join(outdir, f"voice_{name}.wav"))
-    return f"native:addis-{os.environ.get('AMG_ADDIS_VOICE', 'am-tesfa')}" + ("" if direct else "+elevenlabs-sts")
+    return f"native:addis-{os.environ.get('AMG_ADDIS_VOICE', 'am-simon')}" + ("" if direct else "+elevenlabs-sts")
 
 def tts_native(lines, outdir, el_key, az_key, region):
     for name, text in lines.items():

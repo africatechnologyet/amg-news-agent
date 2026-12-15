@@ -104,7 +104,7 @@ unknown picture or country id, etc.) must be fixed in edition.json and the build
 remain are written at the top of _script.txt for the editor.
 If the voice line says "espeak (robotic fallback)", tell the editor ElevenLabs failed and why.
 Native-accent voice (preferred): when `ADDIS_API_KEY` is also exported, each line is first spoken by Addis AI's native Ethiopian
-Amharic voice (am-tesfa, change with AMG_ADDIS_VOICE) and then re-voiced with the AMG voice through ElevenLabs Speech-to-Speech;
+Amharic voice Simon (am-simon, the editor's choice; change with AMG_ADDIS_VOICE) and used directly (set AMG_NATIVE_MODE=sts to re-voice it with the AMG voice through ElevenLabs Speech-to-Speech);
 the voice line reads "native:addis-…+elevenlabs-sts". Second choice: when `AZURE_SPEECH_KEY` (and `AZURE_SPEECH_REGION`) are also exported, each line is first spoken by the
 native Amharic voice am-ET-AmehaNeural and then re-voiced with the AMG voice through ElevenLabs Speech-to-Speech (same anchor
 tone, native accent); the voice line then reads "native:am-ET-AmehaNeural+elevenlabs-sts". Without the Azure key the build uses
