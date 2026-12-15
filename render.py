@@ -146,8 +146,19 @@ def wave_flag(fl, t):
     out[..., :3] = np.clip(out[..., :3].astype(np.float32) * shade[..., None], 0, 255).astype(np.uint8)
     return out
 
-def comp(dst, el, x, y, op=1.0, scale=1.0):
+def comp(dst, el, x, y, op=1.0, scale=1.0, blur=False):
     if op <= 0.003: return
+    if blur:  # frosted glass: blur what is behind the card's shape
+        h0, w0 = el.shape[:2]; sw, sh = int(w0 * scale), int(h0 * scale)
+        bx, by = int(round(x + (w0 - sw) / 2)), int(round(y + (h0 - sh) / 2))
+        x0, y0, x1, y1 = max(bx, 0), max(by, 0), min(bx + sw, W), min(by + sh, H)
+        if x1 - x0 > 8 and y1 - y0 > 8:
+            roi = dst[y0:y1, x0:x1]
+            small = cv2.resize(roi, ((x1 - x0) // 4 + 1, (y1 - y0) // 4 + 1), interpolation=cv2.INTER_AREA)
+            bl = cv2.resize(cv2.GaussianBlur(small, (0, 0), 5), (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR)
+            a = el[..., 3] if abs(scale - 1) < 1e-3 else cv2.resize(el[..., 3], (sw, sh))
+            m = (a[y0 - by:y1 - by, x0 - bx:x1 - bx] > 0).astype(np.float32)[..., None] * op
+            dst[y0:y1, x0:x1] = (roi * (1 - m) + bl * m).astype(np.uint8)
     img = el
     if abs(scale - 1) > 1e-3:
         h0, w0 = el.shape[:2]
@@ -347,6 +358,8 @@ def pin(frame_full, x, y, t, strength=1.0):
 # ---------------- elements ----------------
 def el_topbar(idx, label, nxt=False):
     s, c = surf(W, 70)
+    rrect(c, 36, 2, W - 72, 66, 33); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve()
+    c.set_source_rgba(1, 1, 1, 0.3); c.set_line_width(2); c.stroke()
     # logo mark
     c.set_source_rgb(*RED)
     c.move_to(60, 50); c.line_to(80, 18); c.line_to(92, 36); c.line_to(100, 26); c.line_to(116, 50); c.line_to(104, 50)
@@ -541,7 +554,7 @@ def el_person(pp):
     """Square name card: initials (no photos of real people), name tag and status badge."""
     name, role, status = pp.get('name', ''), pp.get('role', ''), pp.get('status', '')
     w, h = 230, 290; s, c = surf(w + 8, h + 8)
-    rrect(c, 4, 4, w, h, 12); c.set_source_rgb(0.09, 0.08, 0.08); c.fill_preserve(); c.set_source_rgba(1, 1, 1, 0.18); c.set_line_width(2); c.stroke()
+    rrect(c, 4, 4, w, h, 16); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve(); c.set_source_rgba(1, 1, 1, 0.18); c.set_line_width(2); c.stroke()
     rrect(c, 18, 18, w - 28, 170, 8); g = cairo.LinearGradient(0, 18, 0, 188); g.add_color_stop_rgb(0, 0.35, 0.05, 0.07); g.add_color_stop_rgb(1, 0.12, 0.03, 0.04); c.set_source(g); c.fill()
     ini = "".join(wd[0] for wd in name.split()[:2]); font(c, FB, 70); c.set_source_rgb(1, 1, 1); c.move_to(4 + (w - tw(c, ini)) / 2, 128); show(c, ini)
     font(c, FB, 22); c.set_source_rgb(1, 1, 1); c.move_to(18, 222); show(c, name[:18])
@@ -559,8 +572,8 @@ def el_person(pp):
 def el_picframe(cap):
     w, h = 560, 315 + 46
     s, c = surf(w + 12, h + 12)
-    rrect(c, 4, 4, w + 4, h + 4, 14); c.set_source_rgb(0.10, 0.088, 0.088); c.fill_preserve()
-    c.set_source_rgba(1, 1, 1, 0.16); c.set_line_width(2); c.stroke()
+    rrect(c, 4, 4, w + 4, h + 4, 18); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve()
+    c.set_source_rgba(1, 1, 1, 0.32); c.set_line_width(2); c.stroke()
     fs_ = 18
     while fs_ > 12:
         font(c, FM, fs_)
@@ -580,8 +593,8 @@ def pic_frame(big, t, dur):
 def el_iconcard(kind, cap):
     w, h = 330, 300
     s, c = surf(w + 20, h + 20)
-    rrect(c, 4, 4, w, h, 14); c.set_source_rgb(0.10, 0.088, 0.088); c.fill_preserve()
-    c.set_source_rgba(1, 1, 1, 0.12); c.set_line_width(2); c.stroke()
+    rrect(c, 4, 4, w, h, 18); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve()
+    c.set_source_rgba(1, 1, 1, 0.30); c.set_line_width(2); c.stroke()
     draw_icon(c, kind, 4 + w / 2, 4 + 125)
     c.set_source_rgba(1, 1, 1, 0.08); c.rectangle(4, h - 44, w, 1.5); c.fill()
     font(c, FM, 18); c.set_source_rgba(1, 1, 1, 0.75); spaced(c, 22, h - 14, cap, 2)
@@ -614,9 +627,9 @@ def el_source(st):
     lines.append(cur)
     lh = 54; h = 90 + len(lines) * lh + 85
     s, c = surf(w + 10, h + 10)
-    rrect(c, 4, 4, w, h, 14); c.set_source_rgb(0.085, 0.075, 0.075); c.fill_preserve()
-    c.set_source_rgba(1, 1, 1, 0.12); c.set_line_width(2); c.stroke()
-    c.save(); rrect(c, 4, 4, w, 66, 14); c.clip(); c.set_source_rgb(0.03, 0.025, 0.025); c.rectangle(4, 4, w, 66); c.fill(); c.restore()
+    rrect(c, 4, 4, w, h, 18); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve()
+    c.set_source_rgba(1, 1, 1, 0.30); c.set_line_width(2); c.stroke()
+    c.save(); rrect(c, 4, 4, w, 66, 18); c.clip(); c.set_source_rgba(1, 1, 1, 0.07); c.rectangle(4, 4, w, 66); c.fill(); c.restore()
     font(c, FB, 28); c.set_source_rgb(1, 1, 1); c.move_to(4 + pad, 48); show(c, st['src'])
     font(c, FM, 20); c.set_source_rgba(1, 1, 1, 0.75); D = st.get('date', DATE); dw = spaced_w(c, D, 2); spaced(c, 4 + w - pad - dw, 46, D, 2)
     font(c, FS, 40); y = 70 + 20
@@ -648,8 +661,8 @@ def el_loc(title, sub):
     s0, c0 = surf(10, 10); font(c0, FM, 26); w1 = spaced_w(c0, title, 4); font(c0, FM, 17); w2 = spaced_w(c0, sub, 3)
     w = int(max(w1, w2) + 36); h = 78
     s, c = surf(w + 6, h + 6)
-    rrect(c, 3, 3, w, h, 6); c.set_source_rgba(0.06, 0.05, 0.05, 0.92); c.fill_preserve()
-    c.set_source_rgba(1, 1, 1, 0.2); c.set_line_width(1.5); c.stroke()
+    rrect(c, 3, 3, w, h, 14); c.set_source_rgba(0.13, 0.13, 0.16, 0.42); c.fill_preserve()
+    c.set_source_rgba(1, 1, 1, 0.32); c.set_line_width(1.5); c.stroke()
     font(c, FM, 26); c.set_source_rgb(1, 1, 1); spaced(c, 21, 37, title, 4)
     font(c, FM, 17); c.set_source_rgba(1, 1, 1, 0.6); spaced(c, 21, 64, sub, 3)
     return to_np(s)
@@ -668,6 +681,11 @@ def sub_chunks(text, maxc=34):
         cur += ch
         if ch in '።፣!?': parts.append(cur.strip()); cur = ''
     if cur.strip(): parts.append(cur.strip())
+    merged = []  # a lone short piece (e.g. a name before ፣) joins the next one
+    for p in parts:
+        if merged and len(merged[-1]) < 14: merged[-1] += " " + p
+        else: merged.append(p)
+    parts = merged
     out = []
     for p in parts:
         words, line = p.split(), ''
@@ -677,30 +695,53 @@ def sub_chunks(text, maxc=34):
         if line: out.append(line)
     return out
 
-def el_sub(text):
-    s0, c0 = surf(10, 10); size = 46; font(c0, FS, size)
-    while tw(c0, text) > 900 and size > 34: size -= 2; font(c0, FS, size)
-    w = tw(c0, text); h = int(size * 1.6)
-    s, c = surf(int(w + 56), h); rrect(c, 0, 0, w + 56, h, 14); c.set_source_rgba(0, 0, 0, 0.62); c.fill()
-    font(c, FS, size); c.set_source_rgb(1, 1, 1); c.move_to(28, h * 0.5 + size * 0.36); show(c, text)
-    return to_np(s)
+def el_sub_states(text):
+    """One image per spoken word: glass pill, words already said in white, the current word in a red box, the rest dimmed."""
+    words = text.split(); s0, c0 = surf(10, 10); size = 50; font(c0, FB, size)
+    while tw(c0, text) > 900 and size > 36: size -= 2; font(c0, FB, size)
+    sp = tw(c0, " "); ws = [tw(c0, w_) for w_ in words]; wtot = sum(ws) + sp * (len(words) - 1)
+    h = int(size * 1.75); padx = 34; W2 = int(wtot + 2 * padx)
+    out = []
+    for k in range(len(words)):
+        s, c = surf(W2, h + 10)
+        rrect(c, 0, 5, W2, h, h / 2); c.set_source_rgba(0.08, 0.08, 0.1, 0.55); c.fill_preserve()
+        c.set_source_rgba(1, 1, 1, 0.28); c.set_line_width(2); c.stroke()
+        x = padx; base = 5 + h * 0.5 + size * 0.36
+        for j, (w_, ww) in enumerate(zip(words, ws)):
+            font(c, FB, size)
+            if j == k:
+                rrect(c, x - 10, 5 + h * 0.14, ww + 20, h * 0.72, 12); c.set_source_rgb(*RED); c.fill()
+                c.set_source_rgb(1, 1, 1)
+            elif j < k: c.set_source_rgb(1, 1, 1)
+            else: c.set_source_rgba(1, 1, 1, 0.5)
+            c.move_to(x, base); show(c, w_); x += ww + sp
+        out.append(to_np(s))
+    return out
+
+def _wt(w_):  # Ge'ez letters are syllables: speech time follows letter count, plus a breath at ፣ and ።
+    return len(w_.strip("፣።!?,.")) + 1.0 + 4.0 * sum(w_.count(p) for p in "።፣")
 
 def make_subs(name, text):
-    """[(t0, t1, img)] timed in proportion to characters, with extra weight for pauses at ፣ and ።"""
+    """[(t0, t1, [(tw0, tw1, img), …])]: each line split into words timed by syllable count across the voice length."""
     L = VLEN.get(name)
     if not SUBS_ON or not L or not text: return []
-    ch = sub_chunks(text)
-    wts = [len(c.replace(' ', '')) + 5 * sum(c.count(p) for p in '።፣') + 2 for c in ch]
-    tot = sum(wts); t, out = VOFF, []
-    for c, wt in zip(ch, wts):
-        d = L * wt / tot; out.append((t, t + d, el_sub(c))); t += d
+    ch = sub_chunks(text, 30); allw = [w_ for c in ch for w_ in c.split()]
+    tot = sum(_wt(w_) for w_ in allw); t, out = VOFF, []
+    for c in ch:
+        imgs, words, line = el_sub_states(c), c.split(), []
+        for w_, img in zip(words, imgs):
+            d = L * _wt(w_) / tot; line.append((t, t + d, img)); t += d
+        out.append((line[0][0], line[-1][1], line))
     return out
 
 def draw_subs(f, subs, t):
-    for t0, t1, img in subs:
-        if t0 - 0.05 <= t < t1 + 0.1:
-            a = min(1.0, (t - t0 + 0.05) / 0.12, (t1 + 0.1 - t) / 0.1)
-            comp(f, img, (W - img.shape[1]) / 2, SUBY + 8 * (1 - min(1, (t - t0 + 0.05) / 0.12)), max(0, a)); break
+    for t0, t1, line in subs:
+        if t0 - 0.05 <= t < t1 + 0.12:
+            img = line[-1][2]
+            for tw0, tw1, im in line:
+                if t < tw1: img = im; break
+            a = min(1.0, (t - t0 + 0.05) / 0.12, (t1 + 0.12 - t) / 0.12); pop = 1 + 0.06 * max(0, 1 - (t - t0 + 0.05) / 0.15)
+            comp(f, img, (W - img.shape[1]) / 2, SUBY + 10 * (1 - min(1, (t - t0 + 0.05) / 0.12)), max(0, a), pop, blur=True); break
 
 # ---------------- scenes ----------------
 PINX, PINY = 540, 1470
@@ -780,7 +821,7 @@ def scene_story(i, frames=None):
         ex = prog(t, dur - 0.6, 0.35); K = 1 - ex  # exit: everything fades, map dims, next story flies in
         # top bar
         sw = prog(t, dur - 1.4, 0.3)
-        comp(f, E['top'], 0, 110, 1 - sw); comp(f, E['topn'], 0, 110, sw)
+        comp(f, E['top'], 0, 110, 1 - sw, blur=True); comp(f, E['topn'], 0, 110, sw)
         tend = type_line(f, L1, 48, 200, t, T_HEAD, K)
         type_line(f, L2, 48, 300, t, tend + 0.05, K)
         op, sc = pop_in(t, T_CARD)
@@ -790,7 +831,7 @@ def scene_story(i, frames=None):
                     po, ps = pop_in(t, T_CARD + 0.15 * j, 0.4); comp(f, el, 50 + j * 250, 440 + 5 * math.sin(t * 2 + j), po * K, ps)
             elif QC is not None: comp(f, QC, 50, 432, op * K, sc)
             else:
-                comp(f, E['pframe'], 50, 432, op * K, sc)
+                comp(f, E['pframe'], 50, 432, op * K, sc, blur=True)
                 bob = 6 * math.sin(t * 2.1)
                 if CLIP: pf = np.dstack([CLIP[int((t - T_CARD) * 15) % len(CLIP)], np.full((315, 560), 255, np.uint8)])
                 else: pf = pic_frame(PIC, t, dur)
@@ -818,8 +859,8 @@ def scene_story(i, frames=None):
             cv2.addWeighted(ov, 0.8 * p * K, f, 1 - 0.8 * p * K, 0, f)
             if FL is not None:
                 fo, fs = pop_in(t, T_PIN + 0.15, 0.4); comp(f, wave_flag(FL, t), PINX + 3, ly + lh + 4, fo * K, fs)
-            lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], PINX - 40, ly, lo * K, ls)
-        so, ss = pop_in(t, T_SRC, 0.45); comp(f, E['src'], 56, 836, so * K, ss)
+            lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], PINX - 40, ly, lo * K, ls, blur=True)
+        so, ss = pop_in(t, T_SRC, 0.45); comp(f, E['src'], 56, 836, so * K, ss, blur=True)
         if ex > 0: f = cv2.convertScaleAbs(f, alpha=1 - 0.3 * ex)
         if t < 0.4: f = cv2.convertScaleAbs(f, alpha=0.7 + 0.3 * ease(t / 0.4))  # match the dimmed end of the previous scene
         if t < 0.45: f = sweep(f, t / 0.45)  # transition: crimson light sweep across the cut

@@ -76,6 +76,21 @@ def fetch_video(spec, dst_dir, seconds=12):
     if spec.get("file"):
         src, credit, page = spec["file"], spec.get("credit", ""), ""
         if not os.path.exists(src): return None
+    elif spec.get("pexels"):  # Pexels: free for commercial use, credit given anyway
+        key = os.environ.get("PEXELS_API_KEY")
+        if not key: print("photos: PEXELS_API_KEY not set"); return None
+        q = urllib.parse.urlencode({"query": spec["pexels"], "orientation": "landscape", "per_page": 10})
+        d = json.loads(urllib.request.urlopen(urllib.request.Request("https://api.pexels.com/videos/search?" + q,
+                       headers={"Authorization": key, **UA}), timeout=40).read())
+        pick = None
+        for v in d.get("videos", [])[spec.get("pick", 0):]:
+            files = sorted([f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and (f.get("width") or 0) >= 960],
+                           key=lambda f: f.get("width") or 0)
+            if files and v.get("duration", 0) >= 5: pick = (v, files[0]); break
+        if not pick: return None
+        v, fl = pick; src = os.path.join(dst_dir, f"pexels_{v['id']}.mp4")
+        open(src, "wb").write(urllib.request.urlopen(urllib.request.Request(fl["link"], headers=UA), timeout=120).read())
+        credit, page = spec.get("credit") or f"ቪዲዮ: {v.get('user', {}).get('name', 'Pexels')[:24]} · Pexels", v.get("url", "")
     else:
         hits = search(None, titles=spec["commons_file"])
         if not hits or hits[0]["bytes"] > 200_000_000: return None
