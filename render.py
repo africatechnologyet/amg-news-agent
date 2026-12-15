@@ -158,6 +158,43 @@ def glass_fill(c, alpha=0.42):
     c.set_source(hg); c.rectangle(x0, y0, x1 - x0, 26); c.fill(); c.restore()
     c.new_path(); c.append_path(path)
 
+def _rr_points(x, y, w, h, r, n=360):
+    """Evenly spaced points around a rounded rectangle (clockwise from the top-left)."""
+    L = 2 * (w + h - 4 * r) + 2 * math.pi * r; pts = []
+    for k in range(n):
+        d = L * k / n
+        for seg in range(8):
+            if seg % 2 == 0:  # straight edges
+                ln = (w - 2 * r) if seg in (0, 4) else (h - 2 * r)
+            else: ln = math.pi * r / 2
+            if d <= ln: break
+            d -= ln
+        if seg == 0: p = (x + r + d, y)
+        elif seg == 2: p = (x + w, y + r + d)
+        elif seg == 4: p = (x + w - r - d, y + h)
+        elif seg == 6: p = (x, y + h - r - d)
+        else:
+            cx_, cy_, a0 = {1: (x + w - r, y + r, -90), 3: (x + w - r, y + h - r, 0), 5: (x + r, y + h - r, 90), 7: (x + r, y + r, 180)}[seg]
+            a = math.radians(a0 + 90 * d / (math.pi * r / 2)); p = (cx_ + r * math.cos(a), cy_ + r * math.sin(a))
+        pts.append(p)
+    return np.array(pts, np.float32)
+_RRC = {}
+def shimmer(f, x, y, w, h, r, t, op=1.0):
+    """Glassy motion on a card border: a bright light streak travelling around the rim."""
+    if op <= 0.05: return
+    key = (int(x), int(y), int(w), int(h), int(r))
+    if key not in _RRC: _RRC[key] = _rr_points(*key)
+    P = _RRC[key]; n = len(P); head = int((t * 0.35 % 1.0) * n); seg = 70
+    x0, y0 = max(int(x) - 6, 0), max(int(y) - 6, 0); x1, y1 = min(int(x + w) + 7, W), min(int(y + h) + 7, H)
+    roi = f[y0:y1, x0:x1]; ov = roi.copy()
+    for j in range(seg):
+        a = (j / seg) ** 2; i0, i1 = (head - seg + j) % n, (head - seg + j + 1) % n
+        p0 = (int(P[i0][0] - x0), int(P[i0][1] - y0)); p1 = (int(P[i1][0] - x0), int(P[i1][1] - y0))
+        col = (int(200 + 55 * a), int(200 + 55 * a), 255)
+        cv2.line(ov, p0, p1, col, 2 + int(2 * a), cv2.LINE_AA)
+    glow = cv2.GaussianBlur(cv2.subtract(ov, roi), (0, 0), 3)
+    roi[:] = cv2.add(cv2.addWeighted(ov, 0.75 * op, roi, 1 - 0.75 * op, 0), cv2.convertScaleAbs(glow, alpha=0.8 * op))
+
 def comp(dst, el, x, y, op=1.0, scale=1.0, blur=False):
     if op <= 0.003: return
     if blur:  # frosted glass: blur what is behind the card's shape
@@ -669,7 +706,7 @@ def el_caption(txt):
     return to_np(s)
 
 def el_source(st):
-    w = 820; pad = 30
+    w = CW; pad = 30
     s0, c0 = surf(10, 10); font(c0, FS, 40)
     # wrap
     words = []
@@ -826,6 +863,7 @@ def draw_subs(f, subs, t):
             x = (W - img.shape[1]) / 2; y = SUBY + img.shape[0] * 0 + 10 * (1 - min(1, (t - t0 + 0.05) / 0.12))
             y = min(y, H - 90 - img.shape[0])
             comp(f, img, x, y, max(0, a), pop, blur=True)
+            if a > 0.95: shimmer(f, x + 4, y + 4, img.shape[1] - 8, img.shape[0] - 8, 30, t + 0.6, a)
             env = getattr(subs, "env", None)
             if env is not None and a > 0.3:  # live waveform from the narrator's actual loudness
                 bx, by = int(x + 46), int(y + img.shape[0] - 26)
@@ -917,8 +955,8 @@ def scene_story(i, frames=None):
         # top bar
         sw = prog(t, dur - 1.4, 0.3)
         comp(f, E['top'], 0, 110, 1 - sw, blur=True); comp(f, E['topn'], 0, 110, sw)
-        tend = type_line(f, L1, 48, 200, t, T_HEAD, K)
-        type_line(f, L2, 48, 300, t, tend + 0.05, K)
+        tend = type_line(f, L1, (W - L1[0].shape[1]) / 2, 200, t, T_HEAD, K)  # headline centred over the picture
+        type_line(f, L2, (W - L2[0].shape[1]) / 2, 300, t, tend + 0.05, K)
         op, sc = pop_in(t, T_CARD)
         if op > 0:
             if PEOPLE:  # people replace the picture: square name cards with status badges
@@ -929,6 +967,7 @@ def scene_story(i, frames=None):
                 comp(f, QC, qcx - qw / 2, CY + (CH + 46 - qh) / 2, op * K, sc * qs)
             else:
                 comp(f, E['pframe'], CX, CY, op * K, sc, blur=True)
+                if sc > 0.98: shimmer(f, CX + 4, CY + 4, CW + 4, CH + 50, 18, t, op * K)
                 bob = 6 * math.sin(t * 2.1)
                 if CLIP: pf = np.dstack([cv2.resize(CLIP[int((t - T_CARD) * 15) % len(CLIP)], (CW, CH), interpolation=cv2.INTER_LINEAR), np.full((CH, CW), 255, np.uint8)])
                 else: pf = pic_frame(PIC, t, dur)
@@ -957,7 +996,8 @@ def scene_story(i, frames=None):
             if FL is not None:
                 fo, fs = pop_in(t, T_PIN + 0.15, 0.4); comp(f, wave_flag(FL, t), PINX + 3, ly + lh + 4, fo * K, fs)
             lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], PINX - 40, ly, lo * K, ls, blur=True)
-        so, ss = pop_in(t, T_SRC, 0.45); comp(f, E['src'], 56, CY + CH + 46 + 26, so * K, ss, blur=True)
+        so, ss = pop_in(t, T_SRC, 0.45); SRCY = CY + CH + 46 + 26; comp(f, E['src'], CX + 2, SRCY, so * K, ss, blur=True)
+        if so > 0.9: shimmer(f, CX + 6, SRCY + 4, CW, E['src'].shape[0] - 10, 18, t + 1.3, so * K)
         if ex > 0:  # story outro: push-in zoom, crimson light sweep, dip
             z = 1 + 0.10 * ex * ex; cw, ch = int(W / z), int(H / z)
             f = cv2.resize(f[(H - ch) // 2:(H - ch) // 2 + ch, (W - cw) // 2:(W - cw) // 2 + cw], (W, H), interpolation=cv2.INTER_LINEAR)
