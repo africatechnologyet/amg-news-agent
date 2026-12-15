@@ -103,15 +103,17 @@ def _sts(wav_bytes, key):
 
 def _addis_tts(text, key):
     """Addis AI Voice 2: native Ethiopian Amharic TTS (best native-speaker naturalness in Amharic listening tests)."""
-    body = {"text": text, "voice_id": os.environ.get("AMG_ADDIS_VOICE", "am-tesfa"), "language": "am", "output_format": "wav_44100"}
+    import base64, hashlib
+    vid = os.environ.get("AMG_ADDIS_VOICE", "am-tesfa")
+    body = {"text": text, "voice_id": vid, "language": "am", "output_format": "wav_44100",
+            "client_request_id": "amg-" + hashlib.sha1((vid + text).encode()).hexdigest()[:32]}  # same line -> no double charge on retry
     r = urllib.request.Request("https://api.addisassistant.com/api/v1/voice/generations", data=json.dumps(body).encode(), method="POST",
-                               headers={"x-api-key": key, "content-type": "application/json"})
+                               headers={"x-api-key": key, "content-type": "application/json", "User-Agent": "amg-news/1.0"})
     d = json.loads(urllib.request.urlopen(r, timeout=180).read()); d = d.get("data", d)
-    url = d.get("audio_url") or (d.get("audio") or {}).get("url")
-    if url: return urllib.request.urlopen(url, timeout=120).read()
-    import base64
-    b64 = d.get("audio_base64") or d.get("audio_data") or (d.get("audio") or {}).get("data")
-    if b64: return base64.b64decode(b64)
+    a = d.get("audio")
+    if isinstance(a, str) and "base64," in a: return base64.b64decode(a.split("base64,", 1)[1])
+    url = d.get("audio_url")
+    if url: return urllib.request.urlopen(urllib.request.Request(url, headers={"x-api-key": key, "User-Agent": "amg-news/1.0"}), timeout=120).read()
     raise RuntimeError(f"Addis AI: no audio in response keys {list(d)}")
 
 def tts_native_addis(lines, outdir, el_key, ad_key):
