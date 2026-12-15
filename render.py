@@ -69,6 +69,81 @@ def rrect(c, x, y, w, h, r):
 
 def ease(p): p = min(max(p, 0), 1); return 1 - (1 - p) ** 3
 def prog(t, t0, d): return ease((t - t0) / d)
+def ease_io(p):
+    p = min(max(p, 0), 1); return 4 * p ** 3 if p < 0.5 else 1 - (-2 * p + 2) ** 3 / 2
+def back(p):
+    """overshoot ease: 0 -> ~1.08 -> 1 (bouncy pop)"""
+    p = min(max(p, 0), 1); c1 = 1.9; c3 = c1 + 1; return 1 + c3 * (p - 1) ** 3 + c1 * (p - 1) ** 2
+def pop_in(t, t0, d=0.45):
+    """(opacity, scale) for a card that pops in with a small bounce"""
+    lin = (t - t0) / d
+    if lin <= 0: return 0.0, 0.8
+    return ease(lin * 1.6), 0.8 + 0.2 * back(lin)
+
+# ---------------- flags (drawn, waving) ----------------
+def _star(c, cx, cy, r, rot=-math.pi / 2):
+    for k in range(10):
+        rr = r if k % 2 == 0 else r * 0.4; a = rot + k * math.pi / 5
+        (c.move_to if k == 0 else c.line_to)(cx + rr * math.cos(a), cy + rr * math.sin(a))
+    c.close_path()
+
+def draw_flag(code, w=120, h=80):
+    s, c = surf(w, h)
+    def hb(cols):
+        n = len(cols)
+        for i, col in enumerate(cols): c.set_source_rgb(*col); c.rectangle(0, i * h / n, w, h / n + 1); c.fill()
+    G, Y, R_, K, Wt, B = (0.0, 0.55, 0.25), (0.99, 0.83, 0.0), (0.85, 0.1, 0.12), (0.05, 0.05, 0.05), (1, 1, 1), (0.1, 0.35, 0.75)
+    if code == "231":
+        hb([(0.03, 0.6, 0.25), Y, R_]); c.arc(w / 2, h / 2, h * 0.27, 0, 2 * math.pi); c.set_source_rgb(0.06, 0.28, 0.66); c.fill()
+        c.set_source_rgb(*Y); c.set_line_width(2.2); _star(c, w / 2, h / 2 + 1, h * 0.2); c.stroke()
+    elif code == "232":
+        c.set_source_rgb(0.2, 0.62, 0.3); c.move_to(0, 0); c.line_to(w, 0); c.line_to(w, h / 2); c.line_to(0, 0); c.fill()
+        c.set_source_rgb(0.25, 0.55, 0.85); c.move_to(0, h); c.line_to(w, h); c.line_to(w, h / 2); c.close_path(); c.fill()
+        c.set_source_rgb(*R_); c.move_to(0, 0); c.line_to(w, h / 2); c.line_to(0, h); c.close_path(); c.fill()
+        c.set_source_rgb(*Y); c.set_line_width(3); c.arc(w * 0.27, h / 2, h * 0.2, 0, 2 * math.pi); c.stroke()
+    elif code == "262":
+        hb([(0.42, 0.7, 0.9), (0.08, 0.65, 0.3)]); c.set_source_rgb(*Wt); c.move_to(0, 0); c.line_to(w * 0.48, h / 2); c.line_to(0, h); c.close_path(); c.fill()
+        c.set_source_rgb(*R_); _star(c, w * 0.16, h / 2, h * 0.12); c.fill()
+    elif code == "706":
+        hb([(0.25, 0.55, 0.9)]); c.set_source_rgb(*Wt); _star(c, w / 2, h / 2 + 2, h * 0.3); c.fill()
+    elif code == "404":
+        hb([K, Wt, R_, Wt, (0.0, 0.42, 0.2)])
+        c.set_source_rgb(*K); c.rectangle(0, 0, w, h * 0.3); c.fill(); c.set_source_rgb(*R_); c.rectangle(0, h * 0.37, w, h * 0.26); c.fill()
+        c.set_source_rgb(0.0, 0.42, 0.2); c.rectangle(0, h * 0.7, w, h * 0.3); c.fill()
+        c.save(); c.translate(w / 2, h / 2); c.scale(0.45, 1); c.arc(0, 0, h * 0.4, 0, 2 * math.pi); c.restore(); c.set_source_rgb(*R_); c.fill()
+    elif code in ("729", "887", "818"):
+        hb([R_, Wt, K])
+        if code == "729": c.set_source_rgb(0.0, 0.45, 0.2); c.move_to(0, 0); c.line_to(w * 0.4, h / 2); c.line_to(0, h); c.close_path(); c.fill()
+        if code == "818": c.set_source_rgb(0.75, 0.6, 0.2); c.arc(w / 2, h / 2, h * 0.11, 0, 2 * math.pi); c.fill()
+    elif code == "728":
+        hb([K, R_, (0.0, 0.45, 0.2)]); c.set_source_rgb(*Wt); c.rectangle(0, h * 0.31, w, 3); c.rectangle(0, h * 0.66, w, 3); c.fill()
+        c.set_source_rgb(0.0, 0.45, 0.75); c.move_to(0, 0); c.line_to(w * 0.42, h / 2); c.line_to(0, h); c.close_path(); c.fill()
+        c.set_source_rgb(*Y); _star(c, w * 0.14, h / 2, h * 0.12); c.fill()
+    elif code == "682":
+        hb([(0.0, 0.43, 0.22)]); c.set_source_rgb(*Wt); c.rectangle(w * 0.22, h * 0.62, w * 0.56, 3); c.fill()
+        c.rectangle(w * 0.25, h * 0.3, w * 0.5, h * 0.18); c.set_source_rgba(1, 1, 1, 0.8); c.fill()
+    elif code == "784":
+        hb([(0.0, 0.45, 0.23), Wt, K]); c.set_source_rgb(*R_); c.rectangle(0, 0, w * 0.27, h); c.fill()
+    elif code == "800":
+        hb([K, Y, R_, K, Y, R_]); c.arc(w / 2, h / 2, h * 0.22, 0, 2 * math.pi); c.set_source_rgb(*Wt); c.fill()
+    else:
+        return None
+    c.set_source_rgba(1, 1, 1, 0.12)
+    for k in range(6):  # soft fold shading
+        c.rectangle(k * w / 6, 0, w / 12, h)
+    c.fill()
+    return to_np(s)
+
+_FGX, _FGY = np.meshgrid(np.arange(120, dtype=np.float32), np.arange(80 + 16, dtype=np.float32))
+def wave_flag(fl, t):
+    """waving cloth: vertical sine offset growing away from the pole"""
+    pad = np.zeros((80 + 16, 120, 4), np.uint8); pad[8:88] = fl
+    k = _FGX / 120.0
+    dy = 6.0 * k * np.sin(_FGX * 0.075 - t * 6.0)
+    shade = (1 + 0.18 * np.cos(_FGX * 0.075 - t * 6.0) * k)
+    out = cv2.remap(pad, _FGX, _FGY - dy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    out[..., :3] = np.clip(out[..., :3].astype(np.float32) * shade[..., None], 0, 255).astype(np.uint8)
+    return out
 
 def comp(dst, el, x, y, op=1.0, scale=1.0):
     if op <= 0.003: return
@@ -240,6 +315,32 @@ def el_text(text, size, face=FB, color=(1, 1, 1), box=False, padx=12, h=None):
         c.set_source_rgb(*RED); c.rectangle(0, 0, w + 2 * padx, hh); c.fill()
     c.set_source_rgb(*color); c.move_to(padx, hh * 0.5 + size * 0.36); show(c, text)
     return to_np(s)
+
+def el_line(text, size, box=False, padx=12):
+    """headline line split for word-by-word typing: (text_img, box_img|None, [(x0,x1) per word])"""
+    s0, c0 = surf(10, 10); font(c0, FB, size); words = text.split(' '); w = tw(c0, text)
+    hh = int(size * 1.25); Wd = int(w + 2 * padx + 6)
+    s, c = surf(Wd, hh); font(c, FB, size); c.set_source_rgb(1, 1, 1); c.move_to(padx, hh * 0.5 + size * 0.36); show(c, text)
+    bounds, x = [], padx
+    for i, wd in enumerate(words):
+        x1 = padx + tw(c0, " ".join(words[:i + 1]))
+        bounds.append((int(x if i == 0 else x - 4), int(x1 + (padx if i == len(words) - 1 else 2)))); x = x1
+    bx = None
+    if box:
+        sb, cb = surf(Wd, hh); cb.set_source_rgb(*RED); cb.rectangle(0, 0, w + 2 * padx, hh); cb.fill(); bx = to_np(sb)
+    return to_np(s), bx, bounds
+
+def type_line(f, L, x, y, t, t0, op=1.0, step=0.09):
+    """draw a headline line: red box sweeps in first (if any), then words pop in one by one. Returns end time."""
+    img, bx, bounds = L
+    if bx is not None:
+        p = prog(t, t0, 0.25)
+        if p > 0: wv = max(1, int(bx.shape[1] * p)); comp(f, bx[:, :wv], x, y, op)
+        t0 += 0.15
+    for j, (a, b) in enumerate(bounds):
+        p = prog(t, t0 + j * step, 0.16)
+        if p > 0: comp(f, img[:, a:b], x + a, y + 12 * (1 - p), op * p)
+    return t0 + len(bounds) * step
 
 def fit_size(text, size, maxw, face=FB):
     s0, c0 = surf(10, 10)
@@ -465,55 +566,92 @@ def el_loc(title, sub):
 
 # ---------------- scenes ----------------
 PINX, PINY = 540, 1470
+FLY, INK0, INK1 = 0.9, 0.55, 1.55   # camera fly-in, red ink spread window (s)
+_rng = np.random.default_rng(3)
+_n = cv2.resize(_rng.random((H // 24, W // 24)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
+_n = cv2.GaussianBlur(_n, (0, 0), 30); _n = (_n - _n.min()) / (_n.max() - _n.min())
+_gy, _gx = np.mgrid[0:H, 0:W].astype(np.float32)
+INKFIELD = 0.72 * np.sqrt((_gx - PINX) ** 2 + (_gy - PINY) ** 2) / 1500.0 + 0.38 * _n  # spreads from the pin, ragged edge
 
 def scene_story(i, frames=None):
     st = STORIES[i]; dur = DURS[str(i)]; n = int(dur * FPS)
     mapimg, P = render_map(st['lon'], st['lat'], st['span'], st['hi'])
+    plain, _ = render_map(st['lon'], st['lat'], st['span'], [])
     tx, ty = P(st['lon'], st['lat'])
-    nxt = STORIES[i + 1]['tag'] if i + 1 < len(STORIES) else "WRAP"
+    prev = STORIES[i - 1] if i > 0 else None
+    plon, plat = (prev['lon'], prev['lat']) if prev else tuple(ED.get('intro_map', [38.5, 9.5])[:2])
+    px_, py_ = P(plon, plat); dx, dy = px_ - tx, py_ - ty; dist = math.hypot(dx, dy)
+    if dist < 160:  # same place as last story: still make a short camera move
+        dx, dy = -260.0, 220.0; dist = math.hypot(dx, dy)
+    if dist > 1100: dx, dy = dx * 1100 / dist, dy * 1100 / dist
+    nxt = STORIES[i + 1]['tag'] if i + 1 < len(STORIES) else "ማጠቃለያ"
     E = dict(top=el_topbar(i, st['tag']), topn=el_topbar(i, nxt, True))
     s1 = fit_size(st['l1'], 78, 960); s2 = fit_size(st['l2'], 78, 960); sz = min(s1, s2)
-    E['l1'] = el_text(st['l1'], sz); E['l2'] = el_text(st['l2'], sz, box=True)
-    E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt')); QC = el_quote(st['quote']) if st.get('quote') else None; E['src'] = el_source(st); E['loc'] = el_loc(*st['loc'])
+    L1 = el_line(st['l1'], sz); L2 = el_line(st['l2'], sz, box=True)
+    E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt')); QC = el_quote(st['quote']) if st.get('quote') else None
+    E['src'] = el_source(st); E['loc'] = el_loc(*st['loc'])
+    FL = draw_flag(str(st.get('flag', (st.get('hi') or [''])[0])))
     NSZ = 170
     if st['num']:
         E['cap'] = el_caption(st['num'][3]); v = st['num'][1]
         ft = f"{st['num'][0]}{v:.1f}{st['num'][2]}" if isinstance(v, float) else f"{st['num'][0]}{v:,}{st['num'][2]}"
         NSZ = fit_size(ft, 150, 400)
+    T_HEAD, T_PIN, T_CARD, T_NUM, T_SRC = 0.55, 1.0, 1.15, 1.45, 2.1
+
+    def base(t):
+        fp = ease_io(t / FLY)
+        cx, cy = tx + dx * (1 - fp), ty + dy * (1 - fp)
+        sc = 0.55 + 0.45 * fp + 0.05 * (t / dur)
+        if t >= INK1: return camera(mapimg, cx, cy, sc, PINX, PINY)
+        a = camera(plain, cx, cy, sc, PINX, PINY)
+        if t <= INK0: return a
+        b = camera(mapimg, cx, cy, sc, PINX, PINY)
+        thr = ease_io((t - INK0) / (INK1 - INK0)) * 1.15
+        m = np.clip((thr - INKFIELD) / 0.05, 0, 1)
+        diff = cv2.absdiff(a, b).max(axis=2) > 12  # rim only where the country is
+        edge = np.clip(1 - np.abs(thr - INKFIELD) / 0.035, 0, 1) * diff
+        m3 = cv2.merge([m, m, m])
+        out = a.astype(np.float32) * (1 - m3) + b.astype(np.float32) * m3
+        out[..., 2] += edge * 70; out[..., :2] *= (1 - 0.25 * edge[..., None])  # glowing red rim on the ink front
+        return np.clip(out, 0, 255).astype(np.uint8)
+
     def frame(k):
         t = k / FPS
-        zp = prog(t, 0, 1.3); s = 0.5 + 0.5 * zp + 0.05 * (t / dur)
-        f = camera(mapimg, tx, ty, s, PINX, PINY)
+        if t < FLY:  # motion blur while the camera flies
+            sp = 1.0 - abs(2 * t / FLY - 1)  # fastest mid-flight
+            if sp > 0.15:
+                d = 0.022 * sp
+                f = cv2.addWeighted(cv2.addWeighted(base(t - d), 0.5, base(t + d), 0.5, 0), 0.6, base(t), 0.4, 0)
+            else: f = base(t)
+        else: f = base(t)
+        ex = prog(t, dur - 0.6, 0.35); K = 1 - ex  # exit: everything fades, map dims, next story flies in
         # top bar
         sw = prog(t, dur - 1.4, 0.3)
         comp(f, E['top'], 0, 110, 1 - sw); comp(f, E['topn'], 0, 110, sw)
-        p = prog(t, 0.15, 0.4); comp(f, E['l1'], 48, 200 + 30 * (1 - p), p)
-        p = prog(t, 0.45, 0.4)
-        if p > 0:
-            el = E['l2']; wv = max(1, int(el.shape[1] * p)); comp(f, el[:, :wv], 48, 300)
-        p = prog(t, 0.9, 0.45)
-        if p > 0:
-            sc = 0.88 + 0.12 * p
-            if QC is not None: comp(f, QC, 50, 432, p, sc)
+        tend = type_line(f, L1, 48, 200, t, T_HEAD, K)
+        type_line(f, L2, 48, 300, t, tend + 0.05, K)
+        op, sc = pop_in(t, T_CARD)
+        if op > 0:
+            if QC is not None: comp(f, QC, 50, 432, op * K, sc)
             else:
-                comp(f, E['pframe'], 50, 432, p, sc)
-                pf = pic_frame(PIC, t, dur); comp(f, pf, 56 + (1 - sc) * 280, 438 + (1 - sc) * 180, p, sc)
-        if st['num']:
-            pre, val, suf, _ = st['num']; p = prog(t, 1.2, 1.0)
-            if t > 1.2:
-                txt = f"{pre}{val * p:.1f}{suf}" if isinstance(val, float) else f"{pre}{int(round(val * p)):,}{suf}"
-                comp(f, el_number(txt, NSZ), 640, 470, min(1, (t - 1.2) / 0.3)); comp(f, E['cap'], 646, 640, prog(t, 1.5, 0.4))
-        p = prog(t, 1.25, 0.5)
+                comp(f, E['pframe'], 50, 432, op * K, sc)
+                pf = pic_frame(PIC, t, dur); comp(f, pf, 56 + (1 - sc) * 280, 438 + (1 - sc) * 180, op * K, sc)
+        if st['num'] and t > T_NUM:
+            pre, val, suf, _ = st['num']; p = prog(t, T_NUM, 1.0)
+            txt = f"{pre}{val * p:.1f}{suf}" if isinstance(val, float) else f"{pre}{int(round(val * p)):,}{suf}"
+            o2, s2_ = pop_in(t, T_NUM, 0.4)
+            comp(f, el_number(txt, NSZ), 640, 470, o2 * K, s2_); comp(f, E['cap'], 646, 640, prog(t, T_NUM + 0.3, 0.4) * K)
+        p = prog(t, T_PIN, 0.5)
         if p > 0:
-            pin(f, PINX, PINY, t, p)
-            lh = E['loc'].shape[0]; ly = PINY - 115 - lh
+            pin(f, PINX, PINY, t, p * K)
+            lh = E['loc'].shape[0]; ly = PINY - 175 - lh
             ov = f.copy(); cv2.line(ov, (PINX, ly + lh), (PINX, PINY - 16), (255, 255, 255), 3, cv2.LINE_AA)
-            cv2.addWeighted(ov, 0.8 * p, f, 1 - 0.8 * p, 0, f)
-            comp(f, E['loc'], PINX - 40, ly + 20 * (1 - p), p)
-        p = prog(t, 2.0, 0.5); comp(f, E['src'], 56, 836 + 50 * (1 - p), p)
-        # fade in/out
-        a = min(1, t / 0.2, (dur - t) / 0.15)
-        if a < 1: f = (f.astype(np.float32) * max(a, 0)).astype(np.uint8)
+            cv2.addWeighted(ov, 0.8 * p * K, f, 1 - 0.8 * p * K, 0, f)
+            if FL is not None:
+                fo, fs = pop_in(t, T_PIN + 0.15, 0.4); comp(f, wave_flag(FL, t), PINX + 3, ly + lh + 4, fo * K, fs)
+            lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], PINX - 40, ly, lo * K, ls)
+        so, ss = pop_in(t, T_SRC, 0.45); comp(f, E['src'], 56, 836, so * K, ss)
+        if ex > 0: f = cv2.convertScaleAbs(f, alpha=1 - 0.3 * ex)
         return f
     return frame, n
 
@@ -531,21 +669,40 @@ def scene_intro():
     txt = f"{len(STORIES)} ዜናዎች · {ED.get('region_label', 'ከኢትዮጵያ')}"; spaced(c, (W - spaced_w(c, txt, 5)) / 2, 34, txt, 5); E['sub'] = to_np(s)
     pts = [P(*q) for q in sorted({(st['lon'], st['lat']) for st in STORIES})]
     def frame(k):
-        t = k / FPS; s = 0.92 + 0.08 * (t / dur); px, py = 540, 1250
+        t = k / FPS; s = 0.92 + 0.08 * (t / dur); px, py = 540, 1250; K = 1 - prog(t, dur - 0.55, 0.3)
         f = camera(mapimg, tx, ty, s, px, py)
         for j, (x, y) in enumerate(pts):
             p = prog(t, 0.6 + j * 0.22, 0.3)
-            if p > 0: pin(f, *proj(x, y), t + j * 0.3, p)
-        p = prog(t, 0.05, 0.4); comp(f, E['brand'], 0, 180 + 20 * (1 - p), p)
-        p = prog(t, 0.1, 0.4); comp(f, E['date'], 0, 250 + 20 * (1 - p), p)
-        p = prog(t, 0.3, 0.45); el = E['l1']; comp(f, el, (W - el.shape[1]) / 2, 320 + 30 * (1 - p), p)
+            if p > 0: pin(f, *proj(x, y), t + j * 0.3, p * K)
+        p = prog(t, 0.05, 0.4); comp(f, E['brand'], 0, 180 + 20 * (1 - p), p * K)
+        p = prog(t, 0.1, 0.4); comp(f, E['date'], 0, 250 + 20 * (1 - p), p * K)
+        p = prog(t, 0.3, 0.45); el = E['l1']; comp(f, el, (W - el.shape[1]) / 2, 320 + 30 * (1 - p), p * K)
         p = prog(t, 0.6, 0.45); el = E['l2']
-        if p > 0: wv = max(1, int(el.shape[1] * p)); comp(f, el[:, :wv], (W - el.shape[1]) / 2, 520)
-        p = prog(t, 1.0, 0.4); comp(f, E['sub'], 0, 740, p)
-        a = min(1, t / 0.25, (dur - t) / 0.15)
+        if p > 0: wv = max(1, int(el.shape[1] * p)); comp(f, el[:, :wv], (W - el.shape[1]) / 2, 520, K)
+        p = prog(t, 1.0, 0.4); comp(f, E['sub'], 0, 740, p * K)
+        ex = prog(t, dur - 0.5, 0.35)
+        if ex > 0: f = cv2.convertScaleAbs(f, alpha=1 - 0.3 * ex)
+        a = min(1, t / 0.25)
         if a < 1: f = (f.astype(np.float32) * max(a, 0)).astype(np.uint8)
         return f
     return frame, n
+
+def el_follow(done):
+    w, h = 760, 140
+    s, c = surf(w + 8, h + 8)
+    rrect(c, 4, 4, w, h, 24); c.set_source_rgba(0.09, 0.08, 0.08, 0.95); c.fill_preserve(); c.set_source_rgba(1, 1, 1, 0.14); c.set_line_width(2); c.stroke()
+    c.arc(78, 74, 44, 0, 2 * math.pi); c.set_source_rgb(*RED); c.fill()
+    c.set_source_rgb(1, 1, 1); c.move_to(54, 92); c.line_to(72, 56); c.line_to(82, 72); c.line_to(89, 64); c.line_to(103, 92); c.close_path(); c.fill()
+    font(c, FB, 34); c.set_source_rgb(1, 1, 1); c.move_to(140, 66); show(c, "Africa Media Group")
+    font(c, FS, 26); c.set_source_rgba(1, 1, 1, 0.6); c.move_to(140, 106); show(c, "ዜና በየቀኑ · ጠዋትና ምሽት")
+    bw, bh, bx, by = 200, 64, w - 214, 42
+    rrect(c, bx, by, bw, bh, 12)
+    if done: c.set_source_rgba(1, 1, 1, 0.16)
+    else: c.set_source_rgb(0.99, 0.17, 0.33)
+    c.fill()
+    lab = "Following" if done else "Follow"; font(c, FB, 28); c.set_source_rgb(1, 1, 1)
+    c.move_to(bx + (bw - tw(c, lab)) / 2, by + 43); show(c, lab)
+    return to_np(s)
 
 def scene_outro():
     dur = DURS['outro']; n = int(dur * FPS)
@@ -559,6 +716,7 @@ def scene_outro():
     for j, r in enumerate(rows):
         c.set_source_rgba(1, 1, 1, 0.45 if j in (0, len(rows) - 1) else 0.85); spaced(c, (W - spaced_w(c, r, 4)) / 2, 38 + j * 52, r, 4)
     E['src'] = to_np(s)
+    E['follow'] = el_follow(False); E['following'] = el_follow(True)
     def frame(k):
         t = k / FPS; s = 1.0 + 0.05 * (t / dur)
         f = camera(mapimg, tx, ty, s, 540, 1250)
@@ -568,6 +726,14 @@ def scene_outro():
         if p > 0: wv = max(1, int(el.shape[1] * p)); comp(f, el[:, :wv], (W - el.shape[1]) / 2, 750)
         p = prog(t, 0.8, 0.5); comp(f, E['brand'], 0, 500 + 20 * (1 - p), p)
         p = prog(t, 1.0, 0.5); comp(f, E['src'], 0, 960 + 20 * (1 - p), p)
+        fo, fs = pop_in(t, 1.5, 0.45); TAP = 2.5
+        if fo > 0:
+            el = E['follow'] if t < TAP else E['following']
+            comp(f, el, (W - el.shape[1]) / 2, 1330, fo, fs if t < TAP else 1 + 0.06 * (1 - prog(t, TAP, 0.25)))
+            if TAP - 0.1 < t < TAP + 0.5:  # tap ripple on the button
+                q = (t - TAP + 0.1) / 0.6; ov = f.copy()
+                cv2.circle(ov, (W // 2 + 255, 1330 + 70), int(20 + 70 * q), (255, 255, 255), -1, cv2.LINE_AA)
+                cv2.addWeighted(ov, 0.35 * (1 - q), f, 1 - 0.35 * (1 - q), 0, f)
         a = min(1, t / 0.2, (dur - t) / 0.6)
         if a < 1: f = (f.astype(np.float32) * max(a, 0)).astype(np.uint8)
         return f

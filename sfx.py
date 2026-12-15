@@ -41,17 +41,19 @@ add(riser(0.9),0.0,0.25); add(boom(),0.55,0.55); add(swipe(),0.3,0.3); add(swipe
 for j in range(min(NS,5)): add(ping(1050+j*120),0.6+j*0.22,0.12)
 for k,n in enumerate(names[1:-1]):
     s=ST[k+1]; d=D[n]
-    add(whoosh(),s-0.5,0.45); add(boom(0.9),s+0.02,0.35)
-    add(swipe(),s+0.15,0.25); add(swipe(),s+0.45,0.35)
-    add(pop(700),s+0.9,0.5)
+    add(whoosh(0.9),s-0.35,0.5)                     # camera fly between stories
+    add(boom(0.9),s+0.55,0.3); add(whoosh(1.0)*0.6,s+0.5,0.25)   # red ink spreads
+    for q in range(4): add(tick(3000+q*150,0.02),s+0.55+q*0.09,0.1)  # headline words typing
+    add(swipe(),s+0.95,0.3)                          # red box sweep
+    add(ping(),s+1.0,0.15)                           # pin lands
+    add(pop(700),s+1.15,0.5)                         # picture card bounce
     if nums[n]:
-        for q in range(14): add(tick(2600,0.025),s+1.2+q*(1.0/14),0.18)
-        add(ding(),s+2.2,0.16)
-    add(ping(),s+1.25,0.15)
-    add(pop(1100,0.1),s+2.0,0.4); type_clicks(s+2.05,0.4,8)
-    add(tick(1800,0.05),s+d-1.4,0.25)
+        for q in range(14): add(tick(2600,0.025),s+1.45+q*(1.0/14),0.18)
+        add(ding(),s+2.45,0.16)
+    add(pop(1100,0.1),s+2.1,0.4); type_clicks(s+2.15,0.4,8)
+    add(tick(1800,0.05),s+d-1.4,0.25)                # NEXT label
 # outro
-s=ST[-1]; add(whoosh(),s-0.5,0.45); add(boom(1.6),s+0.1,0.45); add(ding(1175,1.6),s+0.5,0.12); add(ding(1568,1.6),s+0.55,0.08)
+s=ST[-1]; add(pop(900),s+1.5,0.4); add(pop(1500,0.08),s+2.5,0.5); add(ding(2093,0.6),s+2.55,0.08); add(whoosh(),s-0.5,0.45); add(boom(1.6),s+0.1,0.45); add(ding(1175,1.6),s+0.5,0.12); add(ding(1568,1.6),s+0.55,0.08)
 out=np.tanh(out*1.1)*0.9
 st=np.stack([out,out],1)
 with wave.open('sfx.wav','wb') as w:

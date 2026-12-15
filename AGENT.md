@@ -77,6 +77,7 @@ Each story:
 | pill | ይፋዊ / ሪፖርት / መግለጫ / ማስጠንቀቂያ / ገበያ … |
 | detail | short source detail |
 | loc | [title, subtitle] for the map label |
+| flag | optional ISO numeric id for the waving flag on the pin (defaults to the first `hi` id; drawn for the ids listed under `hi`) |
 | narration | 1–2 Amharic sentences, 15–25 words. **Write all numbers as Amharic words** (e.g. "ዘጠና ስምንት ነጥብ አራት በመቶ"). Use "፣" for pauses. |
 
 
