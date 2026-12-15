@@ -17,6 +17,16 @@ def main(src, out):
         ed.update(ethdate.labels(datetime.date.fromisoformat(ed.get("date_iso", str(datetime.date.today())))))
     ed.setdefault("intro_l1", "የጠዋት" if ed.get("edition") == "morning" else "የምሽት"); ed.setdefault("intro_l2", "ዜና")
     for st in ed["stories"]: st.setdefault("date", ed["date_short"])
+    import photos
+    for i, st in enumerate(ed["stories"]):
+        if st.get("photo") and not st.get("quote"):
+            try:
+                got = photos.fetch(st["photo"], work)
+                if got:
+                    st["photo_path"], st["photo_credit"], page = got
+                    if page: ed.setdefault("source_urls", []).append(page)
+                else: print(f"WARNING: story {i+1}: no usable photo found, using the illustration")
+            except Exception as e: print(f"WARNING: story {i+1}: photo failed ({e}), using the illustration")
     json.dump(ed, open(os.path.join(work, "edition.json"), "w"), ensure_ascii=False)
     names = ["intro"] + [str(i) for i in range(len(ed["stories"]))] + ["outro"]
     nr = ed["narration"]

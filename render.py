@@ -561,7 +561,12 @@ def el_picframe(cap):
     s, c = surf(w + 12, h + 12)
     rrect(c, 4, 4, w + 4, h + 4, 14); c.set_source_rgb(0.10, 0.088, 0.088); c.fill_preserve()
     c.set_source_rgba(1, 1, 1, 0.16); c.set_line_width(2); c.stroke()
-    font(c, FM, 18); c.set_source_rgba(1, 1, 1, 0.8); spaced(c, 22, h - 8, cap, 2)
+    fs_ = 18
+    while fs_ > 12:
+        font(c, FM, fs_)
+        if spaced_w(c, cap, 2) <= w - 110: break
+        fs_ -= 1
+    c.set_source_rgba(1, 1, 1, 0.8); spaced(c, 22, h - 8, cap, 2)
     c.set_source_rgb(*RED); c.rectangle(w - 70, h - 22, 56, 6); c.fill()
     return to_np(s)
 
@@ -721,7 +726,10 @@ def scene_story(i, frames=None):
     E = dict(top=el_topbar(i, st['tag']), topn=el_topbar(i, nxt, True))
     s1 = fit_size(st['l1'], 78, 960); s2 = fit_size(st['l2'], 78, 960); sz = min(s1, s2)
     L1 = el_line(st['l1'], sz); L2 = el_line(st['l2'], sz, box=True)
-    E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt')); QC = el_quote(st['quote']) if st.get('quote') else None
+    if st.get('photo_path'):  # real news picture (free licence, credited on the card)
+        import photos; PIC = photos.to_card(st['photo_path']); E['pframe'] = el_picframe(st.get('photo_credit', st['cap']))
+    else: E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt'))
+    QC = el_quote(st['quote']) if st.get('quote') else None
     E['src'] = el_source(st); E['loc'] = el_loc(*st['loc'])
     FL = draw_flag(str(st.get('flag', (st.get('hi') or [''])[0])))
     NSZ = 170

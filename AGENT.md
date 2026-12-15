@@ -51,7 +51,7 @@ in line-up order, and continue with sections 4–6. If he does not reply, do not
 For a story built on an official's X post or statement, add to the story
 `"quote": {"platform": "X", "name": "<official's name>", "handle": "@handle", "text": "<the post text, max ~25 words>",
 "footer": "ፖስት በX · <date>"}` — the card replaces the picture. Do NOT download or embed screenshots, profile photos or
-news photos (copyright and public-figure photo rules); the card recreates the text in AMG style with attribution.
+news-agency photos (copyright and public-figure photo rules); free-licence place/object photos go in the story's `photo` field; the card recreates the text in AMG style with attribution.
 
 ## 4. Write edition.json (schema = edition_example.json)
 Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time), `region_label` ("ከኢትዮጵያ"),
@@ -80,6 +80,7 @@ Each story:
 | link | optional [lon, lat, "label", "sub"]: second place for two-country stories; draws a second pin and a curved line |
 | global | optional true for worldwide stories: the story is shown on the 3D globe; add `pins` [[lon, lat], …] for every hotspot |
 | people | optional list (max 4) of {"name", "role", "status"}; status attending / video / down / denied. Shown as square name cards with badges instead of the picture. Never use photos of real people. |
+| photo | optional news picture for the card: {"commons_file": "File:….jpg"} (Wikimedia Commons, free licence; the credit line is added automatically) or {"file": "path", "credit": "…"} for a photo the editor supplied. Find candidates with `python3 photos.py "search words" DIR`, LOOK at each downloaded image and pick one that shows the place/object of the story. Never a photo of an identifiable person (public-figure rule) and never news-agency or website photos (copyright). Not used when the story has a quote card. If no good free photo exists, leave it out and the illustration is used. |
 | flag | optional ISO numeric id for the waving flag on the pin (defaults to the first `hi` id; drawn for the ids listed under `hi`) |
 | narration | 1–2 Amharic sentences, 15–25 words. **Write all numbers as Amharic words** (e.g. "ዘጠና ስምንት ነጥብ አራት በመቶ"). Use "፣" for pauses. |
 
