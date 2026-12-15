@@ -226,8 +226,10 @@ def render_map(lon0, lat0, span, hi, dim=False):
     for cid in hi:
         for poly in COUNTRIES[cid]['polys']:
             for off in offs: path(hc, poly, off)
-    lg = cairo.LinearGradient(0, MAPT - 900, 0, MAPT + 700)
-    lg.add_color_stop_rgb(0, 0.86, 0.14, 0.17); lg.add_color_stop_rgb(1, 0.55, 0.06, 0.09)
+    ys_ = [P(0, la)[1] for cid in hi for poly in COUNTRIES[cid]['polys'] for rr in poly for la in (rr[:, 1].min(), rr[:, 1].max())] or [MAPT - 900, MAPT + 700]
+    lg = cairo.LinearGradient(0, min(ys_), 0, max(ys_))
+    lg.add_color_stop_rgb(0, 0.16, 0.03, 0.05); lg.add_color_stop_rgb(0.3, 0.86, 0.12, 0.16)
+    lg.add_color_stop_rgb(0.7, 0.80, 0.10, 0.14); lg.add_color_stop_rgb(1, 0.16, 0.03, 0.05)
     hc.set_source(lg); hc.fill_preserve(); hc.set_source_rgba(1, 0.6, 0.6, 0.9); hc.set_line_width(3); hc.stroke()
     hl = to_np(hs).astype(np.float32)
     small = cv2.resize(hl, (MAPW // 4, MAPH // 4), interpolation=cv2.INTER_AREA)
@@ -257,6 +259,46 @@ def render_map(lon0, lat0, span, hi, dim=False):
     out = np.clip(out, 0, 255).astype(np.uint8)
     if dim: out = (out.astype(np.float32) * 0.8).astype(np.uint8)
     return np.ascontiguousarray(out), P
+
+# ---------------- 3D globe ----------------
+_GR = [(cid, np.radians(rr.astype(np.float64))) for cid, v in COUNTRIES.items() for poly in v['polys'] for rr in poly]
+_gyy, _gxx = np.mgrid[0:H, 0:W].astype(np.float32)
+def globe_xy(lon, lat, lon0, lat0, R, cx, cy):
+    lo, la = np.radians(np.asarray(lon, np.float64)) - math.radians(lon0), np.radians(np.asarray(lat, np.float64)); l0 = math.radians(lat0)
+    x = np.cos(la) * np.sin(lo); y = math.cos(l0) * np.sin(la) - math.sin(l0) * np.cos(la) * np.cos(lo)
+    vis = math.sin(l0) * np.sin(la) + math.cos(l0) * np.cos(la) * np.cos(lo)
+    n = np.maximum(np.hypot(x, y), 1e-9); x = np.where(vis < 0, x / n, x); y = np.where(vis < 0, y / n, y)
+    return cx + R * x, cy - R * y, vis
+def globe_frame(lon0, lat0, R, cx, cy, hi=(), hi_a=1.0):
+    d = np.sqrt((_gxx - cx) ** 2 + (_gyy - cy) ** 2) / R
+    bg = np.empty((H, W, 3), np.float32); bg[:] = (10, 9, 9)
+    halo = np.clip(1 - np.abs(d - 1.0) / 0.12, 0, 1) ** 2 * (d > 0.97)
+    bg += halo[..., None] * np.array([40, 30, 150], np.float32)  # red atmosphere rim
+    sph = (d <= 1)[..., None]
+    shade = np.clip(1.15 - 0.55 * d, 0.45, 1)[..., None]
+    f = np.where(sph, np.array([22, 18, 18], np.float32) * shade, bg).astype(np.uint8)
+    land, hil, edges = [], [], []
+    for cid, rr in _GR:
+        x, y, vis = globe_xy(np.degrees(rr[:, 0]), np.degrees(rr[:, 1]), lon0, lat0, R, cx, cy)
+        if vis.max() < 0: continue
+        pts = np.stack([x, y], 1).astype(np.int32); (hil if cid in hi else land).append(pts); edges.append(pts)
+    cv2.fillPoly(f, land, (40, 38, 42), cv2.LINE_AA)
+    if hil:
+        ov = f.copy(); cv2.fillPoly(ov, hil, (40, 28, 205), cv2.LINE_AA); cv2.addWeighted(ov, hi_a, f, 1 - hi_a, 0, f)
+    cv2.polylines(f, edges, True, (95, 95, 100), 1, cv2.LINE_AA)
+    f = (f.astype(np.float32) * np.where(sph, shade, 1)).astype(np.uint8)
+    spec = np.clip(1 - np.sqrt((_gxx - cx + 0.35 * R) ** 2 + (_gyy - cy + 0.4 * R) ** 2) / (0.9 * R), 0, 1) ** 2 * (d <= 1)
+    return cv2.add(f, (spec[..., None] * np.array([18, 18, 22])).astype(np.uint8))
+
+def link_arc(f, x1, y1, x2, y2, p, col=(255, 255, 255)):
+    if p <= 0: return
+    L_ = max(math.hypot(x2 - x1, y2 - y1), 1); nx_, ny_ = (y2 - y1) / L_, -(x2 - x1) / L_  # bend sideways (perpendicular)
+    if ny_ > 0 or (ny_ == 0 and nx_ < 0): nx_, ny_ = -nx_, -ny_
+    mx, my = (x1 + x2) / 2 + nx_ * 0.3 * L_, (y1 + y2) / 2 + ny_ * 0.3 * L_
+    ts = np.linspace(0, p, 60)[:, None]
+    pts = ((1 - ts) ** 2 * [x1, y1] + 2 * (1 - ts) * ts * [mx, my] + ts ** 2 * [x2, y2]).astype(np.int32)
+    ov = f.copy(); cv2.polylines(ov, [pts], False, (60, 50, 230), 7, cv2.LINE_AA); cv2.polylines(ov, [pts], False, col, 3, cv2.LINE_AA)
+    cv2.addWeighted(ov, 0.9, f, 0.1, 0, f)
 
 yy = np.linspace(0, 1, H, dtype=np.float32)[:, None]
 top = np.clip((yy * H) / 1150, 0, 1); top = 0.22 + 0.78 * (top * top * (3 - 2 * top))
@@ -476,6 +518,32 @@ def el_quote(q):
     font(c, FM, 17); c.set_source_rgb(0.35, 0.35, 0.38); spaced(c, 22, h - 16, q.get("footer", "ይፋዊ መግለጫ · " + DATE), 2)
     return to_np(s)
 
+def sweep(f, p):
+    x0 = int(-500 + p * (W + 1000))
+    band = np.clip(1 - np.abs(_gx_s - x0 - 0.35 * _gy_s) / 260, 0, 1) ** 2 * (1 - p)
+    out = f.astype(np.float32) + band[..., None] * np.array([30, 25, 170], np.float32)
+    return np.clip(out, 0, 255).astype(np.uint8)
+_gy_s, _gx_s = np.mgrid[0:H, 0:W].astype(np.float32)
+
+def el_person(pp):
+    """Square name card: initials (no photos of real people), name tag and status badge."""
+    name, role, status = pp.get('name', ''), pp.get('role', ''), pp.get('status', '')
+    w, h = 230, 290; s, c = surf(w + 8, h + 8)
+    rrect(c, 4, 4, w, h, 12); c.set_source_rgb(0.09, 0.08, 0.08); c.fill_preserve(); c.set_source_rgba(1, 1, 1, 0.18); c.set_line_width(2); c.stroke()
+    rrect(c, 18, 18, w - 28, 170, 8); g = cairo.LinearGradient(0, 18, 0, 188); g.add_color_stop_rgb(0, 0.35, 0.05, 0.07); g.add_color_stop_rgb(1, 0.12, 0.03, 0.04); c.set_source(g); c.fill()
+    ini = "".join(wd[0] for wd in name.split()[:2]); font(c, FB, 70); c.set_source_rgb(1, 1, 1); c.move_to(4 + (w - tw(c, ini)) / 2, 128); show(c, ini)
+    font(c, FB, 22); c.set_source_rgb(1, 1, 1); c.move_to(18, 222); show(c, name[:18])
+    font(c, FM, 15); c.set_source_rgba(1, 1, 1, 0.6); c.move_to(18, 250); show(c, role[:22])
+    col = {'attending': (0.1, 0.65, 0.3), 'video': (0.15, 0.4, 0.85), 'down': (0.85, 0.12, 0.15), 'denied': (0.85, 0.12, 0.15)}.get(status)
+    if col:
+        rrect(c, w - 104, 26, 92, 32, 6); c.set_source_rgb(*col); c.fill(); c.set_source_rgb(1, 1, 1)
+        if status == 'video': font(c, FM, 17); c.move_to(w - 90, 48); show(c, "VIDEO")
+        elif status == 'attending':
+            c.set_line_width(4); c.move_to(w - 70, 42); c.line_to(w - 62, 50); c.line_to(w - 46, 32); c.stroke()
+        else:
+            c.set_line_width(4); c.move_to(w - 68, 33); c.line_to(w - 50, 51); c.move_to(w - 50, 33); c.line_to(w - 68, 51); c.stroke()
+    return to_np(s)
+
 def el_picframe(cap):
     w, h = 560, 315 + 46
     s, c = surf(w + 12, h + 12)
@@ -652,11 +720,18 @@ def scene_story(i, frames=None):
         NSZ = fit_size(ft, 150, 400)
     T_HEAD, T_PIN, T_CARD, T_NUM, T_SRC = 0.55, 1.0, 1.15, 1.45, 2.1
     SUBS = make_subs(str(i), st.get('narration', ''))
+    LINK = st.get('link'); P2 = P(LINK[0], LINK[1]) if LINK else None
+    if LINK and len(LINK) > 2: E['loc2'] = el_loc(str(LINK[2]), str(LINK[3]) if len(LINK) > 3 else "")
+    PEOPLE = [el_person(pp) for pp in st.get('people', [])[:4]]
 
+    GLOBAL = bool(st.get('global'))
     def base(t):
+        if GLOBAL:
+            gp = ease_io(t / FLY); R = 380 + 120 * gp + 12 * t / dur
+            return globe_frame(st['lon'] - 40 * (1 - gp) + 2.5 * t / dur, st['lat'], R, PINX, PINY - 260, st['hi'], prog(t, INK0, INK1 - INK0))
         fp = ease_io(t / FLY)
-        cx, cy = tx + dx * (1 - fp), ty + dy * (1 - fp)
-        sc = 0.68 + 0.32 * fp + 0.05 * (t / dur)
+        cx, cy = tx + dx * (1 - fp) + 14 * math.sin(t * 0.35), ty + dy * (1 - fp) + 9 * math.sin(t * 0.27 + 1)  # never fully still
+        sc = 0.68 + 0.32 * fp + 0.07 * (t / dur)
         if t >= INK1: return camera(mapimg, cx, cy, sc, PINX, PINY)
         a = camera(plain, cx, cy, sc, PINX, PINY)
         if t <= INK0: return a
@@ -687,17 +762,31 @@ def scene_story(i, frames=None):
         type_line(f, L2, 48, 300, t, tend + 0.05, K)
         op, sc = pop_in(t, T_CARD)
         if op > 0:
-            if QC is not None: comp(f, QC, 50, 432, op * K, sc)
+            if PEOPLE:  # people replace the picture: square name cards with status badges
+                for j, el in enumerate(PEOPLE[:2 if st['num'] else 4]):
+                    po, ps = pop_in(t, T_CARD + 0.15 * j, 0.4); comp(f, el, 50 + j * 250, 440 + 5 * math.sin(t * 2 + j), po * K, ps)
+            elif QC is not None: comp(f, QC, 50, 432, op * K, sc)
             else:
                 comp(f, E['pframe'], 50, 432, op * K, sc)
-                pf = pic_frame(PIC, t, dur); comp(f, pf, 56 + (1 - sc) * 280, 438 + (1 - sc) * 180, op * K, sc)
+                bob = 6 * math.sin(t * 2.1)
+                pf = pic_frame(PIC, t, dur); comp(f, pf, 56 + (1 - sc) * 280, 438 + bob + (1 - sc) * 180, op * K, sc)
         if st['num'] and t > T_NUM:
             pre, val, suf, _ = st['num']; p = prog(t, T_NUM, 1.0)
             txt = f"{pre}{val * p:.1f}{suf}" if isinstance(val, float) else f"{pre}{int(round(val * p)):,}{suf}"
             o2, s2_ = pop_in(t, T_NUM, 0.4)
             comp(f, el_number(txt, NSZ), 640, 470, o2 * K, s2_); comp(f, E['cap'], 646, 640, prog(t, T_NUM + 0.3, 0.4) * K)
         p = prog(t, T_PIN, 0.5)
-        if p > 0:
+        if GLOBAL:  # many pins dropping across continents
+            gp_ = ease_io(min(t, FLY) / FLY); R_ = 380 + 120 * gp_ + 12 * t / dur; glon_ = st['lon'] - 40 * (1 - gp_) + 2.5 * t / dur
+            for j, q in enumerate(st.get('pins', [])):
+                x, y, vis = globe_xy(q[0], q[1], glon_, st['lat'], R_, PINX, PINY - 260); pj = prog(t, T_PIN + 0.12 * j, 0.35)
+                if pj > 0 and vis > 0.05: pin(f, float(x), float(y) - 40 * (1 - pj), t + j * 0.4, pj * K)
+        if LINK and p > 0 and not GLOBAL:
+            x2, y2 = proj(*P2); lp_ = prog(t, T_PIN + 0.2, 0.8)
+            link_arc(f, PINX, PINY, x2, y2, lp_ * K); pin(f, x2, y2, t + 0.5, prog(t, T_PIN + 0.9, 0.4) * K)
+            if E.get('loc2') is not None and lp_ >= 1: comp(f, E['loc2'], x2 + 28, y2 - 40, prog(t, T_PIN + 1.0, 0.3) * K)
+        if p > 0 and GLOBAL: pin(f, PINX, PINY - 260, t, p * K)
+        elif p > 0:
             pin(f, PINX, PINY, t, p * K)
             lh = E['loc'].shape[0]; ly = PINY - 175 - lh
             ov = f.copy(); cv2.line(ov, (PINX, ly + lh), (PINX, PINY - 16), (255, 255, 255), 3, cv2.LINE_AA)
@@ -708,6 +797,7 @@ def scene_story(i, frames=None):
         so, ss = pop_in(t, T_SRC, 0.45); comp(f, E['src'], 56, 836, so * K, ss)
         if ex > 0: f = cv2.convertScaleAbs(f, alpha=1 - 0.3 * ex)
         if t < 0.4: f = cv2.convertScaleAbs(f, alpha=0.7 + 0.3 * ease(t / 0.4))  # match the dimmed end of the previous scene
+        if t < 0.45: f = sweep(f, t / 0.45)  # transition: crimson light sweep across the cut
         draw_subs(f, SUBS, t)
         return f
     return frame, n
@@ -724,13 +814,15 @@ def scene_intro():
     s, c = surf(W, 60); font(c, FM, 26); c.set_source_rgb(*RED); bt = "AFRICA MEDIA GROUP"; spaced(c, (W - spaced_w(c, bt, 6)) / 2, 40, bt, 6); E['brand'] = to_np(s); E['l2'] = el_text(ED["intro_l2"], 150, box=True, padx=20)
     s, c = surf(W, 50); font(c, FM, 24); c.set_source_rgba(1, 1, 1, 0.6)
     txt = f"{len(STORIES)} ዜናዎች · {ED.get('region_label', 'ከኢትዮጵያ')}"; spaced(c, (W - spaced_w(c, txt, 5)) / 2, 34, txt, 5); E['sub'] = to_np(s)
-    pts = [P(*q) for q in sorted({(st['lon'], st['lat']) for st in STORIES})]
+    GPTS = sorted({(st['lon'], st['lat']) for st in STORIES} | {tuple(q[:2]) for st in STORIES for q in st.get('pins', [])})
     def frame(k):
-        t = k / FPS; s = 0.74 + 0.42 * ease_io(t / dur); px, py = 540, 1250; K = 1 - prog(t, dur - 0.55, 0.3)
-        f = camera(mapimg, tx, ty, s, px, py)
-        for j, (x, y) in enumerate(pts):
+        t = k / FPS; K = 1 - prog(t, dur - 0.55, 0.3); e = ease_io(t / dur)
+        glon = IM[0] - 75 * (1 - e); R = 430 + 140 * e
+        f = globe_frame(glon, IM[1] + 4, R, 540, 1260, ['231'], 0.9)
+        for j, (lo, la) in enumerate(GPTS):
+            x, y, vis = globe_xy(lo, la, glon, IM[1] + 4, R, 540, 1260)
             p = prog(t, 0.6 + j * 0.22, 0.3)
-            if p > 0: pin(f, *proj(x, y), t + j * 0.3, p * K)
+            if p > 0 and vis > 0.05: pin(f, float(x), float(y), t + j * 0.3, p * K * min(1, float(vis) * 3))
         p = prog(t, 0.05, 0.4); comp(f, E['brand'], 0, 180 + 20 * (1 - p), p * K)
         p = prog(t, 0.1, 0.4); comp(f, E['date'], 0, 250 + 20 * (1 - p), p * K)
         p = prog(t, 0.3, 0.45); el = E['l1']; comp(f, el, (W - el.shape[1]) / 2, 320 + 30 * (1 - p), p * K)

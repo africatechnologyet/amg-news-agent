@@ -95,11 +95,31 @@ def _sts(wav_bytes, key):
         if ct: h += f"Content-Type: {ct}\r\n"
         return h.encode() + b"\r\n" + (val if isinstance(val, bytes) else val.encode()) + b"\r\n"
     vs = json.dumps({"stability": 0.6, "similarity_boost": 0.9, "style": 0.0, "use_speaker_boost": True})
-    data = part("audio", wav_bytes, "line.wav", "audio/wav") + part("model_id", os.environ.get("AMG_STS_MODEL", "eleven_multilingual_sts_v2")) \
+    data = part("audio", wav_bytes, "line.wav", "audio/wav" if wav_bytes[:4] == b"RIFF" else "audio/mpeg") + part("model_id", os.environ.get("AMG_STS_MODEL", "eleven_multilingual_sts_v2")) \
          + part("voice_settings", vs) + part("remove_background_noise", "false") + f"--{b}--\r\n".encode()
     r = urllib.request.Request(f"{API}/speech-to-speech/{VOICE_ID}?output_format=mp3_44100_128", data=data, method="POST",
         headers={"xi-api-key": key, "Content-Type": f"multipart/form-data; boundary={b}"})
     return urllib.request.urlopen(r, timeout=180).read()
+
+def _addis_tts(text, key):
+    """Addis AI Voice 2: native Ethiopian Amharic TTS (best native-speaker naturalness in Amharic listening tests)."""
+    body = {"text": text, "voice_id": os.environ.get("AMG_ADDIS_VOICE", "am-tesfa"), "language": "am", "output_format": "wav_44100"}
+    r = urllib.request.Request("https://api.addisassistant.com/api/v1/voice/generations", data=json.dumps(body).encode(), method="POST",
+                               headers={"x-api-key": key, "content-type": "application/json"})
+    d = json.loads(urllib.request.urlopen(r, timeout=180).read()); d = d.get("data", d)
+    url = d.get("audio_url") or (d.get("audio") or {}).get("url")
+    if url: return urllib.request.urlopen(url, timeout=120).read()
+    import base64
+    b64 = d.get("audio_base64") or d.get("audio_data") or (d.get("audio") or {}).get("data")
+    if b64: return base64.b64decode(b64)
+    raise RuntimeError(f"Addis AI: no audio in response keys {list(d)}")
+
+def tts_native_addis(lines, outdir, el_key, ad_key):
+    for name, text in lines.items():
+        src = _addis_tts(text, ad_key)
+        mp3 = os.path.join(outdir, f"v_{name}.mp3"); open(mp3, "wb").write(_sts(src, el_key))
+        _trim(mp3, os.path.join(outdir, f"voice_{name}.wav"))
+    return f"native:addis-{os.environ.get('AMG_ADDIS_VOICE', 'am-tesfa')}+elevenlabs-sts"
 
 def tts_native(lines, outdir, el_key, az_key, region):
     for name, text in lines.items():
@@ -110,6 +130,10 @@ def tts_native(lines, outdir, el_key, az_key, region):
 
 def make_voice(lines, outdir):
     key = os.environ.get("ELEVENLABS_API_KEY")
+    ad = os.environ.get("ADDIS_API_KEY")
+    if key and ad:
+        try: return tts_native_addis(lines, outdir, key, ad)
+        except Exception as e: print("Addis native route failed, trying next:", e)
     az = os.environ.get("AZURE_SPEECH_KEY")
     if key and az:
         try: return tts_native(lines, outdir, key, az, os.environ.get("AZURE_SPEECH_REGION", "eastus"))

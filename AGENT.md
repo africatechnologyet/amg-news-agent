@@ -77,6 +77,9 @@ Each story:
 | pill | ይፋዊ / ሪፖርት / መግለጫ / ማስጠንቀቂያ / ገበያ … |
 | detail | short source detail |
 | loc | [title, subtitle] for the map label |
+| link | optional [lon, lat, "label", "sub"]: second place for two-country stories; draws a second pin and a curved line |
+| global | optional true for worldwide stories: the story is shown on the 3D globe; add `pins` [[lon, lat], …] for every hotspot |
+| people | optional list (max 4) of {"name", "role", "status"}; status attending / video / down / denied. Shown as square name cards with badges instead of the picture. Never use photos of real people. |
 | flag | optional ISO numeric id for the waving flag on the pin (defaults to the first `hi` id; drawn for the ids listed under `hi`) |
 | narration | 1–2 Amharic sentences, 15–25 words. **Write all numbers as Amharic words** (e.g. "ዘጠና ስምንት ነጥብ አራት በመቶ"). Use "፣" for pauses. |
 
@@ -100,7 +103,9 @@ The build first runs validate.py: fatal schema errors stop it; `WARNING:` lines 
 unknown picture or country id, etc.) must be fixed in edition.json and the build re-run before delivery. Warnings that
 remain are written at the top of _script.txt for the editor.
 If the voice line says "espeak (robotic fallback)", tell the editor ElevenLabs failed and why.
-Native-accent voice: when `AZURE_SPEECH_KEY` (and `AZURE_SPEECH_REGION`) are also exported, each line is first spoken by the
+Native-accent voice (preferred): when `ADDIS_API_KEY` is also exported, each line is first spoken by Addis AI's native Ethiopian
+Amharic voice (am-tesfa, change with AMG_ADDIS_VOICE) and then re-voiced with the AMG voice through ElevenLabs Speech-to-Speech;
+the voice line reads "native:addis-…+elevenlabs-sts". Second choice: when `AZURE_SPEECH_KEY` (and `AZURE_SPEECH_REGION`) are also exported, each line is first spoken by the
 native Amharic voice am-ET-AmehaNeural and then re-voiced with the AMG voice through ElevenLabs Speech-to-Speech (same anchor
 tone, native accent); the voice line then reads "native:am-ET-AmehaNeural+elevenlabs-sts". Without the Azure key the build uses
 ElevenLabs text-to-speech directly (stability 0.7, speed 1.0, previous/next sentence context). Never write any key into a file.

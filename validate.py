@@ -42,6 +42,9 @@ def check(ed):
         if n:
             if not (isinstance(n, list) and len(n) == 4 and isinstance(n[1], (int, float))): raise ValueError(f"story {i}: num must be [prefix, number, suffix, caption]")
         else: s["num"] = None
+        if s.get("link") and len(s["link"]) < 2: raise ValueError(f"story {i}: link must be [lon, lat, label, sub]")
+        for p_ in s.get("people", []):
+            if p_.get("status") not in (None, "", "attending", "video", "down", "denied"): w.append(f"story {i}: people status '{p_.get('status')}' unknown")
         q = s.get("quote")
         if q:
             if not q.get("text") or not q.get("name"): raise ValueError(f"story {i}: quote needs name and text")
