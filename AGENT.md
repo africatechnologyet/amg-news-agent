@@ -92,13 +92,10 @@ The voice can only sound as native as the text. Write the narration the way an E
 - All numbers, percentages, dates and currencies written out in Amharic words; say "ብር", "የአሜሪካ ዶላር", "በመቶ".
 - Use Amharic names for places/institutions (የገንዘብ ሚኒስቴር, ብሔራዊ ባንክ). Avoid English words unless there is no common Amharic term; if used, spell them in Ge'ez as Ethiopians say them (ዩሮቦንድ, ኢንዴክስ).
 - Use "፣" where a speaker breathes and "።" at every sentence end. No brackets, abbreviations (ዓ.ም → "ዓመተ ምሕረት") or symbols in narration.
-- **Gemination (ጥብቀት/ላልቶ) — required.** Ge'ez script does not show doubled consonants, so the voice guesses and sounds foreign.
-  For every story also write `"say"`: the narration word-for-word, but with each geminated (ጠብቆ የሚነበብ) consonant written twice,
-  the first time in 6th form (ሳድስ). Examples: መግለጫዎች → መግለጭጫዎች, አይደሉም → አይደልሉም, ያወጧቸው → ያወጥጧቸው, የሚታገዝ → የምሚታገዝ,
-  ተናገሩ → ተናግገሩ, ይገባል → ይገብባል, በመጨረሻም → በመጨርረሻም. Never double ች/ቸ (suffixes -ቸው, -ችሁ, -ቻችን): the extra ች is read aloud and spoils the sound. Mark only consonants you are sure
-  are geminated; never change, add or drop words (the build checks this and ignores a `say` that differs). Subtitles use `narration`.
-  The shared list say_am.json marks common news words automatically; add any word the editor reports there.
-  Prefer verb forms whose stem consonant is 6th form (ገልጸዋል, ዘግቧል, ሰጥተዋል) — they are read correctly more often.
+- Gemination (ጥብቀት/ላልቶ) is not written in Ge'ez and the ElevenLabs voice cannot show it; do NOT respell words with doubled letters
+  (the extra letter is read aloud and spoils the narration). Instead prefer verb forms whose stem consonant is 6th form, which are
+  read correctly more often (ገልጸዋል, ዘግቧል, ሰጥተዋል, አስታውቀዋል) over ambiguous short forms (ገለጹ, ዘገበ, ሰጡ). Do not write a "say" field.
+  Full fix: the native Addis AI route (ADDIS_API_KEY, see section 5).
 - Read every line back once and rewrite anything a native speaker would not say on air.
 
 ## 5. Build
