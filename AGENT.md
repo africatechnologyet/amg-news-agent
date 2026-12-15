@@ -124,8 +124,10 @@ vidiq_social_post_draft_create with that video and an Amharic caption (edition +
 "ፎቶዎች፦ Wikimedia Commons", hashtags #Ethiopia #ኢትዮጵያ #AMGNews #AfricaMediaGroup #EthiopianNews #Amharic #ዜና).
 Facebook Page Africa Media Group (page_id 301722077326075) is connected through Composio: post the same video with Composio
 FACEBOOK_CREATE_VIDEO_POST (file_url = the vidIQ upload's signed videoUrl, description = same caption) in the same approval.
-Ask: "Post this to Instagram @africamediagroup.et and the Africa Media Group Facebook Page now?" Publish with vidiq_social_post_publish ONLY when the editor replies
-yes in this conversation; then check vidiq_social_post_status until completed and send him both post links (Facebook link via FACEBOOK_GET_PAGE_POSTS). No other platform
+TikTok @africamediagroup.et is connected in vidIQ: add it as a second destination of the same vidIQ draft with the editor's standing
+settings privacyLevel PUBLIC_TO_EVERYONE, allowComment true, musicUsageConfirmed true (he chose these on 15 Dec 2026).
+Ask: "Post this to Instagram, TikTok and the Africa Media Group Facebook Page now?" Publish with vidiq_social_post_publish ONLY when the editor replies
+yes in this conversation; then check vidiq_social_post_status until completed and send him all post links (Facebook link via FACEBOOK_GET_PAGE_POSTS). No other platform
 unless he connects it and says so. Never post without his reply.
 
 ## 6. Check, then deliver
