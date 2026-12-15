@@ -60,7 +60,7 @@ Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time),
 `narration` {intro, outro}. `subtitles` (default true): burns the narration in as Amharic subtitles, timed to the voice; set false to turn them off.
 - intro morning: "ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን። እንኳን ወደ አፍሪካ ሚዲያ ግሩፕ የጠዋት ዜና በሰላም መጣችሁ።"
 - intro evening: "ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን። እንኳን ወደ አፍሪካ ሚዲያ ግሩፕ የምሽት ዜና በሰላም መጣችሁ።"
-- outro (both editions, editor's choice): "ለዛሬ አበቃን። መልካም ጊዜ ይሁን።"
+- outro (both editions, editor's choice): "ለዛሬ፣ በዚሁ አበቃን። መልካም ጊዜ ይሁንላችሁ።"
 
 Each story:
 | field | rule |

@@ -859,8 +859,8 @@ def scene_outro():
     IM = ED.get('intro_map', [38.5, 9.5, 34, ['231']])
     mapimg, P = render_map(*IM, dim=True); tx, ty = P(IM[0], IM[1])
     E = {}
-    E['l1'] = el_text("ለዛሬ አበቃን።", 96)
-    s, c = surf(W, 60); font(c, FB, 44); c.set_source_rgb(1, 1, 1); bt = "Africa Media Group"; c.move_to((W - tw(c, bt)) / 2, 44); show(c, bt); E['brand'] = to_np(s); E['l2'] = el_text("መልካም ጊዜ ይሁን።", 96, box=True, padx=18)
+    E['l1'] = el_text("ለዛሬ በዚሁ አበቃን።", 96)
+    s, c = surf(W, 60); font(c, FB, 44); c.set_source_rgb(1, 1, 1); bt = "Africa Media Group"; c.move_to((W - tw(c, bt)) / 2, 44); show(c, bt); E['brand'] = to_np(s); E['l2'] = el_text("መልካም ጊዜ ይሁንላችሁ።", 96, box=True, padx=18)
     s, c = surf(W, 280); font(c, FM, 26)
     rows = ["ምንጮች"] + ED["source_rows"] + [ED["date_long"]]
     for j, r in enumerate(rows):
