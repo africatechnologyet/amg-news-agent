@@ -32,7 +32,7 @@ def main(src, out):
     json.dump(vlen, open(os.path.join(work, "vlen.json"), "w"))  # for subtitle timing
     env = dict(os.environ)
     def rend(n): subprocess.run([sys.executable, os.path.join(HERE, "render.py"), "video", n], check=True, env=env)
-    with ThreadPoolExecutor(int(os.environ.get("AMG_JOBS", "3"))) as ex: list(ex.map(rend, names))
+    with ThreadPoolExecutor(int(os.environ.get("AMG_JOBS", str(max(2, os.cpu_count() or 2))))) as ex: list(ex.map(rend, names))
     with open(os.path.join(work, "list.txt"), "w") as f:
         for n in names: f.write(f"file 'scenes/{n}.mp4'\n")
     run = lambda *a: subprocess.run(list(a), check=True, cwd=work)

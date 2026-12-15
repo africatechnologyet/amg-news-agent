@@ -162,11 +162,12 @@ def tts_native(lines, outdir, el_key, az_key, region):
         _trim(mp3, os.path.join(outdir, f"voice_{name}.wav"))
     return f"native:{AZ_VOICE}+elevenlabs-sts"
 
-def make_voice(lines, outdir):
-    lines = {k: (spoken(*t) if isinstance(t, tuple) else spoken(t)) for k, t in lines.items()}
+CACHE = os.path.expanduser(os.environ.get("AMG_VOICE_CACHE", "~/.cache/amg_voice"))
+
+def _synth(lines, outdir):
     key = os.environ.get("ELEVENLABS_API_KEY")
     ad = os.environ.get("ADDIS_API_KEY")
-    if ad:
+    if key and ad:
         try: return tts_native_addis(lines, outdir, key, ad)
         except Exception as e: print("Addis native route failed, trying next:", e)
     az = os.environ.get("AZURE_SPEECH_KEY")
@@ -177,6 +178,29 @@ def make_voice(lines, outdir):
         try: return tts_eleven(lines, outdir, key)
         except Exception as e: print("ElevenLabs failed, using fallback:", e)
     return tts_espeak(lines, outdir)
+
+def make_voice(lines, outdir):
+    """Synthesize each line once; identical text + voice settings are reused from the cache on rebuilds (saves credits and time)."""
+    import hashlib, shutil
+    lines = {k: (spoken(*t) if isinstance(t, tuple) else spoken(t)) for k, t in lines.items()}
+    route = "|".join(os.environ.get(x, "") for x in ("AMG_VOICE_ID", "AMG_MODEL", "AMG_STABILITY", "AMG_SPEED", "AMG_ADDIS_VOICE")) + \
+            "|" + "".join("1" if os.environ.get(x) else "0" for x in ("ELEVENLABS_API_KEY", "ADDIS_API_KEY", "AZURE_SPEECH_KEY"))
+    os.makedirs(CACHE, exist_ok=True)
+    hk = {n: hashlib.sha1((route + "|" + t).encode()).hexdigest() for n, t in lines.items()}
+    todo = {n: t for n, t in lines.items() if not os.path.exists(os.path.join(CACHE, hk[n] + ".wav"))}
+    label = None
+    if todo:
+        label = _synth(todo, outdir)
+        if not label.startswith("espeak"):
+            for n in todo:
+                shutil.copy(os.path.join(outdir, f"voice_{n}.wav"), os.path.join(CACHE, hk[n] + ".wav"))
+                open(os.path.join(CACHE, hk[n] + ".txt"), "w").write(label)
+    for n in lines:
+        if n not in todo:
+            shutil.copy(os.path.join(CACHE, hk[n] + ".wav"), os.path.join(outdir, f"voice_{n}.wav"))
+            label = label or open(os.path.join(CACHE, hk[n] + ".txt")).read()
+    if len(todo) < len(lines): print(f"voice cache: reused {len(lines) - len(todo)} of {len(lines)} lines")
+    return label
 
 def length(path):
     w = wave.open(path); return w.getnframes() / w.getframerate()

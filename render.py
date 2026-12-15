@@ -172,7 +172,7 @@ CLABELS = [(30.0,14.0,"ሱዳን"),(30.0,7.8,"ደቡብ ሱዳን"),(37.9,0.8,"�
  (40.6,7.2,"ኢትዮጵያ"),(38.8,19.5,"ቀይ ባሕር"),(52.0,3.0,"ሕንድ ውቅያኖስ"),(48.0,12.6,"የኤደን ባሕረ ሰላጤ")]
 _tile = np.zeros((9, 9), np.float32); cv2.circle(_tile, (4, 4), 2, 1.0, -1, cv2.LINE_AA)
 DOTS = np.tile(_tile, (MAPH // 9 + 1, MAPW // 9 + 1))[:MAPH, :MAPW][..., None]
-def render_map(lon0, lat0, span, hi, dim=False):
+def render_map(lon0, lat0, span, hi, dim=False, with_plain=False):
     ppd = W / span; y0 = merc(lat0)
     def P(lon, lat): return MAPL + (lon - lon0) * ppd, MAPT - (merc(lat) - y0) * ppd
     vis_lo = (MAPW / ppd) / 2 + 30
@@ -216,6 +216,7 @@ def render_map(lon0, lat0, span, hi, dim=False):
     bc.set_source_rgba(1, 1, 1, 0.16); bc.set_line_width(1.8); bc.stroke()
     bl = to_np(bs).astype(np.float32); ba = bl[..., 3:4] / 255
     out = out * (1 - ba) + bl[..., :3]
+    plain_base = out.copy() if with_plain else None
     # highlight: extruded
     hs, hc = surf(MAPW, MAPH); hc.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
     for k in range(16, 0, -2):
@@ -255,10 +256,12 @@ def render_map(lon0, lat0, span, hi, dim=False):
         font(tc, FM, 26 if big else 21); tc.set_source_rgba(1, 1, 1, 0.9 if big else 0.7)
         tc.move_to(x + r + 10, y + 8); show(tc, name)
     tl = to_np(ts).astype(np.float32); ta = tl[..., 3:4] / 255
-    out = out * (1 - ta) + tl[..., :3]
-    out = np.clip(out, 0, 255).astype(np.uint8)
-    if dim: out = (out.astype(np.float32) * 0.8).astype(np.uint8)
-    return np.ascontiguousarray(out), P
+    def fin(o):
+        o = np.clip(o * (1 - ta) + tl[..., :3], 0, 255).astype(np.uint8)
+        if dim: o = (o.astype(np.float32) * 0.8).astype(np.uint8)
+        return np.ascontiguousarray(o)
+    if with_plain: return fin(out), P, fin(plain_base)
+    return fin(out), P
 
 # ---------------- 3D globe ----------------
 _GR = [(cid, np.radians(rr.astype(np.float64))) for cid, v in COUNTRIES.items() for poly in v['polys'] for rr in poly]
@@ -270,13 +273,15 @@ def globe_xy(lon, lat, lon0, lat0, R, cx, cy):
     n = np.maximum(np.hypot(x, y), 1e-9); x = np.where(vis < 0, x / n, x); y = np.where(vis < 0, y / n, y)
     return cx + R * x, cy - R * y, vis
 def globe_frame(lon0, lat0, R, cx, cy, hi=(), hi_a=1.0):
-    d = np.sqrt((_gxx - cx) ** 2 + (_gyy - cy) ** 2) / R
-    bg = np.empty((H, W, 3), np.float32); bg[:] = (10, 9, 9)
+    f = np.empty((H, W, 3), np.uint8); f[:] = (10, 9, 9)
+    m = int(R * 1.15) + 2; bx0, by0, bx1, by1 = max(int(cx) - m, 0), max(int(cy) - m, 0), min(int(cx) + m, W), min(int(cy) + m, H)
+    gx, gy = _gxx[by0:by1, bx0:bx1], _gyy[by0:by1, bx0:bx1]
+    d = np.sqrt((gx - cx) ** 2 + (gy - cy) ** 2) / R
     halo = np.clip(1 - np.abs(d - 1.0) / 0.12, 0, 1) ** 2 * (d > 0.97)
-    bg += halo[..., None] * np.array([40, 30, 150], np.float32)  # red atmosphere rim
+    bg = np.float32([10, 9, 9]) + halo[..., None] * np.float32([40, 30, 150])  # red atmosphere rim
     sph = (d <= 1)[..., None]
     shade = np.clip(1.15 - 0.55 * d, 0.45, 1)[..., None]
-    f = np.where(sph, np.array([22, 18, 18], np.float32) * shade, bg).astype(np.uint8)
+    f[by0:by1, bx0:bx1] = np.where(sph, np.float32([22, 18, 18]) * shade, bg).astype(np.uint8)
     land, hil, edges = [], [], []
     for cid, rr in _GR:
         x, y, vis = globe_xy(np.degrees(rr[:, 0]), np.degrees(rr[:, 1]), lon0, lat0, R, cx, cy)
@@ -286,9 +291,10 @@ def globe_frame(lon0, lat0, R, cx, cy, hi=(), hi_a=1.0):
     if hil:
         ov = f.copy(); cv2.fillPoly(ov, hil, (40, 28, 205), cv2.LINE_AA); cv2.addWeighted(ov, hi_a, f, 1 - hi_a, 0, f)
     cv2.polylines(f, edges, True, (95, 95, 100), 1, cv2.LINE_AA)
-    f = (f.astype(np.float32) * np.where(sph, shade, 1)).astype(np.uint8)
-    spec = np.clip(1 - np.sqrt((_gxx - cx + 0.35 * R) ** 2 + (_gyy - cy + 0.4 * R) ** 2) / (0.9 * R), 0, 1) ** 2 * (d <= 1)
-    return cv2.add(f, (spec[..., None] * np.array([18, 18, 22])).astype(np.uint8))
+    sub = f[by0:by1, bx0:bx1]
+    spec = np.clip(1 - np.sqrt((gx - cx + 0.35 * R) ** 2 + (gy - cy + 0.4 * R) ** 2) / (0.9 * R), 0, 1) ** 2 * (d <= 1)
+    f[by0:by1, bx0:bx1] = np.clip(sub * np.where(sph, shade, 1) + spec[..., None] * np.float32([18, 18, 22]), 0, 255).astype(np.uint8)
+    return f
 
 def link_arc(f, x1, y1, x2, y2, p, col=(255, 255, 255)):
     if p <= 0: return
@@ -297,8 +303,11 @@ def link_arc(f, x1, y1, x2, y2, p, col=(255, 255, 255)):
     mx, my = (x1 + x2) / 2 + nx_ * 0.3 * L_, (y1 + y2) / 2 + ny_ * 0.3 * L_
     ts = np.linspace(0, p, 60)[:, None]
     pts = ((1 - ts) ** 2 * [x1, y1] + 2 * (1 - ts) * ts * [mx, my] + ts ** 2 * [x2, y2]).astype(np.int32)
-    ov = f.copy(); cv2.polylines(ov, [pts], False, (60, 50, 230), 7, cv2.LINE_AA); cv2.polylines(ov, [pts], False, col, 3, cv2.LINE_AA)
-    cv2.addWeighted(ov, 0.9, f, 0.1, 0, f)
+    bx0, by0 = np.maximum(pts.min(0) - 10, 0); bx1, by1 = np.minimum(pts.max(0) + 10, [W, H])
+    if bx1 <= bx0 or by1 <= by0: return
+    roi = f[by0:by1, bx0:bx1]; ov = roi.copy(); q = pts - [bx0, by0]
+    cv2.polylines(ov, [q], False, (60, 50, 230), 7, cv2.LINE_AA); cv2.polylines(ov, [q], False, col, 3, cv2.LINE_AA)
+    cv2.addWeighted(ov, 0.9, roi, 0.1, 0, roi)
 
 yy = np.linspace(0, 1, H, dtype=np.float32)[:, None]
 top = np.clip((yy * H) / 1150, 0, 1); top = 0.22 + 0.78 * (top * top * (3 - 2 * top))
@@ -317,8 +326,11 @@ def camera(mapimg, tx, ty, s, px, py, th=math.radians(32), fl=2600.0):
 def proj(x, y):
     v = LASTH[0] @ np.array([x, y, 1.0]); return v[0] / v[2], v[1] / v[2]
 
-def pin(frame, x, y, t, strength=1.0):
-    x, y = int(x), int(y)
+def pin(frame_full, x, y, t, strength=1.0):
+    x, y = int(x), int(y); R_ = 125
+    x0, y0, x1, y1 = max(x - R_, 0), max(y - R_, 0), min(x + R_, W), min(y + R_, H)
+    if x1 <= x0 or y1 <= y0: return
+    frame = frame_full[y0:y1, x0:x1]; x, y = x - x0, y - y0  # view: edits land in the full frame
     ov = frame.copy()
     for k in range(3):
         ph = ((t * 0.7 + k / 3) % 1.0)
@@ -696,8 +708,7 @@ INKFIELD = 0.72 * np.sqrt((_gx - PINX) ** 2 + (_gy - PINY) ** 2) / 1500.0 + 0.38
 
 def scene_story(i, frames=None):
     st = STORIES[i]; dur = DURS[str(i)]; n = int(dur * FPS)
-    mapimg, P = render_map(st['lon'], st['lat'], st['span'], st['hi'])
-    plain, _ = render_map(st['lon'], st['lat'], st['span'], [])
+    mapimg, P, plain = render_map(st['lon'], st['lat'], st['span'], st['hi'], with_plain=True)
     tx, ty = P(st['lon'], st['lat'])
     prev = STORIES[i - 1] if i > 0 else None
     plon, plat = (prev['lon'], prev['lat']) if prev else tuple(ED.get('intro_map', [38.5, 9.5])[:2])
@@ -805,8 +816,6 @@ def scene_story(i, frames=None):
 def scene_intro():
     dur = DURS['intro']; n = int(dur * FPS); SUBS = make_subs('intro', ED['narration']['intro'])
     IM = ED.get('intro_map', [38.5, 9.5, 34, ['231']])
-    mapimg, P = render_map(*IM)
-    tx, ty = P(IM[0], IM[1])
     E = dict(date=None)
     s, c = surf(W, 50); font(c, FM, 28); c.set_source_rgba(1, 1, 1, 0.7)
     txt = ED["date_long"]; spaced(c, (W - spaced_w(c, txt, 5)) / 2, 36, txt, 5); E['date'] = to_np(s)
