@@ -1,0 +1,9 @@
+{
+ "_note": "Spoken-form fixes for the narrator (audio only; subtitles keep the normal spelling). Gemination (ጥብቀት) is not written in Ge'ez script, so the voice guesses. Mark a doubled consonant by writing it twice: first in 6th form (ሳድስ), e.g. ሰጡ -> ሰጥጡ. Add words the editor reports.",
+ "ዐቢይ አሕመድ": "አብይ አህመድ",
+ "ዐቢይ": "አብይ",
+ "ጠቅላይ ሚኒስትር አብይ": "ጠቅላይ ሚኒስትር፣ አብይ",
+ "(ዶ/ር)": "",
+ "ዶ/ር": "ዶክተር",
+ "ጠ/ሚ": "ጠቅላይ ሚኒስትር"
+}

@@ -27,9 +27,10 @@ def pick_model(key):
     return "eleven_v4"
 
 # Spoken-form fixes: names the voice swallows or misreads. Applied to the audio only; subtitles keep the written form.
-SAY = {"ዐቢይ አሕመድ": "አብይ አህመድ", "ዐቢይ": "አብይ", "ጠቅላይ ሚኒስትር አብይ": "ጠቅላይ ሚኒስትር፣ አብይ", "(ዶ/ር)": "", "ዶ/ር": "ዶክተር", "ጠ/ሚ": "ጠቅላይ ሚኒስትር"}
+SAY = {k: x for k, x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "say_am.json"), encoding="utf-8")).items() if not k.startswith("_")}
 def spoken(t):
-    for k, v_ in SAY.items(): t = t.replace(k, v_)
+    import re
+    for k, v_ in SAY.items(): t = re.sub(r"(?<![\u1200-\u137F])" + re.escape(k) + r"(?![\u1200-\u137F])", v_, t) if " " not in k and "/" not in k and "(" not in k else t.replace(k, v_)
     return t
 
 def tts_eleven(lines, outdir, key):

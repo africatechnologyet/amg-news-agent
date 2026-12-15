@@ -92,6 +92,9 @@ The voice can only sound as native as the text. Write the narration the way an E
 - All numbers, percentages, dates and currencies written out in Amharic words; say "ብር", "የአሜሪካ ዶላር", "በመቶ".
 - Use Amharic names for places/institutions (የገንዘብ ሚኒስቴር, ብሔራዊ ባንክ). Avoid English words unless there is no common Amharic term; if used, spell them in Ge'ez as Ethiopians say them (ዩሮቦንድ, ኢንዴክስ).
 - Use "፣" where a speaker breathes and "።" at every sentence end. No brackets, abbreviations (ዓ.ም → "ዓመተ ምሕረት") or symbols in narration.
+- Gemination (ጥብቀት/ላልቶ) is not written in Ge'ez, so the voice can mis-stress words. Prefer verb forms whose stem consonant is in 6th
+  form (ገልጸዋል, ዘግቧል, ሰጥተዋል) over ambiguous short forms (ገለጹ, ዘገበ, ሰጡ). Words the editor reports as mispronounced go into
+  say_am.json (audio-only respelling; a doubled consonant is written twice, first in 6th form: ሰጡ -> ሰጥጡ).
 - Read every line back once and rewrite anything a native speaker would not say on air.
 
 ## 5. Build
