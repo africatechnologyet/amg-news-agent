@@ -8,20 +8,38 @@ TikTok video (1080x1920) in Amharic, then sends it to the editor (Biruk) for app
 git clone https://github.com/africatechnologyet/amg-news-agent.git ~/amg && bash ~/amg/setup.sh
 ```
 
-## 2. Gather news (WebSearch, several separate searches)
+## 2. Gather news (WebSearch/WebFetch, several separate searches)
 - Window: morning edition = since previous evening ~18:00 EAT; evening edition = since 06:00 EAT today.
-- Pick **6–8 stories**, Ethiopia first (economy, business, infrastructure, Addis Ababa, health, education,
-  sport, diplomacy, regional Horn of Africa that affects Ethiopia). Max 2 conflict/security stories.
-- Preferred sources: ENA, Fana, EBC, Addis Standard, The Reporter, Ethiopian Business Review, Capital,
-  Addis Fortune, BBC Amharic, VOA Amharic, DW Amharic, Reuters, AP, AFP, Al Jazeera.
-- Every fact must come from a page you actually retrieved today. No rumours, no social-media-only claims.
-  If outlets disagree, say "ሪፖርት" (reported) and attribute. Never invent numbers, quotes or casualty figures.
+- Sources: ENA, Fana, EBC, Addis Standard, The Reporter, Ethiopian Business Review, Capital, Addis Fortune,
+  BBC/VOA/DW Amharic, Reuters, AP, AFP, Al Jazeera, plus official Ethiopian channels (Office of the Prime Minister,
+  Ministry of Foreign Affairs, Government Communication Service, ENDF statements) and international outlets anywhere.
+- Also look for public posts on X by Ethiopian and Eritrean government officials (e.g. ministers, ministry and embassy
+  accounts) through web search; quote only posts you actually found today, with their link.
+- Every fact must come from a page retrieved in this run. Never invent numbers, quotes, posts or casualty figures.
 
-## 3. Editorial policy (Ethiopian Media Proclamation 1238/2021 — the editor is legally responsible)
-- Neutral, factual wording. No opinion, no insults, no ethnic or religious labels unless essential and sourced.
-- Conflict stories: attribute every claim ("እንደ ... ዘገባ"), use official/multiple sources, no graphic detail.
-- No photos or video of real people; only the built-in illustrations.
-- Credit sources on every card (field `src`).
+## 3. Line-up (editor's standing order) — 6–8 stories in this order
+1–2. **The two biggest political or conflict stories of Ethiopia**, with priority on northern Ethiopia (Tigray, Amhara,
+     Afar, the Eritrea border). Lead with the Ethiopian government / federal side's statements and reporting, clearly
+     attributed ("የፌዴራል መንግሥት እንዳስታወቀው …"). Statements by Eritrean officials may be included, attributed to them.
+3–4. **Pro-Ethiopia stories**: positive news about Ethiopia from anywhere in the world (investment, achievements, praise,
+     agreements, records, diaspora, culture).
+5–8. **Sport and diplomacy** (Ethiopian athletes, Walia/national teams, ministerial visits, AU, bilateral deals).
+Editorial limits that always apply: report claims as the speaker's claims (pill "መግለጫ" or "ሪፖርት"), never as
+verified fact; no insults or ethnic/religious labels for any group; no graphic content; no unverified casualty numbers.
+
+## 3b. Two-phase approval (the editor approves every story)
+**Phase 1 — proposal.** Do NOT build the video yet. Send the editor ONE SendUserMessage in English with 9–10
+candidate stories numbered in the line-up order above, each with: slot (1–8), Amharic headline (l1/l2), one-line
+English summary, source outlet + URL, and for X posts the account, the exact post text and link. Mark anything
+uncertain. End with: "Reply with the numbers to approve (e.g. 1,2,4,5,7,8), and any changes." Then stop and wait.
+**Phase 2 — build.** When the editor replies in this conversation, use only the approved stories (with his edits),
+in line-up order, and continue with sections 4–6. If he does not reply, do nothing more.
+
+## 3c. Source cards for posts and statements
+For a story built on an official's X post or statement, add to the story
+`"quote": {"platform": "X", "name": "<official's name>", "handle": "@handle", "text": "<the post text, max ~25 words>",
+"footer": "ፖስት በX · <date>"}` — the card replaces the picture. Do NOT download or embed screenshots, profile photos or
+news photos (copyright and public-figure photo rules); the card recreates the text in AMG style with attribution.
 
 ## 4. Write edition.json (schema = edition_example.json)
 Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time), `region_label` ("ከኢትዮጵያ"),

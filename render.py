@@ -345,6 +345,31 @@ def draw_icon(c, kind, cx, cy):
         c.set_source_rgb(1, 1, 1); c.set_line_width(5); c.move_to(63, -38); c.line_to(75, -54); c.line_to(87, -38); c.stroke()
     c.restore()
 
+def el_quote(q):
+    """Source card for an official's post or statement: text recreated in AMG style (no screenshots, no profile photos)."""
+    w, h = 560, 361
+    s, c = surf(w + 12, h + 12)
+    rrect(c, 4, 4, w + 4, h + 4, 14); c.set_source_rgb(0.97, 0.97, 0.97); c.fill_preserve()
+    c.set_source_rgba(0, 0, 0, 0.2); c.set_line_width(2); c.stroke()
+    name = q.get("name", ""); ini = "".join(p[0] for p in name.split()[:2]).upper() or "?"
+    c.arc(52, 58, 30, 0, 2 * math.pi); c.set_source_rgb(0.75, 0.12, 0.15); c.fill()
+    font(c, FB, 24); c.set_source_rgb(1, 1, 1); c.move_to(52 - tw(c, ini) / 2, 67); show(c, ini)
+    font(c, FB, 26); c.set_source_rgb(0.08, 0.08, 0.08); c.move_to(96, 52); show(c, name)
+    font(c, FS, 20); c.set_source_rgb(0.4, 0.4, 0.42); c.move_to(96, 80); show(c, q.get("handle", q.get("role", "")))
+    font(c, FB, 30); c.set_source_rgb(0.1, 0.1, 0.1); plat = q.get("platform", "X"); c.move_to(w - 20 - tw(c, plat), 56); show(c, plat)
+    font(c, FS, 30); words = q["text"].split(" "); lines, cur = [], ""
+    for wd in words:
+        t2 = (cur + " " + wd).strip()
+        if tw(c, t2) > w - 60 and cur: lines.append(cur); cur = wd
+        else: cur = t2
+    lines.append(cur)
+    y = 140
+    for ln in lines[:5]:
+        c.set_source_rgb(0.08, 0.08, 0.08); c.move_to(28, y); show(c, ln); y += 44
+    c.set_source_rgba(0, 0, 0, 0.1); c.rectangle(4, h - 46, w + 4, 1.5); c.fill()
+    font(c, FM, 17); c.set_source_rgb(0.35, 0.35, 0.38); spaced(c, 22, h - 16, q.get("footer", "ይፋዊ መግለጫ · " + DATE), 2)
+    return to_np(s)
+
 def el_picframe(cap):
     w, h = 560, 315 + 46
     s, c = surf(w + 12, h + 12)
@@ -449,7 +474,7 @@ def scene_story(i, frames=None):
     E = dict(top=el_topbar(i, st['tag']), topn=el_topbar(i, nxt, True))
     s1 = fit_size(st['l1'], 78, 960); s2 = fit_size(st['l2'], 78, 960); sz = min(s1, s2)
     E['l1'] = el_text(st['l1'], sz); E['l2'] = el_text(st['l2'], sz, box=True)
-    E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st['pic']); E['src'] = el_source(st); E['loc'] = el_loc(*st['loc'])
+    E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt')); QC = el_quote(st['quote']) if st.get('quote') else None; E['src'] = el_source(st); E['loc'] = el_loc(*st['loc'])
     NSZ = 170
     if st['num']:
         E['cap'] = el_caption(st['num'][3]); v = st['num'][1]
@@ -468,8 +493,11 @@ def scene_story(i, frames=None):
             el = E['l2']; wv = max(1, int(el.shape[1] * p)); comp(f, el[:, :wv], 48, 300)
         p = prog(t, 0.9, 0.45)
         if p > 0:
-            sc = 0.88 + 0.12 * p; comp(f, E['pframe'], 50, 432, p, sc)
-            pf = pic_frame(PIC, t, dur); comp(f, pf, 56 + (1 - sc) * 280, 438 + (1 - sc) * 180, p, sc)
+            sc = 0.88 + 0.12 * p
+            if QC is not None: comp(f, QC, 50, 432, p, sc)
+            else:
+                comp(f, E['pframe'], 50, 432, p, sc)
+                pf = pic_frame(PIC, t, dur); comp(f, pf, 56 + (1 - sc) * 280, 438 + (1 - sc) * 180, p, sc)
         if st['num']:
             pre, val, suf, _ = st['num']; p = prog(t, 1.2, 1.0)
             if t > 1.2:
