@@ -1,7 +1,7 @@
 """Narration: ElevenLabs API (needs ELEVENLABS_API_KEY and network access to api.elevenlabs.io); falls back to offline espeak-ng Amharic."""
 import os, json, subprocess, urllib.request, urllib.error, wave, ctypes
 import numpy as np
-VOICE_ID = os.environ.get("AMG_VOICE_ID", "CwhRBWXzGAHq8TQ4Fs17")  # Roger
+VOICE_ID = os.environ.get("AMG_VOICE_ID", "RICX2eZrynfIVzQW9IWC")  # AMG Narrator Native
 API = "https://api.elevenlabs.io/v1"
 
 def _req(url, data=None, key=None):
@@ -18,7 +18,7 @@ def pick_model(key):
         for m in models:
             if not m.get("can_do_text_to_speech"): continue
             langs = [l.get("language_id") for l in m.get("languages", [])]
-            score = ("am" in langs) * 10 + ("v4" in m["model_id"]) * 3 + ("v3" in m["model_id"]) * 2
+            score = ("am" in langs) * 10 + ("v4" in m["model_id"]) * 3 + ("v3" in m["model_id"]) * 2 - any(x in m["model_id"] for x in ("turbo", "flash")) * 4
             cands.append((score, m["model_id"]))
         cands.sort(reverse=True)
         if cands and cands[0][0] > 0: return cands[0][1]
