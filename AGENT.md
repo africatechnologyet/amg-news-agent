@@ -100,6 +100,10 @@ The build first runs validate.py: fatal schema errors stop it; `WARNING:` lines 
 unknown picture or country id, etc.) must be fixed in edition.json and the build re-run before delivery. Warnings that
 remain are written at the top of _script.txt for the editor.
 If the voice line says "espeak (robotic fallback)", tell the editor ElevenLabs failed and why.
+Native-accent voice: when `AZURE_SPEECH_KEY` (and `AZURE_SPEECH_REGION`) are also exported, each line is first spoken by the
+native Amharic voice am-ET-AmehaNeural and then re-voiced with the AMG voice through ElevenLabs Speech-to-Speech (same anchor
+tone, native accent); the voice line then reads "native:am-ET-AmehaNeural+elevenlabs-sts". Without the Azure key the build uses
+ElevenLabs text-to-speech directly (stability 0.7, speed 1.0, previous/next sentence context). Never write any key into a file.
 
 ## 6. Check, then deliver
 - Extract 3 stills (ffmpeg -ss 3 / middle / end) and look at them: no text overflow, Amharic renders.

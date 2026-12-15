@@ -726,7 +726,7 @@ def scene_intro():
     txt = f"{len(STORIES)} ዜናዎች · {ED.get('region_label', 'ከኢትዮጵያ')}"; spaced(c, (W - spaced_w(c, txt, 5)) / 2, 34, txt, 5); E['sub'] = to_np(s)
     pts = [P(*q) for q in sorted({(st['lon'], st['lat']) for st in STORIES})]
     def frame(k):
-        t = k / FPS; s = 0.92 + 0.08 * (t / dur); px, py = 540, 1250; K = 1 - prog(t, dur - 0.55, 0.3)
+        t = k / FPS; s = 0.74 + 0.42 * ease_io(t / dur); px, py = 540, 1250; K = 1 - prog(t, dur - 0.55, 0.3)
         f = camera(mapimg, tx, ty, s, px, py)
         for j, (x, y) in enumerate(pts):
             p = prog(t, 0.6 + j * 0.22, 0.3)
@@ -776,7 +776,7 @@ def scene_outro():
     E['src'] = to_np(s)
     E['follow'] = el_follow(False); E['following'] = el_follow(True)
     def frame(k):
-        t = k / FPS; s = 1.0 + 0.05 * (t / dur)
+        t = k / FPS; s = 0.8 + 0.3 * ease_io(t / dur)
         f = camera(mapimg, tx, ty, s, 540, 1250)
         f = (f.astype(np.float32) * 0.42).astype(np.uint8)
         p = prog(t, 0.15, 0.45); el = E['l1']; comp(f, el, (W - el.shape[1]) / 2, 620 + 30 * (1 - p), p)

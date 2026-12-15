@@ -45,7 +45,7 @@ def main(src, out):
     run("ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", ";".join(filt), "-map", "[voice]", "-ac", "2", "voice.wav")
     vg = "1.3" if vsrc.startswith("eleven") else "2.6"
     run("ffmpeg", "-y", "-v", "error", "-i", "video.mp4", "-i", "voice.wav", "-i", "music_bed.wav", "-i", "sfx.wav", "-filter_complex",
-        f"[1:a]asplit[v1][v2];[2:a][v1]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[duck];[duck]volume=0.38[mm];[v2]volume={vg}[vv];[3:a]volume=0.8[fx];[vv][mm][fx]amix=inputs=3:normalize=0,volume=1.7,alimiter=limit=0.93[a]",
+        f"[1:a]asplit[v1][v2];[2:a][v1]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[duck];[duck]volume=0.30[mm];[v2]volume={vg}[vv];[3:a]volume=0.32,lowpass=f=9000[fx];[vv][mm][fx]amix=inputs=3:normalize=0,volume=1.7,alimiter=limit=0.93[a]",
         "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", os.path.abspath(out))
     with open(os.path.splitext(out)[0] + "_script.txt", "w") as f:
         f.write(f"Africa Media Group — {ed['date_long']} ({ed.get('edition')})\nVoice: {vsrc}\n")

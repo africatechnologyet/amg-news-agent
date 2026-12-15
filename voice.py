@@ -28,18 +28,21 @@ def pick_model(key):
 
 def tts_eleven(lines, outdir, key):
     first = pick_model(key); models = [first] + [m for m in ("eleven_v4", "eleven_v3") if m != first]
-    for name, text in lines.items():
+    keys = list(lines)
+    for idx, (name, text) in enumerate(lines.items()):
         audio, err = None, None
         for model in models:
             body = {"text": text, "model_id": model, "language_code": "am",
-                    "voice_settings": {"stability": float(os.environ.get("AMG_STABILITY", "0.5")), "similarity_boost": 0.8, "style": 0.0, "speed": float(os.environ.get("AMG_SPEED", "0.95"))}}
+                    "voice_settings": {"stability": float(os.environ.get("AMG_STABILITY", "0.7")), "similarity_boost": 0.8, "style": 0.0, "speed": float(os.environ.get("AMG_SPEED", "1.0"))},
+                    "previous_text": lines[keys[idx-1]] if idx else "", "next_text": lines[keys[idx+1]] if idx + 1 < len(keys) else "",
+                    "apply_text_normalization": "off"}
             for attempt in range(2):
                 try:
                     audio = _req(f"{API}/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body, key); break
                 except urllib.error.HTTPError as e:
                     err = f"HTTP {e.code}: {e.read()[:300]!r}"
                     if e.code == 401: raise RuntimeError(err)
-                    if e.code in (400, 422) and attempt == 0: body.pop("language_code"); body.pop("voice_settings", None); continue
+                    if e.code in (400, 422) and attempt == 0: [body.pop(x, None) for x in ("language_code", "previous_text", "next_text", "apply_text_normalization")]; continue
                     break
             if audio: models = [model]; break
         if not audio: raise RuntimeError(err)
@@ -70,8 +73,47 @@ def tts_espeak(lines, outdir):
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-af", "highpass=f=90,lowpass=f=7000", "-ar", "44100", "-ac", "1", os.path.join(outdir, f"voice_{name}.wav")], check=True)
     return "espeak (robotic fallback)"
 
+
+# ---- Native-accent route: a native Amharic neural voice speaks the line (Microsoft Azure am-ET-AmehaNeural),
+# then ElevenLabs Speech-to-Speech re-voices it with the AMG voice. Result: native Amharic rhythm and accent,
+# AMG anchor's tone. Used only when AZURE_SPEECH_KEY (+ AZURE_SPEECH_REGION) is set.
+AZ_VOICE = os.environ.get("AMG_NATIVE_VOICE", "am-ET-AmehaNeural")
+
+def _azure_tts(text, key, region):
+    ssml = ("<speak version='1.0' xml:lang='am-ET' xmlns:mstts='https://www.w3.org/2001/mstts'><voice name='%s'>"
+            "<mstts:express-as style='newscast'><prosody rate='%s'>%s</prosody></mstts:express-as></voice></speak>"
+            % (AZ_VOICE, os.environ.get("AMG_NATIVE_RATE", "-3%"), text.replace("&", "እና").replace("<", " ").replace(">", " ")))
+    r = urllib.request.Request(f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1", data=ssml.encode(), method="POST",
+        headers={"Ocp-Apim-Subscription-Key": key, "Content-Type": "application/ssml+xml",
+                 "X-Microsoft-OutputFormat": "riff-44100hz-16bit-mono-pcm", "User-Agent": "amg-news"})
+    return urllib.request.urlopen(r, timeout=120).read()
+
+def _sts(wav_bytes, key):
+    b = "----amg" + os.urandom(8).hex()
+    def part(name, val, fn=None, ct=None):
+        h = f'--{b}\r\nContent-Disposition: form-data; name="{name}"' + (f'; filename="{fn}"' if fn else "") + "\r\n"
+        if ct: h += f"Content-Type: {ct}\r\n"
+        return h.encode() + b"\r\n" + (val if isinstance(val, bytes) else val.encode()) + b"\r\n"
+    vs = json.dumps({"stability": 0.6, "similarity_boost": 0.9, "style": 0.0, "use_speaker_boost": True})
+    data = part("audio", wav_bytes, "line.wav", "audio/wav") + part("model_id", os.environ.get("AMG_STS_MODEL", "eleven_multilingual_sts_v2")) \
+         + part("voice_settings", vs) + part("remove_background_noise", "false") + f"--{b}--\r\n".encode()
+    r = urllib.request.Request(f"{API}/speech-to-speech/{VOICE_ID}?output_format=mp3_44100_128", data=data, method="POST",
+        headers={"xi-api-key": key, "Content-Type": f"multipart/form-data; boundary={b}"})
+    return urllib.request.urlopen(r, timeout=180).read()
+
+def tts_native(lines, outdir, el_key, az_key, region):
+    for name, text in lines.items():
+        src = _azure_tts(text, az_key, region)
+        mp3 = os.path.join(outdir, f"v_{name}.mp3"); open(mp3, "wb").write(_sts(src, el_key))
+        _trim(mp3, os.path.join(outdir, f"voice_{name}.wav"))
+    return f"native:{AZ_VOICE}+elevenlabs-sts"
+
 def make_voice(lines, outdir):
     key = os.environ.get("ELEVENLABS_API_KEY")
+    az = os.environ.get("AZURE_SPEECH_KEY")
+    if key and az:
+        try: return tts_native(lines, outdir, key, az, os.environ.get("AZURE_SPEECH_REGION", "eastus"))
+        except Exception as e: print("Native route failed, using ElevenLabs direct:", e)
     if key:
         try: return tts_eleven(lines, outdir, key)
         except Exception as e: print("ElevenLabs failed, using fallback:", e)

@@ -1,75 +1,46 @@
-import numpy as np, wave
-import json
-ED=json.load(open('edition.json')); NS=len(ED['stories'])
-D=json.load(open('durs.json')); names=['intro']+[str(i) for i in range(NS)]+['outro']
-ST=[];acc=0
-for n in names: ST.append(acc); acc+=D[n]
-SR=44100; T=acc; N=int(SR*T); t=np.arange(N)/SR
-out=np.zeros(N)
-rng=np.random.default_rng(3)
-def add(sig,start,g=1.0):
-    i=int(start*SR); j=min(N,i+len(sig))
-    if i<N and j>i: out[i:j]+=sig[:j-i]*g
-def lp(x,a):  # one-pole lowpass
-    y=np.empty_like(x); s=0.0
-    for i in range(len(x)): s+=a*(x[i]-s); y[i]=s
-    return y
-bpm=120; beat=60/bpm
-# kick
-kt=np.arange(int(0.35*SR))/SR
-kick=np.sin(2*np.pi*(45*kt+ (120/18)*(1-np.exp(-18*kt))))*np.exp(-7*kt)
-# clap/snare
-sn=rng.standard_normal(int(0.2*SR)); sn=(sn-lp(sn,0.15))*np.exp(-np.arange(len(sn))/SR*22)
-# hat
-ht=rng.standard_normal(int(0.05*SR)); ht=(ht-lp(ht,0.5))*np.exp(-np.arange(len(ht))/SR*90)
-nb=int(T/beat)
-for b in range(nb):
-    st=b*beat
-    if st<ST[1]: g=0.5
-    else: g=1.0
-    if st>T-3: g=0.6
-    if b%4 in (0,2) or (b%8==7): add(kick,st,0.9*g)
-    if b%4 in (1,3) and st>=ST[1]: add(sn,st,0.35*g)
-    add(ht,st+beat/2,0.12*g); 
-    if st>=ST[1]: add(ht,st,0.06*g)
-# bass: A minor progression per bar (4 beats): A F C G
-roots=[55.0,43.65,65.41,49.0]
-bar=4*beat
-for k in range(int(T/bar)+1):
-    f=roots[k%4]; st=k*bar; n=int(bar*SR); tt=np.arange(n)/SR
-    for q in range(8):
-        s=int(q*beat/2*SR); e=s+int(beat/2*SR*0.9); 
-        if e>n: break
-        seg=tt[s:e]-tt[s]
-        v=np.sin(2*np.pi*f*seg)+0.3*np.sin(2*np.pi*2*f*seg)
-        env=np.minimum(1,seg/0.005)*np.exp(-seg*5)
-        add(v*env,st+q*beat/2,0.28 if st>=ST[1] else 0.15)
-# pluck arp
-scale=[220,261.63,329.63,392,440,523.25]
-chords=[[220,261.63,329.63],[174.61,220,261.63],[261.63,329.63,392],[196,246.94,293.66]]
-for k in range(int(T/bar)+1):
-    ch=chords[k%4]
-    for q in range(16):
-        st=k*bar+q*beat/4
-        if st>=T or q%3==2: continue
-        f=ch[q%3]*(2 if q%8>=4 else 1); n=int(0.25*SR); tt=np.arange(n)/SR
-        v=(2*((f*tt)%1)-1); v=lp(v,0.25)*np.exp(-tt*14)
-        add(v,st,0.06)
-# pad drone
-out+=0.05*np.sin(2*np.pi*110*t)*(0.6+0.4*np.sin(2*np.pi*0.1*t))
-# whooshes and blips
-starts=ST[1:]
-wl=int(0.6*SR); wn=rng.standard_normal(wl); wt=np.arange(wl)/SR
-for s0 in starts:
-    env=np.sin(np.pi*wt/0.6)**2
-    w=lp(wn*env, 0.08)*3
-    pass
-bt=np.arange(int(0.08*SR))/SR; blip=np.sin(2*np.pi*1320*bt)*np.exp(-bt*45)
-for s0 in [0.6]+starts[:-1]:
-    pass
-# fades & normalize
-fade=np.minimum(1,np.minimum(t/1.0,(T-t)/2.5)); out*=fade
-out=np.tanh(out*1.2); out/=np.max(np.abs(out))*1.12
-st=np.stack([out,out],1)
-with wave.open('music_bed.wav','wb') as w:
-    w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st*32767).astype(np.int16).tobytes())
+"""Broadcast-news music bed: staccato string pulse, soft timpani, warm pad, clock tick. Writes music_bed.wav."""
+import numpy as np, wave, json
+ED = json.load(open('edition.json')); NS = len(ED['stories'])
+D = json.load(open('durs.json')); names = ['intro'] + [str(i) for i in range(NS)] + ['outro']
+ST = []; acc = 0
+for n in names: ST.append(acc); acc += D[n]
+SR = 44100; T = acc; N = int(SR * T); t = np.arange(N) / SR
+L = np.zeros(N); R = np.zeros(N)
+
+def add(sig, start, g=1.0, pan=0.0):
+    i = int(start * SR); j = min(N, i + len(sig))
+    if 0 <= i < N and j > i:
+        L[i:j] += sig[:j - i] * g * (1 - pan); R[i:j] += sig[:j - i] * g * (1 + pan)
+def tt(d): return np.arange(int(d * SR)) / SR
+def saw(f, x, det=0.0):  # soft saw from a few harmonics (string/synth tone)
+    return sum(np.sin(2 * np.pi * f * (1 + det) * k * x) / k for k in range(1, 7))
+
+bpm = 112; beat = 60 / bpm; bar = 4 * beat; nbar = int(T / bar) + 1
+# D minor news progression: Dm  Bb  F  C
+chords = [[146.83, 174.61, 220.0], [116.54, 146.83, 174.61], [174.61, 220.0, 261.63], [130.81, 164.81, 196.0]]
+bass = [73.42, 58.27, 87.31, 65.41]
+x = tt(beat / 4 * 0.8)
+env_st = np.minimum(1, x / 0.004) * np.exp(-x * 22)           # staccato stab
+xb = tt(bar); env_pad = np.minimum(1, xb / 0.6) * np.minimum(1, (bar - xb) / 0.4)
+xt = tt(1.4); timp = lambda f: (np.sin(2 * np.pi * f * xt) + 0.5 * np.sin(2 * np.pi * f * 1.5 * xt)) * np.exp(-xt * 3.5)
+tk = tt(0.03); tick = np.sin(2 * np.pi * 3800 * tk) * np.exp(-tk * 180)
+body0 = ST[1]
+for k in range(nbar):
+    s0 = k * bar; ch = chords[k % 4]; full = s0 >= body0 - 0.01
+    for q in range(16):  # 16th-note pulse with a news-theme accent pattern
+        st = s0 + q * beat / 4
+        if st >= T: break
+        a = (1.0 if q in (0, 3, 6, 8, 11, 14) else 0.55) * (1 if full else 0.6)
+        f = ch[q % 3] * (2 if q % 4 == 3 else 1)
+        add(saw(f, x, 0.003) * env_st, st, 0.020 * a, pan=-0.25)
+        add(saw(f, x, -0.003) * env_st, st, 0.020 * a, pan=0.25)
+    pad = sum(np.sin(2 * np.pi * f * xb) + 0.3 * np.sin(2 * np.pi * 2 * f * xb) for f in ch) * env_pad
+    add(pad, s0, 0.018)
+    for st, d in ((s0, beat * 1.4), (s0 + beat * 1.5, beat * 0.9), (s0 + beat * 3, beat * 0.9)):
+        xx = tt(d); add(np.sin(2 * np.pi * bass[k % 4] * xx) * np.minimum(1, xx / 0.01) * np.exp(-xx * 2.5), st, 0.16 if full else 0.08)
+    if k % 2 == 0: add(timp(bass[k % 4]), s0, 0.12)
+    for q in range(4): add(tick, s0 + q * beat, 0.05 if q else 0.08)  # newsroom clock tick
+fade = np.minimum(1, np.minimum(t / 1.2, (T - t) / 2.5)); L *= fade; R *= fade
+out = np.stack([L, R], 1); out = np.tanh(out * 1.5); out /= np.max(np.abs(out)) * 1.12
+with wave.open('music_bed.wav', 'wb') as w:
+    w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out * 32767).astype(np.int16).tobytes())
