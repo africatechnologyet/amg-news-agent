@@ -46,6 +46,20 @@ for k,n in enumerate(names[1:-1]):
     if nums[n]: add(ding(1318,1.0),s0+2.45,0.05)
 # outro
 s0=ST[-1]; add(lp(whoosh(),0.25),s0-0.5,0.22); add(boom(1.6),s0+0.1,0.25); add(ding(1175,1.6),s0+0.5,0.06); add(ding(1568,1.6),s0+0.55,0.04)
+import os, subprocess
+AUD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "audio")
+def load(n):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(AUD, n + ".mp3"), "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
+                         capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).astype(np.float64); return x / (np.abs(x).max() + 1e-9)
+if all(os.path.exists(os.path.join(AUD, n + ".mp3")) for n in ("whoosh", "hit", "ping", "intro_sting")) and os.environ.get("AMG_SYNTH_SFX") != "1":
+    out[:] = 0  # ElevenLabs-made broadcast sound effects replace the synthesized ones
+    WH, HIT, PING, STING = (load(n) for n in ("whoosh", "hit", "ping", "intro_sting"))
+    add(STING, 0.0, 0.55)
+    for k, n in enumerate(names[1:-1]):
+        s0 = ST[k + 1]
+        add(WH, s0 - 0.45, 0.45); add(HIT, s0 + 0.55, 0.3); add(PING, s0 + 1.0, 0.2)
+    s0 = ST[-1]; add(WH, s0 - 0.5, 0.45); add(HIT, s0 + 0.1, 0.35)
 out=np.tanh(out*1.1)*0.9
 st=np.stack([out,out],1)
 with wave.open('sfx.wav','wb') as w:

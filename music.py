@@ -1,10 +1,16 @@
 """Broadcast-news music bed: staccato string pulse, soft timpani, warm pad, clock tick. Writes music_bed.wav."""
-import numpy as np, wave, json
+import numpy as np, wave, json, os
 ED = json.load(open('edition.json')); NS = len(ED['stories'])
 D = json.load(open('durs.json')); names = ['intro'] + [str(i) for i in range(NS)] + ['outro']
 ST = []; acc = 0
 for n in names: ST.append(acc); acc += D[n]
 SR = 44100; T = acc; N = int(SR * T); t = np.arange(N) / SR
+BED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "audio", "news_bed.mp3")
+if os.path.exists(BED) and os.environ.get("AMG_SYNTH_MUSIC") != "1":  # ElevenLabs-made news bed, looped to the edition length
+    import subprocess
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-stream_loop", "-1", "-i", BED, "-t", f"{T:.2f}", "-af",
+                    f"afade=t=in:d=1.2,afade=t=out:st={max(T - 2.5, 0):.2f}:d=2.5", "-ar", "44100", "-ac", "2", "music_bed.wav"], check=True)
+    raise SystemExit
 L = np.zeros(N); R = np.zeros(N)
 
 def add(sig, start, g=1.0, pan=0.0):
