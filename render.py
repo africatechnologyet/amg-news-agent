@@ -87,12 +87,13 @@ def _star(c, cx, cy, r, rot=-math.pi / 2):
         (c.move_to if k == 0 else c.line_to)(cx + rr * math.cos(a), cy + rr * math.sin(a))
     c.close_path()
 
+FLAG_IDS = {"231", "232", "262", "706", "404", "729", "887", "818", "728", "682", "784", "800"}
 def draw_flag(code, w=120, h=80):
     s, c = surf(w, h)
     def hb(cols):
         n = len(cols)
         for i, col in enumerate(cols): c.set_source_rgb(*col); c.rectangle(0, i * h / n, w, h / n + 1); c.fill()
-    G, Y, R_, K, Wt, B = (0.0, 0.55, 0.25), (0.99, 0.83, 0.0), (0.85, 0.1, 0.12), (0.05, 0.05, 0.05), (1, 1, 1), (0.1, 0.35, 0.75)
+    Y, R_, K, Wt = (0.99, 0.83, 0.0), (0.85, 0.1, 0.12), (0.05, 0.05, 0.05), (1, 1, 1)
     if code == "231":
         hb([(0.03, 0.6, 0.25), Y, R_]); c.arc(w / 2, h / 2, h * 0.27, 0, 2 * math.pi); c.set_source_rgb(0.06, 0.28, 0.66); c.fill()
         c.set_source_rgb(*Y); c.set_line_width(2.2); _star(c, w / 2, h / 2 + 1, h * 0.2); c.stroke()
@@ -282,8 +283,12 @@ def pin(frame, x, y, t, strength=1.0):
         r = int(18 + ph * 95); a = (1 - ph)
         cv2.circle(ov, (x, y), r, (90, 90, 255), 2, cv2.LINE_AA)
         cv2.addWeighted(ov, 0.55 * a * strength, frame, 1 - 0.55 * a * strength, 0, frame); ov = frame.copy()
-    cv2.circle(frame, (x, y), 15, (255, 255, 255), 3, cv2.LINE_AA)
-    cv2.circle(frame, (x, y), 9, (45, 35, 225), -1, cv2.LINE_AA)
+    if strength <= 0.01: return
+    ov = frame.copy()
+    cv2.circle(ov, (x, y), 15, (255, 255, 255), 3, cv2.LINE_AA)
+    cv2.circle(ov, (x, y), 9, (45, 35, 225), -1, cv2.LINE_AA)
+    if strength >= 0.99: frame[:] = ov
+    else: cv2.addWeighted(ov, strength, frame, 1 - strength, 0, frame)
 
 # ---------------- elements ----------------
 def el_topbar(idx, label, nxt=False):
@@ -583,7 +588,8 @@ def scene_story(i, frames=None):
     px_, py_ = P(plon, plat); dx, dy = px_ - tx, py_ - ty; dist = math.hypot(dx, dy)
     if dist < 160:  # same place as last story: still make a short camera move
         dx, dy = -260.0, 220.0; dist = math.hypot(dx, dy)
-    if dist > 1100: dx, dy = dx * 1100 / dist, dy * 1100 / dist
+    MAXF = 520.0  # beyond this the zoomed-out, tilted view runs off the drawn map (black void)
+    if dist > MAXF: dx, dy = dx * MAXF / dist, dy * MAXF / dist
     nxt = STORIES[i + 1]['tag'] if i + 1 < len(STORIES) else "ማጠቃለያ"
     E = dict(top=el_topbar(i, st['tag']), topn=el_topbar(i, nxt, True))
     s1 = fit_size(st['l1'], 78, 960); s2 = fit_size(st['l2'], 78, 960); sz = min(s1, s2)
@@ -601,7 +607,7 @@ def scene_story(i, frames=None):
     def base(t):
         fp = ease_io(t / FLY)
         cx, cy = tx + dx * (1 - fp), ty + dy * (1 - fp)
-        sc = 0.55 + 0.45 * fp + 0.05 * (t / dur)
+        sc = 0.68 + 0.32 * fp + 0.05 * (t / dur)
         if t >= INK1: return camera(mapimg, cx, cy, sc, PINX, PINY)
         a = camera(plain, cx, cy, sc, PINX, PINY)
         if t <= INK0: return a
@@ -652,6 +658,7 @@ def scene_story(i, frames=None):
             lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], PINX - 40, ly, lo * K, ls)
         so, ss = pop_in(t, T_SRC, 0.45); comp(f, E['src'], 56, 836, so * K, ss)
         if ex > 0: f = cv2.convertScaleAbs(f, alpha=1 - 0.3 * ex)
+        if t < 0.4: f = cv2.convertScaleAbs(f, alpha=0.7 + 0.3 * ease(t / 0.4))  # match the dimmed end of the previous scene
         return f
     return frame, n
 
