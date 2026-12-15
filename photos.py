@@ -34,7 +34,7 @@ def search(query, n=12, titles=None):
         if not lic.lower().startswith(OK_LIC) or PEOPLE.search(cats + " " + p["title"]): continue
         if ii.get("width", 0) < 800 or ii.get("width", 1) < ii.get("height", 1): continue  # landscape, decent size
         artist = re.sub(r"<[^>]+>", "", html.unescape(md.get("Artist", {}).get("value", ""))).strip() or "Wikimedia Commons"
-        out.append({"title": p["title"], "url": ii.get("thumburl") or ii["url"], "page": ii.get("descriptionurl", ""),
+        out.append({"title": p["title"], "url": ii.get("thumburl") or ii["url"], "orig": ii.get("url"), "bytes": ii.get("size", 0), "page": ii.get("descriptionurl", ""),
                     "credit": f"ፎቶ: {artist[:28]} · {lic}", "license": lic})
     return out
 
@@ -68,3 +68,30 @@ if __name__ == "__main__":  # review helper: python3 photos.py "search words" OU
             path = os.path.join(d, f"{i}.jpg"); open(path, "wb").write(_get(h["url"]))
             print(i, h["title"], "|", h["license"], "|", path)
         except Exception as e: print(i, h["title"], "download failed", e)
+
+
+def fetch_video(spec, dst_dir, seconds=12):
+    """spec: {"commons_file": "File:….webm", "start": 0} or {"file": "path", "credit": "…"}. Returns (clip.mp4 560x315 15 fps, credit, page)."""
+    import subprocess
+    if spec.get("file"):
+        src, credit, page = spec["file"], spec.get("credit", ""), ""
+        if not os.path.exists(src): return None
+    else:
+        hits = search(None, titles=spec["commons_file"])
+        if not hits or hits[0]["bytes"] > 200_000_000: return None
+        h = hits[0]; src = os.path.join(dst_dir, "vsrc_" + re.sub(r"\W+", "_", h["title"])[:50] + os.path.splitext(h["orig"])[1])
+        open(src, "wb").write(_get(h["orig"])); credit, page = spec.get("credit") or "ቪዲዮ: " + h["credit"].split(": ", 1)[-1], h["page"]
+    out = os.path.join(dst_dir, "vclip_" + re.sub(r"\W+", "_", os.path.basename(src))[:50] + ".mp4")
+    vf = "scale=672:378:force_original_aspect_ratio=increase,crop=672:378,scale=560:316,fps=15"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(spec.get("start", 0)), "-i", src, "-t", str(seconds), "-an", "-vf", vf,
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", out], check=True)
+    return out, credit, page
+
+def load_clip(path):
+    """All frames of a prepared clip (BGR 560x315), for looping inside the picture card."""
+    cap = cv2.VideoCapture(path); fr = []
+    while True:
+        ok, f = cap.read()
+        if not ok: break
+        fr.append(cv2.resize(f, (560, 315), interpolation=cv2.INTER_AREA) if f.shape[:2] != (315, 560) else f)
+    return fr

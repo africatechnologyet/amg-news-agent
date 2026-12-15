@@ -726,7 +726,11 @@ def scene_story(i, frames=None):
     E = dict(top=el_topbar(i, st['tag']), topn=el_topbar(i, nxt, True))
     s1 = fit_size(st['l1'], 78, 960); s2 = fit_size(st['l2'], 78, 960); sz = min(s1, s2)
     L1 = el_line(st['l1'], sz); L2 = el_line(st['l2'], sz, box=True)
-    if st.get('photo_path'):  # real news picture (free licence, credited on the card)
+    CLIP = None
+    if st.get('video_path'):  # news video clip (free licence or editor's own), plays muted in the card
+        import photos; CLIP = photos.load_clip(st['video_path'])
+        E['pframe'] = el_picframe(st.get('video_credit', st['cap'])); PIC = None
+    elif st.get('photo_path'):  # real news picture (free licence, credited on the card)
         import photos; PIC = photos.to_card(st['photo_path']); E['pframe'] = el_picframe(st.get('photo_credit', st['cap']))
     else: E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt'))
     QC = el_quote(st['quote']) if st.get('quote') else None
@@ -788,7 +792,9 @@ def scene_story(i, frames=None):
             else:
                 comp(f, E['pframe'], 50, 432, op * K, sc)
                 bob = 6 * math.sin(t * 2.1)
-                pf = pic_frame(PIC, t, dur); comp(f, pf, 56 + (1 - sc) * 280, 438 + bob + (1 - sc) * 180, op * K, sc)
+                if CLIP: pf = np.dstack([CLIP[int((t - T_CARD) * 15) % len(CLIP)], np.full((315, 560), 255, np.uint8)])
+                else: pf = pic_frame(PIC, t, dur)
+                comp(f, pf, 56 + (1 - sc) * 280, 438 + bob + (1 - sc) * 180, op * K, sc)
         if st['num'] and t > T_NUM:
             pre, val, suf, _ = st['num']; p = prog(t, T_NUM, 1.0)
             txt = f"{pre}{val * p:.1f}{suf}" if isinstance(val, float) else f"{pre}{int(round(val * p)):,}{suf}"

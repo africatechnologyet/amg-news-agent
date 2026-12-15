@@ -19,6 +19,15 @@ def main(src, out):
     for st in ed["stories"]: st.setdefault("date", ed["date_short"])
     import photos
     for i, st in enumerate(ed["stories"]):
+        if st.get("video") and not st.get("quote"):
+            try:
+                got = photos.fetch_video(st["video"], work)
+                if got:
+                    st["video_path"], st["video_credit"], page = got
+                    if page: ed.setdefault("source_urls", []).append(page)
+                    continue
+                print(f"WARNING: story {i+1}: video not usable, trying the photo")
+            except Exception as e: print(f"WARNING: story {i+1}: video failed ({e}), trying the photo")
         if st.get("photo") and not st.get("quote"):
             try:
                 got = photos.fetch(st["photo"], work)
