@@ -17,6 +17,16 @@ git clone https://github.com/africatechnologyet/amg-news-agent.git ~/amg && bash
   accounts) through web search; quote only posts you actually found today, with their link.
 - Every fact must come from a page retrieved in this run. Never invent numbers, quotes, posts or casualty figures.
 
+## 2b. Officials' X posts (Composio, no X account needed)
+Use the Composio tool `GETANYAPI_TWITTER_USER_TWEETS` (instant account, ~$0.0003 per call, billed to the editor's
+Composio wallet; find it with COMPOSIO_SEARCH_TOOLS if needed) with arguments
+`{"handle": "<handle>", "limit": 20, "max_cost_usd": "0.01", "return_fields": "text,url,id"}` for each account below.
+Keep only posts inside the news window: a post's time is `(int(id) >> 22) + 1288834974657` ms since 1970 (UTC).
+Ethiopian accounts: AbiyAhmedAli, PMEthiopia, MFAEthiopia, SMHaderaAbera, BerhanuTsegaye, cop32ethiopia.
+Eritrean accounts: hawelti (Information Minister Yemane Gebremeskel), Eritrea_UN.
+The editor may add accounts; never more than ~15 calls per edition. A retweet ("RT @x:") belongs to the original author.
+In the phase-1 list, give each post's account, its exact text (shortened with "…" if long) and its x.com link.
+
 ## 3. Line-up (editor's standing order) — 6–8 stories in this order
 1–2. **The two biggest political or conflict stories of Ethiopia**, with priority on northern Ethiopia (Tigray, Amhara,
      Afar, the Eritrea border). Lead with the Ethiopian government / federal side's statements and reporting, clearly
