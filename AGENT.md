@@ -57,7 +57,7 @@ news photos (copyright and public-figure photo rules); the card recreates the te
 Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time), `region_label` ("ከኢትዮጵያ"),
 `intro_map` [lon, lat, span_deg, [iso_numeric ids]] (default [38.5, 9.5, 34, ["231"]]),
 `source_rows` (2–4 lines, outlet names in Amharic, joined with " · "), `source_urls` (list of URLs used),
-`narration` {intro, outro}.
+`narration` {intro, outro}. `subtitles` (default true): burns the narration in as Amharic subtitles, timed to the voice; set false to turn them off.
 - intro morning: "ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን። እንኳን ወደ አፍሪካ ሚዲያ ግሩፕ የጠዋት ዜና በሰላም መጣችሁ።"
 - intro evening: "ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን። እንኳን ወደ አፍሪካ ሚዲያ ግሩፕ የምሽት ዜና በሰላም መጣችሁ።"
 - outro morning: "ለዛሬ ጠዋት ይኸው ነው። ምሽት እንገናኝ።"  outro evening: "ለዛሬ ይኸው ነው። ነገ ጠዋት እንገናኝ።"

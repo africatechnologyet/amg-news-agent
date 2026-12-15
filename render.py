@@ -569,6 +569,54 @@ def el_loc(title, sub):
     font(c, FM, 17); c.set_source_rgba(1, 1, 1, 0.6); spaced(c, 21, 64, sub, 3)
     return to_np(s)
 
+# ---------------- subtitles ----------------
+VOFF = 0.5  # narration starts 0.5 s into every scene (make_edition.py)
+SUBY = 1610
+try: VLEN = json.load(open(os.path.join(WORK, 'vlen.json')))
+except Exception: VLEN = {}
+SUBS_ON = ED.get('subtitles', True) and os.environ.get('AMG_SUBS', '1') != '0'
+
+def sub_chunks(text, maxc=34):
+    """split narration at ። and ፣, then into pieces of at most ~maxc characters (whole words)"""
+    parts, cur = [], ''
+    for ch in text:
+        cur += ch
+        if ch in '።፣!?': parts.append(cur.strip()); cur = ''
+    if cur.strip(): parts.append(cur.strip())
+    out = []
+    for p in parts:
+        words, line = p.split(), ''
+        for w_ in words:
+            if line and len(line) + 1 + len(w_) > maxc: out.append(line); line = w_
+            else: line = (line + ' ' + w_).strip()
+        if line: out.append(line)
+    return out
+
+def el_sub(text):
+    s0, c0 = surf(10, 10); size = 46; font(c0, FS, size)
+    while tw(c0, text) > 900 and size > 34: size -= 2; font(c0, FS, size)
+    w = tw(c0, text); h = int(size * 1.6)
+    s, c = surf(int(w + 56), h); rrect(c, 0, 0, w + 56, h, 14); c.set_source_rgba(0, 0, 0, 0.62); c.fill()
+    font(c, FS, size); c.set_source_rgb(1, 1, 1); c.move_to(28, h * 0.5 + size * 0.36); show(c, text)
+    return to_np(s)
+
+def make_subs(name, text):
+    """[(t0, t1, img)] timed in proportion to characters, with extra weight for pauses at ፣ and ።"""
+    L = VLEN.get(name)
+    if not SUBS_ON or not L or not text: return []
+    ch = sub_chunks(text)
+    wts = [len(c.replace(' ', '')) + 5 * sum(c.count(p) for p in '።፣') + 2 for c in ch]
+    tot = sum(wts); t, out = VOFF, []
+    for c, wt in zip(ch, wts):
+        d = L * wt / tot; out.append((t, t + d, el_sub(c))); t += d
+    return out
+
+def draw_subs(f, subs, t):
+    for t0, t1, img in subs:
+        if t0 - 0.05 <= t < t1 + 0.1:
+            a = min(1.0, (t - t0 + 0.05) / 0.12, (t1 + 0.1 - t) / 0.1)
+            comp(f, img, (W - img.shape[1]) / 2, SUBY + 8 * (1 - min(1, (t - t0 + 0.05) / 0.12)), max(0, a)); break
+
 # ---------------- scenes ----------------
 PINX, PINY = 540, 1470
 FLY, INK0, INK1 = 0.9, 0.55, 1.55   # camera fly-in, red ink spread window (s)
@@ -603,6 +651,7 @@ def scene_story(i, frames=None):
         ft = f"{st['num'][0]}{v:.1f}{st['num'][2]}" if isinstance(v, float) else f"{st['num'][0]}{v:,}{st['num'][2]}"
         NSZ = fit_size(ft, 150, 400)
     T_HEAD, T_PIN, T_CARD, T_NUM, T_SRC = 0.55, 1.0, 1.15, 1.45, 2.1
+    SUBS = make_subs(str(i), st.get('narration', ''))
 
     def base(t):
         fp = ease_io(t / FLY)
@@ -659,11 +708,12 @@ def scene_story(i, frames=None):
         so, ss = pop_in(t, T_SRC, 0.45); comp(f, E['src'], 56, 836, so * K, ss)
         if ex > 0: f = cv2.convertScaleAbs(f, alpha=1 - 0.3 * ex)
         if t < 0.4: f = cv2.convertScaleAbs(f, alpha=0.7 + 0.3 * ease(t / 0.4))  # match the dimmed end of the previous scene
+        draw_subs(f, SUBS, t)
         return f
     return frame, n
 
 def scene_intro():
-    dur = DURS['intro']; n = int(dur * FPS)
+    dur = DURS['intro']; n = int(dur * FPS); SUBS = make_subs('intro', ED['narration']['intro'])
     IM = ED.get('intro_map', [38.5, 9.5, 34, ['231']])
     mapimg, P = render_map(*IM)
     tx, ty = P(IM[0], IM[1])
@@ -691,6 +741,7 @@ def scene_intro():
         if ex > 0: f = cv2.convertScaleAbs(f, alpha=1 - 0.3 * ex)
         a = min(1, t / 0.25)
         if a < 1: f = (f.astype(np.float32) * max(a, 0)).astype(np.uint8)
+        draw_subs(f, SUBS, t)
         return f
     return frame, n
 
@@ -712,7 +763,7 @@ def el_follow(done):
     return to_np(s)
 
 def scene_outro():
-    dur = DURS['outro']; n = int(dur * FPS)
+    dur = DURS['outro']; n = int(dur * FPS); SUBS = make_subs('outro', ED['narration']['outro'])
     IM = ED.get('intro_map', [38.5, 9.5, 34, ['231']])
     mapimg, P = render_map(*IM, dim=True); tx, ty = P(IM[0], IM[1])
     E = {}
@@ -743,6 +794,7 @@ def scene_outro():
                 cv2.addWeighted(ov, 0.35 * (1 - q), f, 1 - 0.35 * (1 - q), 0, f)
         a = min(1, t / 0.2, (dur - t) / 0.6)
         if a < 1: f = (f.astype(np.float32) * max(a, 0)).astype(np.uint8)
+        draw_subs(f, SUBS, t)
         return f
     return frame, n
 

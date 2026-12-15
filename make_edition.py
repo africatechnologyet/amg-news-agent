@@ -22,12 +22,13 @@ def main(src, out):
     lines = {"intro": ed["narration"]["intro"], "outro": ed["narration"]["outro"]}
     for i, st in enumerate(ed["stories"]): lines[str(i)] = st["narration"]
     vsrc = voice.make_voice({n: lines[n] for n in names}, work); print("voice:", vsrc)
-    durs = {}
+    durs, vlen = {}, {}
     for n in names:
-        L = voice.length(os.path.join(work, f"voice_{n}.wav"))
+        L = voice.length(os.path.join(work, f"voice_{n}.wav")); vlen[n] = L
         base, pad = (4.5, 1.0) if n == "intro" else (4.5, 1.8) if n == "outro" else (8.0, 1.5)
         durs[n] = round(max(base, L + pad) * 30) / 30
     json.dump(durs, open(os.path.join(work, "durs.json"), "w"))
+    json.dump(vlen, open(os.path.join(work, "vlen.json"), "w"))  # for subtitle timing
     env = dict(os.environ)
     def rend(n): subprocess.run([sys.executable, os.path.join(HERE, "render.py"), "video", n], check=True, env=env)
     with ThreadPoolExecutor(int(os.environ.get("AMG_JOBS", "3"))) as ex: list(ex.map(rend, names))
