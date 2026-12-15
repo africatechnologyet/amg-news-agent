@@ -103,25 +103,24 @@ def _sts(wav_bytes, key):
 
 def _addis_tts(text, key):
     """Addis AI Voice 2: native Ethiopian Amharic TTS (best native-speaker naturalness in Amharic listening tests)."""
-    import base64, hashlib
-    vid = os.environ.get("AMG_ADDIS_VOICE", "am-tesfa")
-    body = {"text": text, "voice_id": vid, "language": "am", "output_format": "wav_44100",
-            "client_request_id": "amg-" + hashlib.sha1((vid + text).encode()).hexdigest()[:32]}  # same line -> no double charge on retry
+    import base64, uuid
+    body = {"text": text, "voice_id": os.environ.get("AMG_ADDIS_VOICE", "am-tesfa"), "language": "am", "output_format": "wav_44100",
+            "client_request_id": "amg-" + uuid.uuid4().hex}
     r = urllib.request.Request("https://api.addisassistant.com/api/v1/voice/generations", data=json.dumps(body).encode(), method="POST",
-                               headers={"x-api-key": key, "content-type": "application/json", "User-Agent": "amg-news/1.0"})
-    d = json.loads(urllib.request.urlopen(r, timeout=180).read()); d = d.get("data", d)
-    a = d.get("audio")
-    if isinstance(a, str) and "base64," in a: return base64.b64decode(a.split("base64,", 1)[1])
-    url = d.get("audio_url")
-    if url: return urllib.request.urlopen(urllib.request.Request(url, headers={"x-api-key": key, "User-Agent": "amg-news/1.0"}), timeout=120).read()
+                               headers={"x-api-key": key, "content-type": "application/json", "User-Agent": "curl/8.5.0", "Accept": "*/*"})
+    d = json.loads(urllib.request.urlopen(r, timeout=180).read()).get("data", {})
+    a = d.get("audio") or ""
+    if a.startswith("data:"): return base64.b64decode(a.split(",", 1)[1])
+    url = d.get("audio_url") or (d.get("playback") or {}).get("url")
+    if url: return urllib.request.urlopen(urllib.request.Request(url, headers={"x-api-key": key, "User-Agent": "curl/8.5.0"}), timeout=120).read()
     raise RuntimeError(f"Addis AI: no audio in response keys {list(d)}")
 
 def tts_native_addis(lines, outdir, el_key, ad_key):
     for name, text in lines.items():
-        src = _addis_tts(text, ad_key)
-        mp3 = os.path.join(outdir, f"v_{name}.mp3"); open(mp3, "wb").write(_sts(src, el_key))
-        _trim(mp3, os.path.join(outdir, f"voice_{name}.wav"))
-    return f"native:addis-{os.environ.get('AMG_ADDIS_VOICE', 'am-tesfa')}+elevenlabs-sts"
+        src = _addis_tts(text, ad_key); direct = os.environ.get("AMG_NATIVE_MODE", "direct") == "direct" or not el_key
+        raw = os.path.join(outdir, f"v_{name}." + ("wav" if direct else "mp3")); open(raw, "wb").write(src if direct else _sts(src, el_key))
+        _trim(raw, os.path.join(outdir, f"voice_{name}.wav"))
+    return f"native:addis-{os.environ.get('AMG_ADDIS_VOICE', 'am-tesfa')}" + ("" if direct else "+elevenlabs-sts")
 
 def tts_native(lines, outdir, el_key, az_key, region):
     for name, text in lines.items():
@@ -133,7 +132,7 @@ def tts_native(lines, outdir, el_key, az_key, region):
 def make_voice(lines, outdir):
     key = os.environ.get("ELEVENLABS_API_KEY")
     ad = os.environ.get("ADDIS_API_KEY")
-    if key and ad:
+    if ad:
         try: return tts_native_addis(lines, outdir, key, ad)
         except Exception as e: print("Addis native route failed, trying next:", e)
     az = os.environ.get("AZURE_SPEECH_KEY")
