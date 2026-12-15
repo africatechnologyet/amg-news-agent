@@ -26,6 +26,12 @@ def pick_model(key):
         print("model list failed:", e)
     return "eleven_v4"
 
+# Spoken-form fixes: names the voice swallows or misreads. Applied to the audio only; subtitles keep the written form.
+SAY = {"ዐቢይ አሕመድ": "አብይ አህመድ", "ዐቢይ": "አብይ", "ጠቅላይ ሚኒስትር አብይ": "ጠቅላይ ሚኒስትር፣ አብይ", "(ዶ/ር)": "", "ዶ/ር": "ዶክተር", "ጠ/ሚ": "ጠቅላይ ሚኒስትር"}
+def spoken(t):
+    for k, v_ in SAY.items(): t = t.replace(k, v_)
+    return t
+
 def tts_eleven(lines, outdir, key):
     first = pick_model(key); models = [first] + [m for m in ("eleven_v4", "eleven_v3") if m != first]
     keys = list(lines)
@@ -130,6 +136,7 @@ def tts_native(lines, outdir, el_key, az_key, region):
     return f"native:{AZ_VOICE}+elevenlabs-sts"
 
 def make_voice(lines, outdir):
+    lines = {k: spoken(t) for k, t in lines.items()}
     key = os.environ.get("ELEVENLABS_API_KEY")
     ad = os.environ.get("ADDIS_API_KEY")
     if ad:
