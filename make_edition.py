@@ -19,8 +19,9 @@ def main(src, out):
     for st in ed["stories"]: st.setdefault("date", ed["date_short"])
     json.dump(ed, open(os.path.join(work, "edition.json"), "w"), ensure_ascii=False)
     names = ["intro"] + [str(i) for i in range(len(ed["stories"]))] + ["outro"]
-    lines = {"intro": ed["narration"]["intro"], "outro": ed["narration"]["outro"]}
-    for i, st in enumerate(ed["stories"]): lines[str(i)] = st["narration"]
+    nr = ed["narration"]
+    lines = {"intro": (nr["intro"], nr.get("intro_say")), "outro": (nr["outro"], nr.get("outro_say"))}
+    for i, st in enumerate(ed["stories"]): lines[str(i)] = (st["narration"], st.get("say"))
     vsrc = voice.make_voice({n: lines[n] for n in names}, work); print("voice:", vsrc)
     durs, vlen = {}, {}
     for n in names:

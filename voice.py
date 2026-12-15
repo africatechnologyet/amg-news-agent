@@ -27,11 +27,37 @@ def pick_model(key):
     return "eleven_v4"
 
 # Spoken-form fixes: names the voice swallows or misreads. Applied to the audio only; subtitles keep the written form.
-SAY = {k: x for k, x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "say_am.json"), encoding="utf-8")).items() if not k.startswith("_")}
-def spoken(t):
-    import re
-    for k, v_ in SAY.items(): t = re.sub(r"(?<![\u1200-\u137F])" + re.escape(k) + r"(?![\u1200-\u137F])", v_, t) if " " not in k and "/" not in k and "(" not in k else t.replace(k, v_)
+SAY = [(k, x) for k, x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "say_am.json"), encoding="utf-8")).items() if not k.startswith("_")]
+import re as _re
+_E = "ሀ-፿"
+def collapse(t):
+    """Remove gemination marks: a 6th-form letter followed by a letter of the same row -> just that letter."""
+    out = []
+    for ch in t:
+        if out and 0x1200 <= ord(ch) <= 0x137F and (ord(out[-1]) - 0x1200) % 8 == 5 and (ord(out[-1]) - 0x1200) // 8 == (ord(ch) - 0x1200) // 8 \
+                : out[-1] = ch
+        else: out.append(ch)
+    return "".join(out)
+def _lex(t):
+    for k, x in SAY:
+        if k[0] == "*":
+            kk = k[1:]; p = x.find(kk)  # don't re-mark a word that already carries this mark
+            guard = (f"(?<!{_re.escape(x[:p])})" if p > 0 else "") if p >= 0 else ""
+            t = _re.sub(guard + _re.escape(kk), x, t)
+        elif k[0] == "^": t = _re.sub(f"(?<![{_E}])" + _re.escape(k[1:]), x, t)
+        elif _re.fullmatch(f"[{_E}]+", k): t = _re.sub(f"(?<![{_E}])" + _re.escape(k) + f"(?![{_E}])", x, t)
+        else: t = t.replace(k, x)
     return t
+def spoken(t, say=None):
+    """Audio text: the agent's gemination-marked 'say' text, plus the shared lexicon for any word it left unmarked."""
+    lex = _lex(t)
+    if not say: return lex
+    nw, sw, lw = t.split(), say.split(), lex.split()
+    if len(nw) == len(sw) == len(lw):
+        return " ".join(s if s != n else l for s, n, l in zip(sw, nw, lw))
+    for k, x in SAY:  # word counts differ: keep the agent's marks, apply only the phrase/abbreviation fixes
+        if k[0] not in "*^" and not _re.fullmatch(f"[{_E}]+", k): say = say.replace(k, x)
+    return say
 
 def tts_eleven(lines, outdir, key):
     first = pick_model(key); models = [first] + [m for m in ("eleven_v4", "eleven_v3") if m != first]
@@ -137,7 +163,7 @@ def tts_native(lines, outdir, el_key, az_key, region):
     return f"native:{AZ_VOICE}+elevenlabs-sts"
 
 def make_voice(lines, outdir):
-    lines = {k: spoken(t) for k, t in lines.items()}
+    lines = {k: (spoken(*t) if isinstance(t, tuple) else spoken(t)) for k, t in lines.items()}
     key = os.environ.get("ELEVENLABS_API_KEY")
     ad = os.environ.get("ADDIS_API_KEY")
     if ad:

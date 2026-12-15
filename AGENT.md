@@ -92,9 +92,13 @@ The voice can only sound as native as the text. Write the narration the way an E
 - All numbers, percentages, dates and currencies written out in Amharic words; say "ብር", "የአሜሪካ ዶላር", "በመቶ".
 - Use Amharic names for places/institutions (የገንዘብ ሚኒስቴር, ብሔራዊ ባንክ). Avoid English words unless there is no common Amharic term; if used, spell them in Ge'ez as Ethiopians say them (ዩሮቦንድ, ኢንዴክስ).
 - Use "፣" where a speaker breathes and "።" at every sentence end. No brackets, abbreviations (ዓ.ም → "ዓመተ ምሕረት") or symbols in narration.
-- Gemination (ጥብቀት/ላልቶ) is not written in Ge'ez, so the voice can mis-stress words. Prefer verb forms whose stem consonant is in 6th
-  form (ገልጸዋል, ዘግቧል, ሰጥተዋል) over ambiguous short forms (ገለጹ, ዘገበ, ሰጡ). Words the editor reports as mispronounced go into
-  say_am.json (audio-only respelling; a doubled consonant is written twice, first in 6th form: ሰጡ -> ሰጥጡ).
+- **Gemination (ጥብቀት/ላልቶ) — required.** Ge'ez script does not show doubled consonants, so the voice guesses and sounds foreign.
+  For every story also write `"say"`: the narration word-for-word, but with each geminated (ጠብቆ የሚነበብ) consonant written twice,
+  the first time in 6th form (ሳድስ). Examples: መግለጫዎች → መግለጭጫዎች, አይደሉም → አይደልሉም, ያወጧቸው → ያወጥጧችቸው, የሚታገዝ → የምሚታገዝ,
+  ተናገሩ → ተናግገሩ, ይገባል → ይገብባል, በመጨረሻም → በመጨርረሻም, -ቸው/-ችሁ suffixes → -ችቸው/-ችችሁ. Mark only consonants you are sure
+  are geminated; never change, add or drop words (the build checks this and ignores a `say` that differs). Subtitles use `narration`.
+  The shared list say_am.json marks common news words automatically; add any word the editor reports there.
+  Prefer verb forms whose stem consonant is 6th form (ገልጸዋል, ዘግቧል, ሰጥተዋል) — they are read correctly more often.
 - Read every line back once and rewrite anything a native speaker would not say on air.
 
 ## 5. Build

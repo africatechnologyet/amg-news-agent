@@ -49,6 +49,10 @@ def check(ed):
         if q:
             if not q.get("text") or not q.get("name"): raise ValueError(f"story {i}: quote needs name and text")
             if len(q["text"].split()) > 30: w.append(f"story {i}: quote over 30 words, card shows ~5 lines")
+        if s.get("say"):
+            import voice
+            if voice.collapse(s["say"]).replace("፣", "").split() != voice.collapse(s["narration"]).replace("፣", "").split():
+                w.append(f"story {i}: 'say' differs from narration beyond gemination marks - say ignored"); s.pop("say")
         if re.search(r"\d", s["narration"]): w.append(f"story {i}: narration has digits - write numbers as Amharic words")
         nw = len(s["narration"].split())
         if nw > 40: w.append(f"story {i}: narration {nw} words (target 15-25), scene gets long")
