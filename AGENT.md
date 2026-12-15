@@ -28,8 +28,8 @@ Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time),
 `intro_map` [lon, lat, span_deg, [iso_numeric ids]] (default [38.5, 9.5, 34, ["231"]]),
 `source_rows` (2–4 lines, outlet names in Amharic, joined with " · "), `source_urls` (list of URLs used),
 `narration` {intro, outro}.
-- intro morning: "የአፍሪካ ሚዲያ ግሩፕ የጠዋት ዜና። የዛሬ ዋና ዋና ዜናዎች እነሆ።"
-- intro evening: "የአፍሪካ ሚዲያ ግሩፕ የምሽት ዜና። የዕለቱ ዋና ዋና ዜናዎች እነሆ።"
+- intro morning: "ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን። እንኳን ወደ አፍሪካ ሚዲያ ግሩፕ የጠዋት ዜና በሰላም መጣችሁ።"
+- intro evening: "ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን። እንኳን ወደ አፍሪካ ሚዲያ ግሩፕ የምሽት ዜና በሰላም መጣችሁ።"
 - outro morning: "ለዛሬ ጠዋት ይኸው ነው። ምሽት እንገናኝ።"  outro evening: "ለዛሬ ይኸው ነው። ነገ ጠዋት እንገናኝ።"
 
 Each story:
@@ -48,6 +48,17 @@ Each story:
 | detail | short source detail |
 | loc | [title, subtitle] for the map label |
 | narration | 1–2 Amharic sentences, 15–25 words. **Write all numbers as Amharic words** (e.g. "ዘጠና ስምንት ነጥብ አራት በመቶ"). Use "፣" for pauses. |
+
+
+## 4b. Write narration like a native Amharic news anchor
+The voice can only sound as native as the text. Write the narration the way an EBC/Fana anchor *speaks*, not as translated English:
+- Spoken broadcast Amharic (የዜና አቀራረብ). Short sentences; verb at the end; one idea per sentence.
+- Open the first story with a natural greeting only in the intro ("ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን።"); link stories with natural connectors: "በሌላ ዜና፣", "በተያያዘ፣", "በኢኮኖሚው ዘርፍ፣", "በመዲናችን አዲስ አበባ፣".
+- Attribution the Amharic way at the END of the sentence: "... መሆኑን አዲስ ስታንዳርድ ዘግቧል።", "... ሲሉ ገልጸዋል።", "... ብሏል።".
+- All numbers, percentages, dates and currencies written out in Amharic words; say "ብር", "የአሜሪካ ዶላር", "በመቶ".
+- Use Amharic names for places/institutions (የገንዘብ ሚኒስቴር, ብሔራዊ ባንክ). Avoid English words unless there is no common Amharic term; if used, spell them in Ge'ez as Ethiopians say them (ዩሮቦንድ, ኢንዴክስ).
+- Use "፣" where a speaker breathes and "።" at every sentence end. No brackets, abbreviations (ዓ.ም → "ዓመተ ምሕረት") or symbols in narration.
+- Read every line back once and rewrite anything a native speaker would not say on air.
 
 ## 5. Build
 ```

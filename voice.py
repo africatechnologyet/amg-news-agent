@@ -29,11 +29,12 @@ def pick_model(key):
 def tts_eleven(lines, outdir, key):
     model = pick_model(key); print("ElevenLabs model:", model)
     for name, text in lines.items():
-        body = {"text": text, "model_id": model, "language_code": "am"}
+        body = {"text": text, "model_id": model, "language_code": "am",
+                "voice_settings": {"stability": float(os.environ.get("AMG_STABILITY", "0.5")), "similarity_boost": 0.8, "style": 0.0, "speed": float(os.environ.get("AMG_SPEED", "0.95"))}}
         try: audio = _req(f"{API}/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body, key)
         except urllib.error.HTTPError as e:
             if e.code in (400, 422):  # model may not accept language_code
-                body.pop("language_code"); audio = _req(f"{API}/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body, key)
+                body.pop("language_code"); body.pop("voice_settings", None); audio = _req(f"{API}/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body, key)
             else: raise
         mp3 = os.path.join(outdir, f"v_{name}.mp3"); open(mp3, "wb").write(audio)
         _trim(mp3, os.path.join(outdir, f"voice_{name}.wav"))
