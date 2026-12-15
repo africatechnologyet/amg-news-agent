@@ -24,21 +24,29 @@ def pick_model(key):
         if cands and cands[0][0] > 0: return cands[0][1]
     except Exception as e:
         print("model list failed:", e)
-    return "eleven_v3"
+    return "eleven_v4"
 
 def tts_eleven(lines, outdir, key):
-    model = pick_model(key); print("ElevenLabs model:", model)
+    first = pick_model(key); models = [first] + [m for m in ("eleven_v4", "eleven_v3") if m != first]
     for name, text in lines.items():
-        body = {"text": text, "model_id": model, "language_code": "am",
-                "voice_settings": {"stability": float(os.environ.get("AMG_STABILITY", "0.5")), "similarity_boost": 0.8, "style": 0.0, "speed": float(os.environ.get("AMG_SPEED", "0.95"))}}
-        try: audio = _req(f"{API}/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body, key)
-        except urllib.error.HTTPError as e:
-            if e.code in (400, 422):  # model may not accept language_code
-                body.pop("language_code"); body.pop("voice_settings", None); audio = _req(f"{API}/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body, key)
-            else: raise
+        audio, err = None, None
+        for model in models:
+            body = {"text": text, "model_id": model, "language_code": "am",
+                    "voice_settings": {"stability": float(os.environ.get("AMG_STABILITY", "0.5")), "similarity_boost": 0.8, "style": 0.0, "speed": float(os.environ.get("AMG_SPEED", "0.95"))}}
+            for attempt in range(2):
+                try:
+                    audio = _req(f"{API}/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body, key); break
+                except urllib.error.HTTPError as e:
+                    err = f"HTTP {e.code}: {e.read()[:300]!r}"
+                    if e.code == 401: raise RuntimeError(err)
+                    if e.code in (400, 422) and attempt == 0: body.pop("language_code"); body.pop("voice_settings", None); continue
+                    break
+            if audio: models = [model]; break
+        if not audio: raise RuntimeError(err)
         mp3 = os.path.join(outdir, f"v_{name}.mp3"); open(mp3, "wb").write(audio)
         _trim(mp3, os.path.join(outdir, f"voice_{name}.wav"))
-    return "elevenlabs:" + model
+    print("ElevenLabs model:", models[0])
+    return "elevenlabs:" + models[0]
 
 def _trim(src, dst):
     af = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse,afade=t=in:d=0.02"
