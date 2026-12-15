@@ -66,7 +66,7 @@ def tts_eleven(lines, outdir, key):
         audio, err = None, None
         for model in models:
             body = {"text": text, "model_id": model, "language_code": "am",
-                    "voice_settings": {"stability": float(os.environ.get("AMG_STABILITY", "0.7")), "similarity_boost": 0.8, "style": 0.0, "speed": float(os.environ.get("AMG_SPEED", "1.0"))},
+                    "voice_settings": {"stability": float(os.environ.get("AMG_STABILITY", "0.7")), "similarity_boost": 0.8, "style": 0.0, "speed": float(os.environ.get("AMG_SPEED", "1.12"))},
                     "previous_text": lines[keys[idx-1]] if idx else "", "next_text": lines[keys[idx+1]] if idx + 1 < len(keys) else "",
                     "apply_text_normalization": "off"}
             for attempt in range(2):
@@ -183,7 +183,7 @@ def make_voice(lines, outdir):
     """Synthesize each line once; identical text + voice settings are reused from the cache on rebuilds (saves credits and time)."""
     import hashlib, shutil
     lines = {k: (spoken(*t) if isinstance(t, tuple) else spoken(t)) for k, t in lines.items()}
-    route = "|".join(os.environ.get(x, "") for x in ("AMG_VOICE_ID", "AMG_MODEL", "AMG_STABILITY", "AMG_SPEED", "AMG_ADDIS_VOICE")) + \
+    route = "|".join(os.environ.get(x, "") for x in ("AMG_VOICE_ID", "AMG_MODEL", "AMG_STABILITY", "AMG_ADDIS_VOICE")) + "|speed=" + os.environ.get("AMG_SPEED", "1.12") + \
             "|" + "".join("1" if os.environ.get(x) else "0" for x in ("ELEVENLABS_API_KEY", "ADDIS_API_KEY", "AZURE_SPEECH_KEY"))
     os.makedirs(CACHE, exist_ok=True)
     hk = {n: hashlib.sha1((route + "|" + t).encode()).hexdigest() for n, t in lines.items()}
@@ -200,6 +200,11 @@ def make_voice(lines, outdir):
             shutil.copy(os.path.join(CACHE, hk[n] + ".wav"), os.path.join(outdir, f"voice_{n}.wav"))
             label = label or open(os.path.join(CACHE, hk[n] + ".txt")).read()
     if len(todo) < len(lines): print(f"voice cache: reused {len(lines) - len(todo)} of {len(lines)} lines")
+    tempo = float(os.environ.get("AMG_TEMPO", "1.12"))  # social-media pace: speed up without changing the voice's pitch
+    if abs(tempo - 1) > 0.01 and not label.startswith("espeak"):
+        for n in lines:
+            p = os.path.join(outdir, f"voice_{n}.wav"); q = p + ".t.wav"
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", p, "-af", f"atempo={tempo}", q], check=True); os.replace(q, p)
     return label
 
 def length(path):

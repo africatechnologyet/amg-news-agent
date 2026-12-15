@@ -52,14 +52,24 @@ def load(n):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(AUD, n + ".mp3"), "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
                          capture_output=True, check=True).stdout
     x = np.frombuffer(raw, np.float32).astype(np.float64); return x / (np.abs(x).max() + 1e-9)
-if all(os.path.exists(os.path.join(AUD, n + ".mp3")) for n in ("whoosh", "hit", "ping", "intro_sting")) and os.environ.get("AMG_SYNTH_SFX") != "1":
-    out[:] = 0  # ElevenLabs-made broadcast sound effects replace the synthesized ones
-    WH, HIT, PING, STING = (load(n) for n in ("whoosh", "hit", "ping", "intro_sting"))
-    add(STING, 0.0, 0.55)
+NEED = ("whoosh", "hit", "ping", "intro_sting", "pop", "swipe", "typing", "riser", "ding", "transition")
+if all(os.path.exists(os.path.join(AUD, n + ".mp3")) for n in NEED) and os.environ.get("AMG_SYNTH_SFX") != "1":
+    out[:] = 0  # ElevenLabs broadcast effects, each tied to an on-screen motion (times match render.py)
+    A = {n: load(n) for n in NEED}
+    add(A["intro_sting"], 0.0, 0.5)
     for k, n in enumerate(names[1:-1]):
-        s0 = ST[k + 1]
-        add(WH, s0 - 0.45, 0.45); add(HIT, s0 + 0.55, 0.3); add(PING, s0 + 1.0, 0.2)
-    s0 = ST[-1]; add(WH, s0 - 0.5, 0.45); add(HIT, s0 + 0.1, 0.35)
+        s0, d, st = ST[k + 1], D[n], ED["stories"][k]
+        add(A["whoosh"], s0 - 0.1, 0.4)                  # camera flies to the new place (motion blur)
+        add(A["hit"], s0 + 0.55, 0.28)                   # red ink spreads over the country
+        add(A["typing"], s0 + 0.55, 0.12)                # headline types in
+        add(A["swipe"], s0 + 1.0, 0.25)                  # red headline box sweeps in
+        add(A["ping"], s0 + 1.0, 0.22)                   # pin lands, radar rings
+        add(A["pop"], s0 + 1.15, 0.3)                    # picture / quote / people card pops in
+        if st.get("num"): add(A["typing"], s0 + 1.45, 0.1); add(A["ding"], s0 + 2.45, 0.22)   # number counts up, lands
+        if st.get("link"): add(A["riser"], s0 + 1.2, 0.2)                                     # line drawn to the second place
+        add(A["pop"], s0 + 2.1, 0.22)                    # source card pops in
+        add(A["transition"], s0 + d - 0.5, 0.42)         # story outro transition
+    s0 = ST[-1]; add(A["hit"], s0 + 0.1, 0.35); add(A["pop"], s0 + 1.5, 0.25)
 out=np.tanh(out*1.1)*0.9
 st=np.stack([out,out],1)
 with wave.open('sfx.wav','wb') as w:

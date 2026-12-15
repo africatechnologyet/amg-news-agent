@@ -910,7 +910,7 @@ def scene_story(i, frames=None):
                 f = cv2.addWeighted(cv2.addWeighted(base(t - d), 0.5, base(t + d), 0.5, 0), 0.6, base(t), 0.4, 0)
             else: f = base(t)
         else: f = base(t)
-        ex = prog(t, dur - 0.6, 0.35); K = 1 - ex  # exit: everything fades, map dims, next story flies in
+        ex = prog(t, dur - 0.5, 0.5); K = 1 - ex  # exit: everything fades, map dims, next story flies in
         # top bar
         sw = prog(t, dur - 1.4, 0.3)
         comp(f, E['top'], 0, 110, 1 - sw, blur=True); comp(f, E['topn'], 0, 110, sw)
@@ -953,7 +953,10 @@ def scene_story(i, frames=None):
                 fo, fs = pop_in(t, T_PIN + 0.15, 0.4); comp(f, wave_flag(FL, t), PINX + 3, ly + lh + 4, fo * K, fs)
             lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], PINX - 40, ly, lo * K, ls, blur=True)
         so, ss = pop_in(t, T_SRC, 0.45); comp(f, E['src'], 56, 836, so * K, ss, blur=True)
-        if ex > 0: f = cv2.convertScaleAbs(f, alpha=1 - 0.3 * ex)
+        if ex > 0:  # story outro: push-in zoom, crimson light sweep, dip
+            z = 1 + 0.10 * ex * ex; cw, ch = int(W / z), int(H / z)
+            f = cv2.resize(f[(H - ch) // 2:(H - ch) // 2 + ch, (W - cw) // 2:(W - cw) // 2 + cw], (W, H), interpolation=cv2.INTER_LINEAR)
+            f = sweep(f, ex); f = cv2.convertScaleAbs(f, alpha=1 - 0.35 * ex)
         if t < 0.4: f = cv2.convertScaleAbs(f, alpha=0.7 + 0.3 * ease(t / 0.4))  # match the dimmed end of the previous scene
         if t < 0.45: f = sweep(f, t / 0.45)  # transition: crimson light sweep across the cut
         draw_subs(f, SUBS, t)

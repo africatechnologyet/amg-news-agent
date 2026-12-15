@@ -45,7 +45,7 @@ def main(src, out):
     durs, vlen = {}, {}
     for n in names:
         L = voice.length(os.path.join(work, f"voice_{n}.wav")); vlen[n] = L
-        base, pad = (4.5, 1.0) if n == "intro" else (4.5, 1.8) if n == "outro" else (8.0, 1.5)
+        base, pad = (4.0, 0.8) if n == "intro" else (4.0, 1.6) if n == "outro" else (6.5, 1.2)
         durs[n] = round(max(base, L + pad) * 30) / 30
     json.dump(durs, open(os.path.join(work, "durs.json"), "w"))
     json.dump(vlen, open(os.path.join(work, "vlen.json"), "w"))  # for subtitle timing
