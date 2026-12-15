@@ -195,6 +195,32 @@ CLABELS = [(30.0,14.0,"ሱዳን"),(30.0,7.8,"ደቡብ ሱዳን"),(37.9,0.8,"�
  (40.6,7.2,"ኢትዮጵያ"),(38.8,19.5,"ቀይ ባሕር"),(52.0,3.0,"ሕንድ ውቅያኖስ"),(48.0,12.6,"የኤደን ባሕረ ሰላጤ")]
 _tile = np.zeros((9, 9), np.float32); cv2.circle(_tile, (4, 4), 2, 1.0, -1, cv2.LINE_AA)
 DOTS = np.tile(_tile, (MAPH // 9 + 1, MAPW // 9 + 1))[:MAPH, :MAPW][..., None]
+SAT = ED.get("basemap", "satellite") == "satellite" and os.environ.get("AMG_FLAT_MAP") != "1"
+def sat_base(lon0, lat0, ppd):
+    """NASA GIBS VIIRS Black Marble for exactly this map's Mercator extent, graded to a dark slate look with warm city lights."""
+    import hashlib, urllib.request
+    k = math.pi / 180 * 6378137.0
+    lonL, lonR = lon0 - MAPL / ppd, lon0 + (MAPW - MAPL) / ppd
+    yT, yB = merc(lat0) + MAPT / ppd, merc(lat0) - (MAPH - MAPT) / ppd
+    bbox = f"{lonL * k:.0f},{yB * k:.0f},{lonR * k:.0f},{yT * k:.0f}"
+    fn = os.path.join(WORK, "sat_" + hashlib.md5(bbox.encode()).hexdigest()[:12] + ".jpg")
+    if not os.path.exists(fn):
+        url = ("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=VIIRS_Black_Marble"
+               f"&STYLES=&CRS=EPSG:3857&BBOX={bbox}&WIDTH={MAPW // 2}&HEIGHT={MAPH // 2}&FORMAT=image/jpeg")
+        try:
+            data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "AMG-news-agent/1.0"}), timeout=60).read()
+            open(fn, "wb").write(data)
+        except Exception as e:
+            print("satellite map unavailable, using flat map:", e); return None
+    img = cv2.imread(fn)
+    if img is None: return None
+    img = cv2.resize(img, (MAPW, MAPH), interpolation=cv2.INTER_CUBIC).astype(np.float32)
+    lum = img.mean(axis=2, keepdims=True)
+    lights = np.clip((lum - 70) / 120, 0, 1)  # city lights stay warm and bright
+    base = (0.45 * img + 0.55 * lum) * 1.9 + np.float32([14, 12, 11])  # desaturated slate land / near-black sea
+    warm = np.float32([120, 200, 255])
+    return np.clip(base * (1 - lights) + (img * 0.6 + warm * 0.6) * lights, 0, 255)
+
 def render_map(lon0, lat0, span, hi, dim=False, with_plain=False):
     ppd = W / span; y0 = merc(lat0)
     def P(lon, lat): return MAPL + (lon - lon0) * ppd, MAPT - (merc(lat) - y0) * ppd
@@ -206,62 +232,81 @@ def render_map(lon0, lat0, span, hi, dim=False, with_plain=False):
             c.move_to(xs[0], ys[0] + dy)
             for xx, yy2 in zip(xs[1:], ys[1:]): c.line_to(xx, yy2 + dy)
             c.close_path()
-    # ocean
-    s, c = surf(MAPW, MAPH)
-    g = cairo.LinearGradient(0, 0, 0, MAPH); g.add_color_stop_rgb(0, 0.03, 0.035, 0.05); g.add_color_stop_rgb(1, 0.05, 0.04, 0.05)
-    c.set_source(g); c.paint()
-    g = cairo.RadialGradient(MAPL, MAPT, 0, MAPL, MAPT, 1700)
-    g.add_color_stop_rgba(0, 0.5, 0.06, 0.08, 0.25); g.add_color_stop_rgba(1, 0.5, 0.06, 0.08, 0); c.set_source(g); c.paint()
-    c.set_line_width(1.2); c.set_source_rgba(1, 1, 1, 0.045)
-    for lo in range(-360, 361, 5):
-        x, _ = P(lo, 0); c.move_to(x, 0); c.line_to(x, MAPH)
-    for la in range(-80, 81, 5):
-        _, y = P(0, la); c.move_to(0, y); c.line_to(MAPW, y)
-    c.stroke()
-    ocean = to_np(s)[..., :3].astype(np.float32)
-    # land mask
-    ls, lc = surf(MAPW, MAPH); lc.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
-    for cid, v in COUNTRIES.items():
-        for poly in v['polys']:
-            for off in offs: path(lc, poly, off)
-    lc.set_source_rgb(1, 1, 1); lc.fill()
-    land = to_np(ls)[..., 3:4].astype(np.float32) / 255
-    # coast glow
-    sm = cv2.resize(land, (MAPW // 4, MAPH // 4)); edge = cv2.GaussianBlur(sm, (0, 0), 6) - cv2.GaussianBlur(sm, (0, 0), 1.5)
-    edge = cv2.resize(np.clip(-edge * 3, 0, 1), (MAPW, MAPH))[..., None]
-    landcol = np.array([26, 24, 26], np.float32) + DOTS * np.array([38, 36, 42], np.float32)
-    out = ocean * (1 - land) + landcol * land + edge * np.array([60, 60, 150], np.float32) * 0.6
+    if SAT:  # NASA Black Marble night lights (public domain) under the map
+        out = sat_base(lon0, lat0, ppd)
+        if out is None: SAT_OK = False
+        else: SAT_OK = True
+    else: SAT_OK = False
+    if not SAT_OK:
+        # ocean
+        s, c = surf(MAPW, MAPH)
+        g = cairo.LinearGradient(0, 0, 0, MAPH); g.add_color_stop_rgb(0, 0.03, 0.035, 0.05); g.add_color_stop_rgb(1, 0.05, 0.04, 0.05)
+        c.set_source(g); c.paint()
+        g = cairo.RadialGradient(MAPL, MAPT, 0, MAPL, MAPT, 1700)
+        g.add_color_stop_rgba(0, 0.5, 0.06, 0.08, 0.25); g.add_color_stop_rgba(1, 0.5, 0.06, 0.08, 0); c.set_source(g); c.paint()
+        c.set_line_width(1.2); c.set_source_rgba(1, 1, 1, 0.045)
+        for lo in range(-360, 361, 5):
+            x, _ = P(lo, 0); c.move_to(x, 0); c.line_to(x, MAPH)
+        for la in range(-80, 81, 5):
+            _, y = P(0, la); c.move_to(0, y); c.line_to(MAPW, y)
+        c.stroke()
+        ocean = to_np(s)[..., :3].astype(np.float32)
+        # land mask
+        ls, lc = surf(MAPW, MAPH); lc.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+        for cid, v in COUNTRIES.items():
+            for poly in v['polys']:
+                for off in offs: path(lc, poly, off)
+        lc.set_source_rgb(1, 1, 1); lc.fill()
+        land = to_np(ls)[..., 3:4].astype(np.float32) / 255
+        # coast glow
+        sm = cv2.resize(land, (MAPW // 4, MAPH // 4)); edge = cv2.GaussianBlur(sm, (0, 0), 6) - cv2.GaussianBlur(sm, (0, 0), 1.5)
+        edge = cv2.resize(np.clip(-edge * 3, 0, 1), (MAPW, MAPH))[..., None]
+        landcol = np.array([26, 24, 26], np.float32) + DOTS * np.array([38, 36, 42], np.float32)
+        out = ocean * (1 - land) + landcol * land + edge * np.array([60, 60, 150], np.float32) * 0.6
     # borders
     bs, bc = surf(MAPW, MAPH)
     for cid, v in COUNTRIES.items():
         for poly in v['polys']:
             for off in offs: path(bc, poly, off)
-    bc.set_source_rgba(1, 1, 1, 0.16); bc.set_line_width(1.8); bc.stroke()
+    (bc.set_source_rgba(0.95, 0.35, 0.38, 0.45) if SAT_OK else bc.set_source_rgba(1, 1, 1, 0.16)); bc.set_line_width(2.2 if SAT_OK else 1.8); bc.stroke()
     bl = to_np(bs).astype(np.float32); ba = bl[..., 3:4] / 255
     out = out * (1 - ba) + bl[..., :3]
     plain_base = out.copy() if with_plain else None
-    # highlight: extruded
-    hs, hc = surf(MAPW, MAPH); hc.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
-    for k in range(16, 0, -2):
+    if SAT_OK:  # glowing red outline with a faint red veil (satellite style)
+        hs, hc = surf(MAPW, MAPH); hc.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
         for cid in hi:
             for poly in COUNTRIES[cid]['polys']:
-                for off in offs: path(hc, poly, off, k * 1.6)
-        sh = 0.18 + 0.12 * (1 - k / 16); hc.set_source_rgb(sh, 0.02, 0.04); hc.fill()
-    for cid in hi:
-        for poly in COUNTRIES[cid]['polys']:
-            for off in offs: path(hc, poly, off)
-    ys_ = [P(0, la)[1] for cid in hi for poly in COUNTRIES[cid]['polys'] for rr in poly for la in (rr[:, 1].min(), rr[:, 1].max())] or [MAPT - 900, MAPT + 700]
-    lg = cairo.LinearGradient(0, min(ys_), 0, max(ys_))
-    lg.add_color_stop_rgb(0, 0.16, 0.03, 0.05); lg.add_color_stop_rgb(0.3, 0.86, 0.12, 0.16)
-    lg.add_color_stop_rgb(0.7, 0.80, 0.10, 0.14); lg.add_color_stop_rgb(1, 0.16, 0.03, 0.05)
-    hc.set_source(lg); hc.fill_preserve(); hc.set_source_rgba(1, 0.6, 0.6, 0.9); hc.set_line_width(3); hc.stroke()
-    hl = to_np(hs).astype(np.float32)
-    small = cv2.resize(hl, (MAPW // 4, MAPH // 4), interpolation=cv2.INTER_AREA)
-    glow = cv2.resize(cv2.GaussianBlur(small, (0, 0), 18), (MAPW, MAPH))
-    ga = glow[..., 3:4] / 255 * 0.6
-    out = out * (1 - ga) + np.array([35, 25, 210], np.float32) * ga
-    a = hl[..., 3:4] / 255
-    out = out * (1 - a) + hl[..., :3] * (0.9 + 0.25 * DOTS)
+                for off in offs: path(hc, poly, off)
+        hc.set_source_rgba(0.85, 0.1, 0.14, 0.12); hc.fill_preserve(); hc.set_source_rgba(1, 0.35, 0.38, 1); hc.set_line_width(5); hc.stroke()
+        hl = to_np(hs).astype(np.float32)
+        small = cv2.resize(hl, (MAPW // 4, MAPH // 4), interpolation=cv2.INTER_AREA)
+        glow = cv2.resize(cv2.GaussianBlur(small, (0, 0), 6), (MAPW, MAPH))
+        ga = glow[..., 3:4] / 255 * 0.9
+        out = out * (1 - ga) + np.array([40, 30, 230], np.float32) * ga
+        a = hl[..., 3:4] / 255; out = out * (1 - a) + hl[..., :3] * 1.0
+    else:
+        # highlight: extruded
+        hs, hc = surf(MAPW, MAPH); hc.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+        for k in range(16, 0, -2):
+            for cid in hi:
+                for poly in COUNTRIES[cid]['polys']:
+                    for off in offs: path(hc, poly, off, k * 1.6)
+            sh = 0.18 + 0.12 * (1 - k / 16); hc.set_source_rgb(sh, 0.02, 0.04); hc.fill()
+        for cid in hi:
+            for poly in COUNTRIES[cid]['polys']:
+                for off in offs: path(hc, poly, off)
+        ys_ = [P(0, la)[1] for cid in hi for poly in COUNTRIES[cid]['polys'] for rr in poly for la in (rr[:, 1].min(), rr[:, 1].max())] or [MAPT - 900, MAPT + 700]
+        lg = cairo.LinearGradient(0, min(ys_), 0, max(ys_))
+        lg.add_color_stop_rgb(0, 0.16, 0.03, 0.05); lg.add_color_stop_rgb(0.3, 0.86, 0.12, 0.16)
+        lg.add_color_stop_rgb(0.7, 0.80, 0.10, 0.14); lg.add_color_stop_rgb(1, 0.16, 0.03, 0.05)
+        hc.set_source(lg); hc.fill_preserve(); hc.set_source_rgba(1, 0.6, 0.6, 0.9); hc.set_line_width(3); hc.stroke()
+        hl = to_np(hs).astype(np.float32)
+        small = cv2.resize(hl, (MAPW // 4, MAPH // 4), interpolation=cv2.INTER_AREA)
+        glow = cv2.resize(cv2.GaussianBlur(small, (0, 0), 18), (MAPW, MAPH))
+        ga = glow[..., 3:4] / 255 * 0.6
+        out = out * (1 - ga) + np.array([35, 25, 210], np.float32) * ga
+        a = hl[..., 3:4] / 255
+        out = out * (1 - a) + hl[..., :3] * (0.9 + 0.25 * DOTS)
     # labels
     ts, tc = surf(MAPW, MAPH)
     for lo, la, name in CLABELS:
@@ -671,17 +716,20 @@ def el_source(st):
 
 def el_loc(title, sub):
     s0, c0 = surf(10, 10); font(c0, FM, 26); w1 = spaced_w(c0, title, 4); font(c0, FM, 17); w2 = spaced_w(c0, sub, 3)
-    w = int(max(w1, w2) + 36); h = 78
+    w = int(max(w1, w2) + 36 + 44); h = 78
     s, c = surf(w + 6, h + 6)
-    rrect(c, 3, 3, w, h, 14); glass_fill(c)
+    rrect(c, 3, 3, w, h, 16); glass_fill(c)
     c.set_source_rgba(1, 1, 1, 0.32); c.set_line_width(1.5); c.stroke()
-    font(c, FM, 26); c.set_source_rgb(1, 1, 1); spaced(c, 21, 37, title, 4)
-    font(c, FM, 17); c.set_source_rgba(1, 1, 1, 0.6); spaced(c, 21, 64, sub, 3)
+    cx, cy = 30, 36  # map-pin icon
+    c.arc(cx, cy - 4, 13, math.pi * 0.85, math.pi * 2.15); c.line_to(cx, cy + 18); c.close_path(); c.set_source_rgb(*RED); c.fill()
+    c.arc(cx, cy - 4, 5, 0, 2 * math.pi); c.set_source_rgb(1, 1, 1); c.fill()
+    font(c, FM, 26); c.set_source_rgb(1, 1, 1); spaced(c, 21 + 44, 37, title, 4)
+    font(c, FM, 17); c.set_source_rgba(1, 1, 1, 0.65); spaced(c, 21 + 44, 64, sub, 3)
     return to_np(s)
 
 # ---------------- subtitles ----------------
 VOFF = 0.5  # narration starts 0.5 s into every scene (make_edition.py)
-SUBY = 1610
+SUBY = 1530
 try: VLEN = json.load(open(os.path.join(WORK, 'vlen.json')))
 except Exception: VLEN = {}
 SUBS_ON = ED.get('subtitles', True) and os.environ.get('AMG_SUBS', '1') != '0'
@@ -695,7 +743,7 @@ def sub_chunks(text, maxc=34):
     if cur.strip(): parts.append(cur.strip())
     merged = []  # a lone short piece (e.g. a name before ፣) joins the next one
     for p in parts:
-        if merged and len(merged[-1]) < 14: merged[-1] += " " + p
+        if merged and (len(merged[-1]) < 14 or len(p) < 14): merged[-1] += " " + p
         else: merged.append(p)
     parts = merged
     out = []
@@ -708,29 +756,38 @@ def sub_chunks(text, maxc=34):
     return out
 
 def el_sub_states(text):
-    """One image per spoken word: glass pill, words already said in white, the current word in a red box, the rest dimmed."""
-    words = text.split(); s0, c0 = surf(10, 10); size = 50; font(c0, FB, size)
-    while tw(c0, text) > 900 and size > 36: size -= 2; font(c0, FB, size)
-    sp = tw(c0, " "); ws = [tw(c0, w_) for w_ in words]; wtot = sum(ws) + sp * (len(words) - 1)
-    h = int(size * 1.75); padx = 34; W2 = int(wtot + 2 * padx)
+    """Large two-line glass caption box: one image per spoken word; the current word sits in a red pill."""
+    words = text.split(); s0, c0 = surf(10, 10); size = 60; BW = 980; maxw = BW - 90
+    def layout(sz):
+        font(c0, FB, sz); sp = tw(c0, " "); lines, cur, cw = [], [], 0
+        for i, w_ in enumerate(words):
+            ww = tw(c0, w_)
+            if cur and cw + sp + ww > maxw: lines.append(cur); cur, cw = [], 0
+            cur.append((i, w_, ww)); cw += (sp if len(cur) > 1 else 0) + ww
+        if cur: lines.append(cur)
+        return sp, lines
+    sp, lines = layout(size)
+    while len(lines) > 2 and size > 40: size -= 4; sp, lines = layout(size)
+    lh = int(size * 1.45); h = lh * len(lines) + 70
     out = []
     for k in range(len(words)):
-        s, c = surf(W2, h + 10)
-        rrect(c, 0, 5, W2, h, h / 2); glass_fill(c, 0.58)
-        c.set_source_rgba(1, 1, 1, 0.28); c.set_line_width(2); c.stroke()
-        x = padx; base = 5 + h * 0.5 + size * 0.36
-        for j, (w_, ww) in enumerate(zip(words, ws)):
-            font(c, FB, size)
-            if j == k:
-                rrect(c, x - 10, 5 + h * 0.14, ww + 20, h * 0.72, 12)
-                g = cairo.LinearGradient(0, 5 + h * 0.14, 0, 5 + h * 0.86); g.add_color_stop_rgb(0, 0.96, 0.16, 0.20); g.add_color_stop_rgb(1, 0.72, 0.08, 0.12)
-                c.set_source(g); c.fill()
-                c.set_source_rgb(1, 1, 1)
-            elif j < k: c.set_source_rgb(1, 1, 1)
-            else: c.set_source_rgba(1, 1, 1, 0.5)
-            c.move_to(x, base); show(c, w_); x += ww + sp
+        s, c = surf(BW + 8, h + 8)
+        rrect(c, 4, 4, BW, h, 30); glass_fill(c, 0.5); c.set_source_rgba(1, 1, 1, 0.3); c.set_line_width(2); c.stroke()
+        for li, line in enumerate(lines):
+            lw = sum(ww for _, _, ww in line) + sp * (len(line) - 1); x = 4 + (BW - lw) / 2; base = 4 + 22 + li * lh + lh * 0.5 + size * 0.36
+            for i, w_, ww in line:
+                font(c, FB, size)
+                if i == k:
+                    rrect(c, x - 14, base - size * 0.95, ww + 28, size * 1.32, size * 0.5)
+                    g = cairo.LinearGradient(0, base - size, 0, base + size * 0.4); g.add_color_stop_rgb(0, 0.96, 0.18, 0.22); g.add_color_stop_rgb(1, 0.70, 0.06, 0.10)
+                    c.set_source(g); c.fill(); c.set_source_rgb(1, 1, 1)
+                elif i < k: c.set_source_rgb(1, 1, 1)
+                else: c.set_source_rgba(1, 1, 1, 0.55)
+                c.move_to(x, base); show(c, w_); x += ww + sp
         out.append(to_np(s))
     return out
+
+class SubList(list): env = None
 
 def _wt(w_):  # Ge'ez letters are syllables: speech time follows letter count, plus a breath at ፣ and ።
     return len(w_.strip("፣።!?,.")) + 1.0 + 4.0 * sum(w_.count(p) for p in "።፣")
@@ -739,14 +796,22 @@ def make_subs(name, text):
     """[(t0, t1, [(tw0, tw1, img), …])]: each line split into words timed by syllable count across the voice length."""
     L = VLEN.get(name)
     if not SUBS_ON or not L or not text: return []
-    ch = sub_chunks(text, 30); allw = [w_ for c in ch for w_ in c.split()]
+    ch = sub_chunks(text, 44); allw = [w_ for c in ch for w_ in c.split()]
     tot = sum(_wt(w_) for w_ in allw); t, out = VOFF, []
     for c in ch:
         imgs, words, line = el_sub_states(c), c.split(), []
         for w_, img in zip(words, imgs):
             d = L * _wt(w_) / tot; line.append((t, t + d, img)); t += d
         out.append((line[0][0], line[-1][1], line))
-    return out
+    res = SubList(out)
+    try:  # loudness envelope of the narration (30 per second) for the live waveform
+        import wave as _wave
+        wv = _wave.open(os.path.join(WORK, f"voice_{name}.wav")); sr = wv.getframerate()
+        x = np.frombuffer(wv.readframes(wv.getnframes()), np.int16).astype(np.float32) / 32768
+        hop = sr // 30; n = len(x) // hop
+        env = np.sqrt((x[:n * hop].reshape(n, hop) ** 2).mean(1)); res.env = np.clip(env / (np.percentile(env, 95) + 1e-6), 0, 1.2)
+    except Exception: pass
+    return res
 
 def draw_subs(f, subs, t):
     for t0, t1, line in subs:
@@ -754,8 +819,21 @@ def draw_subs(f, subs, t):
             img, wp = line[-1][2], 1.0
             for tw0, tw1, im in line:
                 if t < tw1: img = im; wp = (t - tw0) / max(0.05, tw1 - tw0); break
-            a = min(1.0, (t - t0 + 0.05) / 0.12, (t1 + 0.12 - t) / 0.12); pop = (1 + 0.06 * max(0, 1 - (t - t0 + 0.05) / 0.15)) * (1 + 0.018 * math.sin(min(1.0, max(0.0, wp)) * math.pi))
-            comp(f, img, (W - img.shape[1]) / 2, SUBY + 10 * (1 - min(1, (t - t0 + 0.05) / 0.12)), max(0, a), pop, blur=True); break
+            a = min(1.0, (t - t0 + 0.05) / 0.12, (t1 + 0.12 - t) / 0.12)
+            pop = (1 + 0.05 * max(0, 1 - (t - t0 + 0.05) / 0.15)) * (1 + 0.012 * math.sin(min(1.0, max(0.0, wp)) * math.pi))
+            x = (W - img.shape[1]) / 2; y = SUBY + img.shape[0] * 0 + 10 * (1 - min(1, (t - t0 + 0.05) / 0.12))
+            y = min(y, H - 90 - img.shape[0])
+            comp(f, img, x, y, max(0, a), pop, blur=True)
+            env = getattr(subs, "env", None)
+            if env is not None and a > 0.3:  # live waveform from the narrator's actual loudness
+                bx, by = int(x + 46), int(y + img.shape[0] - 26)
+                for j in range(22):
+                    idx = int((t - VOFF) * 30) - 11 + j
+                    v = float(env[idx]) if 0 <= idx < len(env) else 0.0
+                    hh = int(4 + 34 * v * (1 - abs(j - 10.5) / 13)); edge = 1 - abs(j - 10.5) / 11.5
+                    col = (int(80 + 120 * edge), int(70 + 100 * edge), 255) if abs(j - 10.5) < 2 else (90, 90, int(170 + 80 * edge))
+                    cv2.line(f, (bx + j * 9, by - hh // 2), (bx + j * 9, by + hh // 2), col, 4, cv2.LINE_AA)
+            break
 
 # ---------------- scenes ----------------
 PINX, PINY = 540, 1470
