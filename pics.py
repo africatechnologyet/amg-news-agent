@@ -202,7 +202,7 @@ PICS = dict(debt=pic_debt, border=pic_border, clinic=pic_clinic, airport=pic_air
 
 def render_pic(kind):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, PW, PH); c = cairo.Context(s)
-    PICS[kind](c); s.flush()
+    PICS.get(kind, pic_debt)(c); s.flush()
     a = np.frombuffer(s.get_data(), np.uint8).reshape(PH, s.get_stride() // 4, 4)[:, :PW, :3].astype(np.float32)
     a = cv2.GaussianBlur(a, (0, 0), 0.6)
     yy, xx = np.mgrid[0:PH, 0:PW].astype(np.float32)

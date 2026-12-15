@@ -4,13 +4,15 @@ import sys, os, json, subprocess, shutil, datetime
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import voice, ethdate
+import voice, ethdate, validate
 
 def main(src, out):
     work = os.environ.setdefault("AMG_WORK", "/tmp/amg_work")
     if os.path.exists(work): shutil.rmtree(work)
     os.makedirs(work)
     ed = json.load(open(src))
+    ed, warns = validate.check(ed)
+    for wmsg in warns: print('WARNING:', wmsg)
     if "date_short" not in ed:
         ed.update(ethdate.labels(datetime.date.fromisoformat(ed.get("date_iso", str(datetime.date.today())))))
     ed.setdefault("intro_l1", "የጠዋት" if ed.get("edition") == "morning" else "የምሽት"); ed.setdefault("intro_l2", "ዜና")
@@ -45,7 +47,8 @@ def main(src, out):
         f"[1:a]asplit[v1][v2];[2:a][v1]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[duck];[duck]volume=0.38[mm];[v2]volume={vg}[vv];[3:a]volume=0.8[fx];[vv][mm][fx]amix=inputs=3:normalize=0,volume=1.7,alimiter=limit=0.93[a]",
         "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", os.path.abspath(out))
     with open(os.path.splitext(out)[0] + "_script.txt", "w") as f:
-        f.write(f"Africa Media Group — {ed['date_long']} ({ed.get('edition')})\nVoice: {vsrc}\n\n")
+        f.write(f"Africa Media Group — {ed['date_long']} ({ed.get('edition')})\nVoice: {vsrc}\n")
+        f.write("".join(f"WARNING: {x}\n" for x in warns) + "\n")
         for n in names: f.write(f"[{n}] {lines[n]}\n")
         f.write("\nSources:\n" + "\n".join(ed.get("source_urls", [])) + "\n")
     print("DONE", out, round(acc, 1), "s", vsrc)

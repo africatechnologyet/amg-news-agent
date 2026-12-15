@@ -94,7 +94,10 @@ The voice can only sound as native as the text. Write the narration the way an E
 ```
 cd ~/amg && export ELEVENLABS_API_KEY=<key from the scheduled task> && python3 make_edition.py edition.json "<OUT>.mp4"
 ```
-Output name: `AMG <Morning|Evening> <YYYY-MM-DD>.mp4` (+ `_script.txt`). Takes ~3–5 minutes.
+Output name: `AMG <Morning|Evening> <YYYY-MM-DD>.mp4` (+ `_script.txt`). Takes ~2–5 minutes.
+The build first runs validate.py: fatal schema errors stop it; `WARNING:` lines (digits in narration, headline too long,
+unknown picture or country id, etc.) must be fixed in edition.json and the build re-run before delivery. Warnings that
+remain are written at the top of _script.txt for the editor.
 If the voice line says "espeak (robotic fallback)", tell the editor ElevenLabs failed and why.
 
 ## 6. Check, then deliver

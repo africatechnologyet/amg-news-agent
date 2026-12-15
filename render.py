@@ -1,5 +1,5 @@
 import sys, os, math, pickle, subprocess, json
-import numpy as np, cv2, cairocffi as cairo, json
+import numpy as np, cv2, cairocffi as cairo
 import pics
 WORK = os.environ.get('AMG_WORK', '/tmp/amg_work')
 ED = json.load(open(os.path.join(WORK, 'edition.json')))

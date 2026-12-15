@@ -1,0 +1,47 @@
+"""Checks and repairs edition.json before a build. Returns (fixed_edition, warnings); raises ValueError on fatal problems."""
+import re, os, pickle
+HERE = os.path.dirname(os.path.abspath(__file__))
+PIC_KINDS = {"debt", "border", "clinic", "airport", "health", "grads", "power", "money"}
+COUNTRY_IDS = set(pickle.load(open(os.path.join(HERE, "assets", "countries50.pkl"), "rb")).keys())
+REQ = ["tag", "l1", "l2", "lon", "lat", "span", "hi", "src", "body", "pill", "detail", "loc", "narration"]
+
+def check(ed):
+    w = []
+    if ed.get("edition") not in ("morning", "evening"): raise ValueError("edition must be 'morning' or 'evening'")
+    for k in ("intro", "outro"):
+        if not ed.get("narration", {}).get(k): raise ValueError(f"narration.{k} missing")
+    st = ed.get("stories") or []
+    if not 1 <= len(st) <= 10: raise ValueError(f"need 1-10 stories, got {len(st)}")
+    if len(st) < 6: w.append(f"only {len(st)} stories (target 6-8)")
+    ed.setdefault("source_rows", []); ed.setdefault("region_label", "ከኢትዮጵያ")
+    if len(ed["source_rows"]) > 4: w.append("more than 4 source_rows: extra rows cut"); ed["source_rows"] = ed["source_rows"][:4]
+    for i, s in enumerate(st, 1):
+        miss = [k for k in REQ if k not in s or s[k] in ("", None, [])]
+        if miss: raise ValueError(f"story {i}: missing {miss}")
+        s["hi"] = [str(h).zfill(3) for h in s["hi"]]
+        bad = [h for h in s["hi"] if h not in COUNTRY_IDS]
+        if bad: w.append(f"story {i}: unknown country ids {bad} removed"); s["hi"] = [h for h in s["hi"] if h in COUNTRY_IDS]
+        if not s["hi"]: s["hi"] = ["231"]
+        if not (-180 <= float(s["lon"]) <= 180 and -70 <= float(s["lat"]) <= 75): raise ValueError(f"story {i}: bad lon/lat")
+        s["span"] = min(max(float(s["span"]), 4), 120)
+        if s.get("pic") not in PIC_KINDS:
+            w.append(f"story {i}: pic '{s.get('pic')}' unknown, using 'debt'"); s["pic"] = "debt"
+        s.setdefault("cap", s["tag"])
+        for k, lim in (("l1", 24), ("l2", 24)):
+            if len(s[k]) > lim: w.append(f"story {i}: {k} is {len(s[k])} chars (>{lim}), font will shrink")
+        if isinstance(s["loc"], str): s["loc"] = [s["loc"], ""]
+        if len(s["loc"]) < 2: s["loc"] = list(s["loc"]) + [""]
+        if isinstance(s["body"], str): s["body"] = [[s["body"], 0]]
+        if sum(len(t) for t, _ in s["body"]) > 80: w.append(f"story {i}: card body long (>80 chars)")
+        n = s.get("num")
+        if n:
+            if not (isinstance(n, list) and len(n) == 4 and isinstance(n[1], (int, float))): raise ValueError(f"story {i}: num must be [prefix, number, suffix, caption]")
+        else: s["num"] = None
+        q = s.get("quote")
+        if q:
+            if not q.get("text") or not q.get("name"): raise ValueError(f"story {i}: quote needs name and text")
+            if len(q["text"].split()) > 30: w.append(f"story {i}: quote over 30 words, card shows ~5 lines")
+        if re.search(r"\d", s["narration"]): w.append(f"story {i}: narration has digits - write numbers as Amharic words")
+        nw = len(s["narration"].split())
+        if nw > 40: w.append(f"story {i}: narration {nw} words (target 15-25), scene gets long")
+    return ed, w
