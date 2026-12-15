@@ -22,9 +22,11 @@ Use the Composio tool `GETANYAPI_TWITTER_USER_TWEETS` (instant account, ~$0.0003
 Composio wallet; find it with COMPOSIO_SEARCH_TOOLS if needed) with arguments
 `{"handle": "<handle>", "limit": 20, "max_cost_usd": "0.01", "return_fields": "text,url,id"}` for each account below.
 Keep only posts inside the news window: a post's time is `(int(id) >> 22) + 1288834974657` ms since 1970 (UTC).
-Ethiopian accounts: AbiyAhmedAli, PMEthiopia, MFAEthiopia, SMHaderaAbera, BerhanuTsegaye, cop32ethiopia.
-Eritrean accounts: hawelti (Information Minister Yemane Gebremeskel), Eritrea_UN.
-The editor may add accounts; never more than ~15 calls per edition. A retweet ("RT @x:") belongs to the original author.
+Ethiopian government: AbiyAhmedAli, PMEthiopia, MFAEthiopia, SMHaderaAbera, BerhanuTsegaye, cop32ethiopia, AfarState (Afar regional president's office).
+Ethiopian state media (fast official reporting, also on the north): EthiopianNewsA (ENA), fanatelevision (Fana/FMC), ebczena (EBC).
+Eritrean officials: hawelti (Information Minister Yemane Gebremeskel), shabait (Ministry of Information), Eritrea_UN.
+Not added because no verified official account was found: ENDF, Government Communication Service, Tigray Interim Administration, Amhara/Oromia presidents' offices - do not substitute look-alike or fan accounts.
+The editor may add accounts; never more than ~20 calls per edition. A retweet ("RT @x:") belongs to the original author.
 In the phase-1 list, give each post's account, its exact text (shortened with "…" if long) and its x.com link.
 
 ## 3. Line-up (editor's standing order) — 6–8 stories in this order
