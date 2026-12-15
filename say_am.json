@@ -1,5 +1,5 @@
 {
- "_note": "Audio-only spoken forms (subtitles keep normal spelling). Gemination (ጥብቀት) is not written in Ge'ez, so it is marked by writing the doubled consonant twice, first in 6th form (ሳድስ): መግለጫ -> መግለጭጫ. Key prefixes: '*' = anywhere inside a word, '^' = start of a word, none = whole word. Rules apply in order.",
+ "_note": "Audio-only spoken forms (subtitles keep normal spelling). Gemination (ጥብቀት) is not written in Ge'ez, so it is marked by writing the doubled consonant twice, first in 6th form (ሳድስ): መግለጫ -> መግለጭጫ. Key prefixes: '*' = anywhere inside a word, '^' = start of a word, none = whole word. Rules apply in order. Never double ች/ቸ (e.g. -ቸው, -ችሁ): the voice reads the extra ች aloud and it sounds unnatural.",
  "ዐቢይ አሕመድ": "አብይ አህመድ",
  "ዐቢይ": "አብይ",
  "ጠቅላይ ሚኒስትር አብይ": "ጠቅላይ ሚኒስትር፣ አብይ",
@@ -34,8 +34,5 @@
  "ሰጡ": "ሰጥጡ",
  "መጣ": "መጥጣ",
  "መጡ": "መጥጡ",
- "*መጣችሁ": "መጥጣችችሁ",
- "*ቸው": "ችቸው",
- "*ችሁ": "ችችሁ",
- "*ቻችን": "ቻችችን"
+ "*መጣችሁ": "መጥጣችሁ"
 }
