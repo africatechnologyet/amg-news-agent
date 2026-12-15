@@ -76,6 +76,19 @@ def fetch_video(spec, dst_dir, seconds=12):
     if spec.get("file"):
         src, credit, page = spec["file"], spec.get("credit", ""), ""
         if not os.path.exists(src): return None
+    elif spec.get("pixabay"):  # Pixabay: free for commercial use, credit given anyway
+        key = os.environ.get("PIXABAY_API_KEY")
+        if not key: print("photos: PIXABAY_API_KEY not set"); return None
+        q = urllib.parse.urlencode({"key": key, "q": spec["pixabay"][:100], "per_page": 20, "safesearch": "true"})
+        d = json.loads(urllib.request.urlopen(urllib.request.Request("https://pixabay.com/api/videos/?" + q, headers=UA), timeout=40).read())
+        hits = [h for h in d.get("hits", []) if h.get("duration", 0) >= 5][spec.get("pick", 0):]
+        if not hits: return None
+        h = hits[0]; vs = h.get("videos", {})
+        fl = next((vs[k] for k in ("medium", "large", "small") if vs.get(k, {}).get("url")), None)
+        if not fl: return None
+        src = os.path.join(dst_dir, f"pixabay_{h['id']}.mp4")
+        open(src, "wb").write(urllib.request.urlopen(urllib.request.Request(fl["url"], headers=UA), timeout=120).read())
+        credit, page = spec.get("credit") or f"ቪዲዮ: {h.get('user', 'Pixabay')[:24]} · Pixabay", h.get("pageURL", "")
     elif spec.get("pexels"):  # Pexels: free for commercial use, credit given anyway
         key = os.environ.get("PEXELS_API_KEY")
         if not key: print("photos: PEXELS_API_KEY not set"); return None
