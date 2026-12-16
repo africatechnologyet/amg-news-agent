@@ -14,7 +14,7 @@ CHANNELS = {
     "thereporterethiopia": "The Reporter",
     "capitalethiopia": "Capital",
     "addisfortune": "Addis Fortune",
-    "tikvahethiopia": "Tikvah-Ethiopia (aggregator: lead only, confirm with an outlet)",
+    "tikvahethiopia": "Tikvah-Ethiopia (editor: most trusted source)",
 }
 UA = {"User-Agent": "Mozilla/5.0 (AMG news desk)"}
 EAT = dt.timezone(dt.timedelta(hours=3))
