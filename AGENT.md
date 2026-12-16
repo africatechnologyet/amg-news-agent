@@ -167,6 +167,17 @@ Each story:
 | narration | 1–2 Amharic sentences, 15–25 words. **Write all numbers as Amharic words** (e.g. "ዘጠና ስምንት ነጥብ አራት በመቶ"). Use "፣" for pauses. |
 
 
+**Picture card: VIDEO FIRST (editor's standing order, 16 Dec 2026).** For EVERY story without a quote card:
+1. First look for a fitting video clip: Pixabay (`"video": {"pixabay": "...", "pick": n}`), then Pexels, then a Wikimedia
+   Commons video. Preview the candidates (thumbnails) and LOOK at them; the clip must fit the story (place, object,
+   activity) and must not mislead (no foreign soldiers/flags for an Ethiopian story, no identifiable people, no
+   graphic scenes).
+2. Only if no fitting clip exists, use an appropriate free photo (`"photo": {"commons_file": "File:…"}`) — a place or
+   object from the story, no identifiable people.
+3. The `pic` illustration is the last resort, only when neither a fitting clip nor a photo exists.
+Also set a `photo` as backup whenever one fits, so a failed clip download falls back to a real picture, not the
+illustration. In the delivery message, list which stories got a clip, a photo or the illustration.
+
 **No repeated pictures (editor's standing order, 16 Dec 2026):** every story in an edition must show a different
 picture: a different `video` clip, `photo` or `pic` illustration. Never give two stories the same `pic` unless both have
 their own different video/photo/quote card. Prefer a fitting free clip or photo for every story; validate.py warns on
