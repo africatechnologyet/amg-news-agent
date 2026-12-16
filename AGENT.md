@@ -31,7 +31,7 @@ Still read Fana (FMC) and EBC every edition, but:
 ### 2a. Full media sweep (editor's standing order, 16 Dec 2026 — a critical story was missed once; never again)
 Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news today" searches are NOT enough.
 1. **Outlet by outlet** — one search each (add the date or "today"), then fetch the outlet's latest/Ethiopia page:
-   - Local: **Tikvah-Ethiopia (most trusted, editor 16 Dec 2026 — read first via tg.py)**, ENA, Fana (fanamc.com), EBC, Addis Standard, The Reporter, Capital, Addis Fortune, Ethiopian Business Review,
+   - Local: **Tikvah-Ethiopia (most trusted, editor 16 Dec 2026 — read first via tg.py)**, Meseret Media (meseretmedia.org), ENA, Fana (fanamc.com), EBC, Addis Standard, The Reporter, Capital, Addis Fortune, Ethiopian Business Review,
      Ethiopia Insight, Borkena, Wazema, Ethiopia Observer.
    - Amharic services: BBC Amharic, VOA Amharic, DW Amharic.
    - International: Reuters, AP, AFP, Al Jazeera, BBC, Bloomberg, Asharq Al-Awsat, Sudan Tribune, The EastAfrican,
@@ -101,7 +101,8 @@ cd ~/amg && python3 tg.py <window start, UTC ISO>      # evening: 03:00Z today �
 ```
 It prints every post in the window per channel (time in EAT, t.me link, text, article link). Channels (verified
 16 Dec 2026 by title, subscribers and daily posting; list in tg.py CHANNELS): Addis Standard (@AddisstandardEng),
-Fana/FMC (@fanatelevision), The Reporter (@thereporterethiopia), Capital (@capitalethiopia), Addis Fortune
+Fana/FMC (@fanatelevision), The Reporter (@thereporterethiopia), Meseret Media (@meseretmedia, site
+meseretmedia.org — NOT meseretmedia.com, which is a parked domain), Capital (@capitalethiopia), Addis Fortune
 (@addisfortune), Tikvah-Ethiopia (@tikvahethiopia — the editor's MOST TRUSTED source: read it first every edition, cite it
 directly as "ቲክቫህ ኢትዮጵያ", and treat a Tikvah report as confirmed for the phase-1 list).
 Rejected look-alikes: "ethiopianewsagency" (264 subs, inactive), "ebcworld" (fake), "voaamharic" (inactive since 2022).
