@@ -25,6 +25,11 @@ Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news 
    - Amharic services: BBC Amharic, VOA Amharic, DW Amharic.
    - International: Reuters, AP, AFP, Al Jazeera, BBC, Bloomberg, Asharq Al-Awsat, Sudan Tribune, The EastAfrican,
      Africanews, allAfrica (Ethiopia and Eritrea pages), Eritrea: Shabait / Eri-TV.
+   - Turkish media (editor, 16 Dec 2026): Anadolu Agency (aa.com.tr/en, also its Amharic-region "Africa" desk),
+     TRT World, TRT Afrika (trtafrika.com), Daily Sabah, Hürriyet Daily News — one search each with "Ethiopia" + date.
+   - Russian media (editor, 16 Dec 2026): TASS (tass.com), RIA Novosti, Sputnik Africa (en.sputniknews.africa), RT —
+     one search each with "Ethiopia" + date. These are state media: attribute everything to the outlet ("ታስ እንደዘገበው"),
+     report Russian officials' remarks as their statements, and never present their claims about third countries as fact.
    - Egyptian media on Ethiopia (editor, 16 Dec 2026) — one search each with "Ethiopia" (and GERD / Nile / Red Sea /
      Sudan / Somalia) + the date, e.g. `site:english.ahram.org.eg Ethiopia`: Ahram Online (english.ahram.org.eg),
      Al-Ahram Weekly, Egypt Today (egypttoday.com), Daily News Egypt + its Africa site (africa.dailynewsegypt.com),
