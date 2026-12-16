@@ -17,6 +17,16 @@ git clone https://github.com/africatechnologyet/amg-news-agent.git ~/amg && bash
   accounts) through web search; quote only posts you actually found today, with their link.
 - Every fact must come from a page retrieved in this run. Never invent numbers, quotes, posts or casualty figures.
 
+### Source priority: Fana and EBC are the LEAST preferred sources (editor's standing order, 16 Dec 2026)
+Still read Fana (FMC) and EBC every edition, but:
+- If the same story is reported by any other outlet (Tikvah, ENA, Addis Standard, The Reporter, Capital, Fortune,
+  BBC/VOA/DW Amharic, international media, an official website), cite that outlet instead — never Fana/EBC.
+- Propose a story whose only source is Fana or EBC ONLY when it is very critical: a major security/conflict
+  development, an official federal government or ENDF statement on the north, the borders, Eritrea, Sudan or Egypt,
+  or a national emergency. Routine Fana/EBC items (PM visits, development projects, opinion pieces, ministry
+  events) are left out unless the editor asks.
+- When a Fana/EBC-only story is proposed, mark it "(Fana/EBC only)" in the phase-1 list.
+
 ### 2a. Full media sweep (editor's standing order, 16 Dec 2026 — a critical story was missed once; never again)
 Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news today" searches are NOT enough.
 1. **Outlet by outlet** — one search each (add the date or "today"), then fetch the outlet's latest/Ethiopia page:
@@ -68,7 +78,8 @@ sites (Nitter, xcancel and the like). Get officials' statements from these free 
    - Ministry of Foreign Affairs: https://mfaethiopia.blog/ (weekly "A Week in the Horn" and statements).
    - ENA https://www.ena.et/ , Fana https://www.fanamc.com/english/ , EBC https://www.ebc.et/ — they report the
      PM's, ministers' and ENDF statements the same day.
-2. Fana's Telegram via `python3 tg.py` (section 2c) — carries PM/minister statements as they happen.
+2. Fana's Telegram via `python3 tg.py` (section 2c) — carries PM/minister statements as they happen (lowest-priority
+   source: see "Source priority" above).
 3. Web search for posts on X by these accounts (free): one search per group, e.g.
    `x.com AbiyAhmedAli OR PMEthiopia OR MFAEthiopia <today's date>`, `x.com hawelti OR shabait OR Eritrea_UN <date>`,
    `x.com SMHaderaAbera OR BerhanuTsegaye OR AfarState <date>`. Accounts to watch: AbiyAhmedAli, PMEthiopia,

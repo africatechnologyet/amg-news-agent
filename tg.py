@@ -10,7 +10,7 @@ import sys, re, html, datetime as dt, urllib.request
 # verified 16 Dec 2026 (title, subscribers, posting daily). Add a channel only after the same check.
 CHANNELS = {
     "AddisstandardEng": "Addis Standard",
-    "fanatelevision": "Fana Media Corporation (FMC)",
+    "fanatelevision": "Fana Media Corporation (FMC) (lowest priority: use only for very critical news)",
     "thereporterethiopia": "The Reporter",
     "capitalethiopia": "Capital",
     "addisfortune": "Addis Fortune",
