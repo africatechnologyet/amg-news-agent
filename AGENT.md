@@ -26,10 +26,7 @@ Still read Fana (FMC) and EBC every edition, but:
   or a national emergency. Routine Fana/EBC items (PM visits, development projects, opinion pieces, ministry
   events) are left out unless the editor asks.
 - When a Fana/EBC-only story is proposed, mark it "(Fana/EBC only)" in the phase-1 list.
-- Never credit Fana or EBC in the NARRATION (no "ፋና ዘግቧል", "ኢቢሲ እንደዘገበው", "ኤፍ ኤም ሲ"…). Attribute the
-  statement to whoever made it instead ("… መሆኑን የገንዘብ ሚኒስቴር አስታውቋል።", "… ሲሉ ጠቅላይ ሚኒስትሩ ገልጸዋል።") or to the
-  other outlet that also reported it. The on-screen source line (`src`) and the caption may still name them when they
-  are the only source, so the source stays honest.
+- (Narration credits: see section 4b — the narration names no media outlet at all.)
 
 ### 2a. Full media sweep (editor's standing order, 16 Dec 2026 — a critical story was missed once; never again)
 Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news today" searches are NOT enough.
@@ -202,7 +199,11 @@ any repeat and the warning must be fixed before delivery.
 The voice can only sound as native as the text. Write the narration the way an EBC/Fana anchor *speaks*, not as translated English:
 - Spoken broadcast Amharic (የዜና አቀራረብ). Short sentences; verb at the end; one idea per sentence.
 - No greeting: the intro is only the short line above. Link stories with natural connectors: "በሌላ ዜና፣", "በተያያዘ፣", "በኢኮኖሚው ዘርፍ፣", "በመዲናችን አዲስ አበባ፣".
-- Attribution the Amharic way at the END of the sentence: "... መሆኑን አዲስ ስታንዳርድ ዘግቧል።", "... ሲሉ ገልጸዋል።", "... ብሏል።".
+- NO MEDIA CREDITS IN NARRATION (editor's standing order, 16 Dec 2026): never say which outlet reported a story
+  (no "… ዘግቧል", "… እንደዘገበው", "ለዶይቸ ቬለ ተናግረዋል", no outlet names at all). Outlets appear only on screen (`src`,
+  `source_rows`) and in the caption. Claims are still attributed to WHO MADE THEM — the government, an official,
+  an organisation, residents — at the END of the sentence: "... ሲሉ ገልጸዋል።", "... መሆኑን ሚኒስቴሩ አስታውቋል።",
+  "... መሆኑን ነዋሪዎች ተናግረዋል።", "... ሲል ሪፖርቱ አመልክቷል።" (this keeps the editorial rule: claims are never stated as fact).
 - All numbers, percentages, dates and currencies written out in Amharic words; say "ብር", "የአሜሪካ ዶላር", "በመቶ".
 - Use Amharic names for places/institutions (የገንዘብ ሚኒስቴር, ብሔራዊ ባንክ). Avoid English words unless there is no common Amharic term; if used, spell them in Ge'ez as Ethiopians say them (ዩሮቦንድ, ኢንዴክስ).
 - Use "፣" where a speaker breathes and "።" at every sentence end. No brackets, abbreviations (ዓ.ም → "ዓመተ ምሕረት") or symbols in narration.
