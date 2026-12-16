@@ -1,7 +1,7 @@
 """Broadcast-news music bed: staccato string pulse, soft timpani, warm pad, clock tick. Writes music_bed.wav."""
 import numpy as np, wave, json, os
 ED = json.load(open('edition.json')); NS = len(ED['stories'])
-D = json.load(open('durs.json')); names = ['intro'] + [str(i) for i in range(NS)] + ['outro']
+D = json.load(open('durs.json')); names = (['intro'] if 'intro' in D else []) + [str(i) for i in range(NS)] + ['outro']
 ST = []; acc = 0
 for n in names: ST.append(acc); acc += D[n]
 SR = 44100; T = acc; N = int(SR * T); t = np.arange(N) / SR

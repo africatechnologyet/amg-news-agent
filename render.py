@@ -887,8 +887,12 @@ _n = cv2.GaussianBlur(_n, (0, 0), 30); _n = (_n - _n.min()) / (_n.max() - _n.min
 _gy, _gx = np.mgrid[0:H, 0:W].astype(np.float32)
 INKFIELD = 0.72 * np.sqrt((_gx - PINX) ** 2 + (_gy - PINY) ** 2) / 1500.0 + 0.38 * _n  # spreads from the pin, ragged edge
 
+HOOK_OPEN = not ED.get('intro', False)  # editor 16 Dec 2026 (research report): no intro scene - open on story 1
+
 def scene_story(i, frames=None):
-    st = STORIES[i]; dur = DURS[str(i)]; n = int(dur * FPS)
+    st = STORIES[i]; n = int(DURS[str(i)] * FPS)
+    T0 = 2.3 if (i == 0 and HOOK_OPEN) else 0.0  # first story starts with headline, card and pin already on screen
+    dur = DURS[str(i)] + T0
     mapimg, P, plain = render_map(st['lon'], st['lat'], st['span'], st['hi'], with_plain=True)
     tx, ty = P(st['lon'], st['lat'])
     prev = STORIES[i - 1] if i > 0 else None
@@ -946,7 +950,7 @@ def scene_story(i, frames=None):
         return np.clip(out, 0, 255).astype(np.uint8)
 
     def frame(k):
-        t = k / FPS
+        t = k / FPS + T0
         if t < FLY:  # motion blur while the camera flies
             sp = 1.0 - abs(2 * t / FLY - 1)  # fastest mid-flight
             if sp > 0.15:
@@ -1007,7 +1011,7 @@ def scene_story(i, frames=None):
             f = sweep(f, ex); f = cv2.convertScaleAbs(f, alpha=1 - 0.35 * ex)
         if t < 0.4: f = cv2.convertScaleAbs(f, alpha=0.7 + 0.3 * ease(t / 0.4))  # match the dimmed end of the previous scene
         if t < 0.45: f = sweep(f, t / 0.45)  # transition: crimson light sweep across the cut
-        draw_subs(f, SUBS, t)
+        draw_subs(f, SUBS, t - T0)
         return f
     return frame, n
 
@@ -1075,6 +1079,9 @@ def scene_outro():
         c.set_source_rgba(1, 1, 1, 0.45 if j in (0, len(rows) - 1) else 0.85); spaced(c, (W - spaced_w(c, r, 4)) / 2, 38 + j * 52, r, 4)
     E['src'] = to_np(s)
     E['follow'] = el_follow(False); E['following'] = el_follow(True)
+    s, c = surf(W, 50); font(c, FM, 24); c.set_source_rgba(1, 1, 1, 0.7)
+    dtxt = ED.get('disclosure', "ትረካው በኤአይ ድምፅ የተነበበ · በአርታኢ የተረጋገጠ")
+    spaced(c, (W - spaced_w(c, dtxt, 3)) / 2, 34, dtxt, 3); E['disc'] = to_np(s)
     def frame(k):
         t = k / FPS; s = 0.8 + 0.3 * ease_io(t / dur)
         f = camera(mapimg, tx, ty, s, 540, 1250)
@@ -1085,6 +1092,7 @@ def scene_outro():
         if p > 0: wv = max(1, int(el.shape[1] * p)); comp(f, el[:, :wv], (W - el.shape[1]) / 2, 750)
         p = prog(t, 0.8, 0.5); comp(f, E['brand'], 0, 500 + 20 * (1 - p), p)
         p = prog(t, 1.0, 0.5); comp(f, E['src'], 0, 960 + 20 * (1 - p), p)
+        p = prog(t, 1.2, 0.5); comp(f, E['disc'], 0, 1250 + 10 * (1 - p), p)
         fo, fs = pop_in(t, 1.5, 0.45); TAP = 2.5
         if fo > 0:
             el = E['follow'] if t < TAP else E['following']

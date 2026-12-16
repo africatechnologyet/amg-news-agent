@@ -151,6 +151,9 @@ Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time),
 `intro_map` [lon, lat, span_deg, [iso_numeric ids]] (default [38.5, 9.5, 34, ["231"]]),
 `source_rows` (2–4 lines, outlet names in Amharic, joined with " · "), `source_urls` (list of URLs used),
 `narration` {intro, outro}. `subtitles` (default true): burns the narration in as Amharic subtitles, timed to the voice; set false to turn them off. Editor's standing rule: at most 2 words on screen at a time, box raised to y=1400 so the platform buttons/caption do not cover it (render.py SUBY / SUB_MAXW).
+- NO INTRO SCENE (editor, 16 Dec 2026, from the research report): the video opens directly on story 1 with its headline,
+  picture card and pin already on screen (3-second hook). Leave `"intro"` unset/false. Only if the editor asks for an
+  intro, set `"intro": true` and use the short lines below.
 - intro morning (editor, 16 Dec 2026 — short): "ከአፍሪካ ሚዲያ ግሩፕ የጠዋት ዜናዎች።"
 - intro evening (editor, 16 Dec 2026 — short): "ከአፍሪካ ሚዲያ ግሩፕ የምሽት ዜናዎች።"
 - outro (both editions, editor's choice, 16 Dec 2026): "ከአፍሪካ ሚዲያ ግሩፕ። መልካም ግዜ።" — the outro card shows these two lines and has NO subtitles.
@@ -180,7 +183,12 @@ Each story:
 | narration | 1–2 Amharic sentences, 15–25 words. **Write all numbers as Amharic words** (e.g. "ዘጠና ስምንት ነጥብ አራት በመቶ"). Use "፣" for pauses. |
 
 
-**Picture card: VIDEO FIRST (editor's standing order, 16 Dec 2026).** For EVERY story without a quote card:
+**Conflict stories (security, fighting, military build-ups, casualties): set `"conflict": true` and use NO stock video.**
+Use the map plus a graphic card, a quote card, or a photo of the PLACE (it is labelled "ፋይል ፎቶ" automatically).
+TikTok bans old/unrelated footage shown as the current event; validate.py warns on a conflict story with a clip.
+Stock clips on other stories are labelled "ምሳሌያዊ ምስል" (illustrative) on the card automatically.
+
+**Picture card: VIDEO FIRST (editor's standing order, 16 Dec 2026).** For every NON-conflict story without a quote card:
 1. First look for a fitting video clip: Pixabay (`"video": {"pixabay": "...", "pick": n}`), then Pexels, then a Wikimedia
    Commons video. Preview the candidates (thumbnails) and LOOK at them; the clip must fit the story (place, object,
    activity) and must not mislead (no foreign soldiers/flags for an Ethiopian story, no identifiable people, no
@@ -200,6 +208,11 @@ any repeat and the warning must be fixed before delivery.
 The voice can only sound as native as the text. Write the narration the way an EBC/Fana anchor *speaks*, not as translated English:
 - Spoken broadcast Amharic (የዜና አቀራረብ). Short sentences; verb at the end; one idea per sentence.
 - No greeting: the intro is only the short line above. Link stories with natural connectors: "በሌላ ዜና፣", "በተያያዘ፣", "በኢኮኖሚው ዘርፍ፣", "በመዲናችን አዲስ አበባ፣".
+- CONFLICT ATTRIBUTION IN NARRATION (research report, 16 Dec 2026): name the party that makes each claim
+  ("የፌዴራል መንግሥቱ እንዳስታወቀው…", "ፋኖ … ብሏል", "ሕወሓት … ሲል ገልጿል"), and say "በገለልተኛ ወገን አልተረጋገጠም" when a claim is
+  unconfirmed. Paraphrase; never repeat slurs or calls to violence from any side.
+- STATE MEDIA LABEL ON SCREEN: when `src` is state or state-aligned media, add the label in `src`, e.g. "ፋና (የመንግሥት ሚዲያ)",
+  "ኢቢሲ (የመንግሥት ሚዲያ)", "አል አህራም (የግብፅ መንግሥት ሚዲያ)", "ታስ (የሩሲያ መንግሥት ሚዲያ)", "አናዶሉ (የቱርክ መንግሥት ሚዲያ)".
 - NO MEDIA CREDITS IN NARRATION (editor's standing order, 16 Dec 2026): never say which outlet reported a story
   (no "… ዘግቧል", "… እንደዘገበው", "ለዶይቸ ቬለ ተናግረዋል", no outlet names at all). Outlets appear only on screen (`src`,
   `source_rows`) and in the caption. Claims are still attributed to WHO MADE THEM — the government, an official,
@@ -238,6 +251,18 @@ vidiq_social_post_draft_create with that video and an Amharic caption (edition +
 "ፎቶዎች፦ Wikimedia Commons", hashtags #Ethiopia #ኢትዮጵያ #AMGNews #AfricaMediaGroup #EthiopianNews #Amharic #ዜና).
 Facebook Page Africa Media Group (page_id 301722077326075) is connected through Composio: post the same video with Composio
 FACEBOOK_CREATE_VIDEO_POST (file_url = the vidIQ upload's signed videoUrl, description = same caption) in the same approval.
+AI DISCLOSURE (research report, 16 Dec 2026): the outro card shows "ትረካው በኤአይ ድምፅ የተነበበ · በአርታኢ የተረጋገጠ"
+automatically; every caption ends with the line "🎙️ ትረካው በኤአይ ድምፅ የተነበበ · በአርታኢ የተረጋገጠ"; on the TikTok destination set
+`isAiGenerated: true` (TikTok requires labels on realistic AI audio). Do not name the editor on screen unless he asks.
+SOURCE DOSSIER: put the editor's approval reply (date, time, chosen numbers) in edition.json as `"approval"`; make_edition.py
+writes it with every story's source into _script.txt. Deliver that file every time; it is the evidence for takedown appeals.
+STORY CLIPS (research report, 16 Dec 2026): the build also writes "<OUT> clip N.mp4", one per story. After the full
+edition is approved and posted, offer the editor the clips as extra posts spread through the day (4–6 posts/day in total),
+each with its own one-story caption, same hashtags and AI line; post a clip only after he picks it (tick boxes).
+FACEBOOK AND TELEGRAM FIRST: Facebook reaches ~9.8M Ethiopians vs 1.55M on Instagram — always include the Facebook Page.
+The editor plans an AMG Telegram channel; once it exists, post every edition there too.
+METRICS: once a week (Monday morning edition), read TikTok/Instagram post analytics (vidIQ) for the last 7 days and report
+views, average watch time/completion, shares and follows per post, and which story types did best.
 TikTok @africamediagroup.et is connected in vidIQ: add it as a second destination of the same vidIQ draft with the editor's standing
 settings privacyLevel PUBLIC_TO_EVERYONE, allowComment true, musicUsageConfirmed true (he chose these on 15 Dec 2026).
 Ask: "Post this to Instagram, TikTok and the Africa Media Group Facebook Page now?" Publish with vidiq_social_post_publish ONLY when the editor replies

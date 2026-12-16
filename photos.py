@@ -103,7 +103,7 @@ def _fetch_video(spec, dst_dir, seconds=12):
         if not fl: return None
         src = os.path.join(dst_dir, f"pixabay_{h['id']}.mp4")
         open(src, "wb").write(urllib.request.urlopen(urllib.request.Request(fl["url"], headers=UA), timeout=120).read())
-        credit, page = spec.get("credit") or f"ቪዲዮ: {h.get('user', 'Pixabay')[:24]} · Pixabay", h.get("pageURL", "")
+        credit, page = spec.get("credit") or f"ምሳሌያዊ ምስል · {h.get('user', 'Pixabay')[:18]} · Pixabay", h.get("pageURL", "")
     elif spec.get("pexels"):  # Pexels: free for commercial use, credit given anyway
         key = os.environ.get("PEXELS_API_KEY")
         if not key: print("photos: PEXELS_API_KEY not set"); return None
@@ -118,7 +118,7 @@ def _fetch_video(spec, dst_dir, seconds=12):
         if not pick: return None
         v, fl = pick; src = os.path.join(dst_dir, f"pexels_{v['id']}.mp4")
         open(src, "wb").write(urllib.request.urlopen(urllib.request.Request(fl["link"], headers=UA), timeout=120).read())
-        credit, page = spec.get("credit") or f"ቪዲዮ: {v.get('user', {}).get('name', 'Pexels')[:24]} · Pexels", v.get("url", "")
+        credit, page = spec.get("credit") or f"ምሳሌያዊ ምስል · {v.get('user', {}).get('name', 'Pexels')[:18]} · Pexels", v.get("url", "")
     else:
         hits = search(None, titles=spec["commons_file"])
         if not hits or hits[0]["bytes"] > 200_000_000: return None
