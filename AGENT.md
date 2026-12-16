@@ -32,7 +32,7 @@ Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news 
 3. **Statements about Ethiopia by others**: G7, EU/EEAS, UN Secretary-General / Security Council, AU Commission, IGAD,
    US State Department, UK FCDO, Arab League, Egypt/Sudan/Eritrea foreign ministries, joint multi-country statements.
    Any foreign-government or multi-country statement naming Ethiopia inside the window is a slot 1–2 candidate.
-3b. **Social posts**: officials' X posts (section 2b) AND the outlets' free Telegram mirrors of their Facebook posts (section 2c, `python3 tg.py`) — every edition.
+3b. **Social posts**: officials' statements and X posts from free sources (section 2b) AND the outlets' free Telegram mirrors of their Facebook posts (section 2c, `python3 tg.py`) — every edition.
 4. **Aggregators/briefs** to catch anything missed: allAfrica Ethiopia list, NewsNow Ethiopia, CFR conflict tracker,
    Critical Threats "Ethiopia War Security Review", liveuamap Ethiopia, daily briefs (e.g. meskerem.net).
 5. **Unreadable page ≠ no story**: if a page fails to load (Addis Standard often does), find the same story through
@@ -44,17 +44,27 @@ Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news 
 8. In the phase-1 message add one line "Checked: …" naming the outlets and topics swept, and list notable stories you
    left out with the reason (outside window, already in morning edition, unverifiable).
 
-## 2b. Officials' X posts (Composio, no X account needed)
-Use the Composio tool `GETANYAPI_TWITTER_USER_TWEETS` (instant account, ~$0.0003 per call, billed to the editor's
-Composio wallet; find it with COMPOSIO_SEARCH_TOOLS if needed) with arguments
-`{"handle": "<handle>", "limit": 20, "max_cost_usd": "0.01", "return_fields": "text,url,id"}` for each account below.
-Keep only posts inside the news window: a post's time is `(int(id) >> 22) + 1288834974657` ms since 1970 (UTC).
-Ethiopian government: AbiyAhmedAli, PMEthiopia, MFAEthiopia, SMHaderaAbera, BerhanuTsegaye, cop32ethiopia, AfarState (Afar regional president's office).
-Ethiopian state media (fast official reporting, also on the north): EthiopianNewsA (ENA), fanatelevision (Fana/FMC), ebczena (EBC).
-Eritrean officials: hawelti (Information Minister Yemane Gebremeskel), shabait (Ministry of Information), Eritrea_UN.
-Not added because no verified official account was found: ENDF, Government Communication Service, Tigray Interim Administration, Amhara/Oromia presidents' offices - do not substitute look-alike or fan accounts.
-The editor may add accounts; never more than ~20 calls per edition. A retweet ("RT @x:") belongs to the original author.
-In the phase-1 list, give each post's account, its exact text (shortened with "…" if long) and its x.com link.
+## 2b. Officials' statements and X posts — FREE sources only (editor's standing order, 16 Dec 2026)
+No paid reader: never call GETANYAPI_TWITTER_* or any other paid X/Facebook tool, and never use unofficial X mirror
+sites (Nitter, xcancel and the like). Get officials' statements from these free places, every edition:
+1. Official websites (WebFetch, newest items inside the window):
+   - Eritrea Ministry of Information: https://shabait.com/ (republishes Yemane Gebremeskel's X posts in full,
+     with the date) — also search "site:shabait.com" + today's date.
+   - Office of the Prime Minister: https://www.pmo.gov.et/news/
+   - Ministry of Foreign Affairs: https://mfaethiopia.blog/ (weekly "A Week in the Horn" and statements).
+   - ENA https://www.ena.et/ , Fana https://www.fanamc.com/english/ , EBC https://www.ebc.et/ — they report the
+     PM's, ministers' and ENDF statements the same day.
+2. Fana's Telegram via `python3 tg.py` (section 2c) — carries PM/minister statements as they happen.
+3. Web search for posts on X by these accounts (free): one search per group, e.g.
+   `x.com AbiyAhmedAli OR PMEthiopia OR MFAEthiopia <today's date>`, `x.com hawelti OR shabait OR Eritrea_UN <date>`,
+   `x.com SMHaderaAbera OR BerhanuTsegaye OR AfarState <date>`. Accounts to watch: AbiyAhmedAli, PMEthiopia,
+   MFAEthiopia, SMHaderaAbera, BerhanuTsegaye, cop32ethiopia, AfarState, EthiopianNewsA, fanatelevision, ebczena,
+   hawelti, shabait, Eritrea_UN. Do not substitute look-alike or fan accounts.
+Quote rule: an X post may be quoted (and given a quote card, section 3c) only when its exact text and date were read
+in this run on a page you fetched — the official website that republished it, or a news article quoting it in full.
+Otherwise report the statement in your own words, attributed ("… ሲሉ ገልጸዋል።"), with the page you read as the source.
+In the phase-1 list give the account, the text as read, the page URL you read it on, and the x.com link if that page
+gives one. Mark "X text not seen directly" when it came via a third page.
 
 ## 2c. Outlets' social news posts — FREE (editor's standing order, 16 Dec 2026)
 Ethiopian outlets post their news on Facebook and mirror the same posts on their public Telegram channels.
@@ -70,7 +80,7 @@ Fana/FMC (@fanatelevision), The Reporter (@thereporterethiopia), Capital (@capit
 Rejected look-alikes: "ethiopianewsagency" (264 subs, inactive), "ebcworld" (fake), "voaamharic" (inactive since 2022).
 To add a channel, check https://t.me/<name> (official title, tens of thousands of subscribers, posts today) and add it
 to CHANNELS. ENA, EBC, PMO, MFA and BBC/VOA/DW Amharic have no verified free channel: cover them through their websites
-(section 2a) and X (section 2b). Never use the paid Facebook reader (GETANYAPI_FACEBOOK_*) unless the editor asks.
+(section 2a) and officials' statements (section 2b). Never use paid readers (GETANYAPI_*): the editor wants all social sources free.
 Rules: a post is a lead — open the linked article when there is one and cite the article; an official body's own post is
 reported as its statement (pill "መግለጫ"). In the phase-1 list give the channel, the post text (shortened with "…") and
 the t.me link. Never download or embed the posts' photos or videos (copyright).
