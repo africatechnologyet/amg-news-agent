@@ -887,7 +887,23 @@ _n = cv2.GaussianBlur(_n, (0, 0), 30); _n = (_n - _n.min()) / (_n.max() - _n.min
 _gy, _gx = np.mgrid[0:H, 0:W].astype(np.float32)
 INKFIELD = 0.72 * np.sqrt((_gx - PINX) ** 2 + (_gy - PINY) ** 2) / 1500.0 + 0.38 * _n  # spreads from the pin, ragged edge
 
-HOOK_OPEN = not ED.get('intro', False)  # editor 16 Dec 2026 (research report): no intro scene - open on story 1
+HOOK_OPEN = not ED.get('intro', False)
+def el_hook(text):
+    """Big on-screen hook for the first seconds (editor 16 Dec 2026): wrapped, centred, glass box with red edge."""
+    size, maxw = 62, 900; s0, c0 = surf(10, 10); font(c0, FB, size); words, lines, cur = text.split(), [], ''
+    for w_ in words:
+        t_ = (cur + ' ' + w_).strip()
+        if cur and tw(c0, t_) > maxw: lines.append(cur); cur = w_
+        else: cur = t_
+    if cur: lines.append(cur)
+    lh = int(size * 1.4); bw = int(max(tw(c0, l) for l in lines)) + 90; bh = lh * len(lines) + 60
+    s, c = surf(bw + 8, bh + 8)
+    rrect(c, 4, 4, bw, bh, 28); glass_fill(c, 0.82); c.set_source_rgb(*RED); c.set_line_width(5); c.stroke()
+    font(c, FB, size); c.set_source_rgb(1, 1, 1)
+    for k, l in enumerate(lines):
+        c.move_to(4 + (bw - tw(c, l)) / 2, 4 + 30 + k * lh + lh * 0.5 + size * 0.36); show(c, l)
+    return to_np(s)
+HOOK_IMG = el_hook(ED['hook']) if (ED.get('hook') and HOOK_OPEN) else None  # editor 16 Dec 2026 (research report): no intro scene - open on story 1
 
 def scene_story(i, frames=None):
     st = STORIES[i]; n = int(DURS[str(i)] * FPS)
@@ -1011,7 +1027,11 @@ def scene_story(i, frames=None):
             f = sweep(f, ex); f = cv2.convertScaleAbs(f, alpha=1 - 0.35 * ex)
         if t < 0.4: f = cv2.convertScaleAbs(f, alpha=0.7 + 0.3 * ease(t / 0.4))  # match the dimmed end of the previous scene
         if t < 0.45: f = sweep(f, t / 0.45)  # transition: crimson light sweep across the cut
-        draw_subs(f, SUBS, t - T0)
+        if i == 0 and HOOK_IMG is not None and t - T0 < 3.0:  # hook line over the first 3 seconds
+            a = min(1.0, (3.0 - (t - T0)) / 0.4)
+            comp(f, HOOK_IMG, (W - HOOK_IMG.shape[1]) / 2, 1290, a)
+        else:
+            draw_subs(f, SUBS, t - T0)
         return f
     return frame, n
 

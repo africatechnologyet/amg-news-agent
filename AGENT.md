@@ -151,6 +151,8 @@ Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time),
 `intro_map` [lon, lat, span_deg, [iso_numeric ids]] (default [38.5, 9.5, 34, ["231"]]),
 `source_rows` (2–4 lines, outlet names in Amharic, joined with " · "), `source_urls` (list of URLs used),
 `narration` {intro, outro}. `subtitles` (default true): burns the narration in as Amharic subtitles, timed to the voice; set false to turn them off. Editor's standing rule: at most 2 words on screen at a time, box raised to y=1400 so the platform buttons/caption do not cover it (render.py SUBY / SUB_MAXW).
+- ON-SCREEN HOOK (editor, 16 Dec 2026): set top-level `"hook"` to the same Amharic hook as the caption's first line
+  (≤ ~45 characters, neutral wording, no 👇 emoji). It shows large over the map for the first 3 seconds of story 1.
 - NO INTRO SCENE (editor, 16 Dec 2026, from the research report): the video opens directly on story 1 with its headline,
   picture card and pin already on screen (3-second hook). Leave `"intro"` unset/false. Only if the editor asks for an
   intro, set `"intro": true` and use the short lines below.
