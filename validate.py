@@ -9,7 +9,7 @@ REQ = ["tag", "l1", "l2", "lon", "lat", "span", "hi", "src", "body", "pill", "de
 def check(ed):
     w = []
     if ed.get("edition") not in ("morning", "evening"): raise ValueError("edition must be 'morning' or 'evening'")
-    for k in ("intro", "outro"):
+    for k in (("intro", "outro") if ed.get("intro") else ("outro",)):
         if not ed.get("narration", {}).get(k): raise ValueError(f"narration.{k} missing")
     st = ed.get("stories") or []
     if not 1 <= len(st) <= 10: raise ValueError(f"need 1-10 stories, got {len(st)}")
@@ -56,6 +56,9 @@ def check(ed):
         if re.search(r"\d", s["narration"]): w.append(f"story {i}: narration has digits - write numbers as Amharic words")
         nw = len(s["narration"].split())
         if nw > 40: w.append(f"story {i}: narration {nw} words (target 15-25), scene gets long")
+    # conflict stories: no stock b-roll (TikTok bans old/unrelated footage shown as the current event)
+    for i, s in enumerate(st, 1):
+        if s.get("conflict") and s.get("video"): w.append(f"story {i}: conflict story uses a stock video clip - use a map/graphic card or a labelled place photo instead")
     # editor's rule (16 Dec 2026): every story shows a different picture - no repeated clip, photo or illustration
     import json as _j
     seen = {}

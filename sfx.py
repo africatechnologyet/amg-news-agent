@@ -1,7 +1,7 @@
 import numpy as np, wave, json
 SR=44100; rng=np.random.default_rng(7)
 ED=json.load(open('edition.json')); NS=len(ED['stories'])
-D=json.load(open('durs.json')); names=['intro']+[str(i) for i in range(NS)]+['outro']
+D=json.load(open('durs.json')); names=(['intro'] if 'intro' in D else [])+[str(i) for i in range(NS)]+['outro']
 ST=[];acc=0
 for n in names: ST.append(acc); acc+=D[n]
 T=acc; N=int(SR*T); out=np.zeros(N)
@@ -38,8 +38,9 @@ def type_clicks(t0,dur,n):
 nums={str(i):int(bool(st.get("num"))) for i,st in enumerate(ED["stories"])}
 # intro: one clean broadcast hit
 add(riser(0.9),0.0,0.12); add(boom(1.4),0.55,0.35); add(swipe(),0.5,0.12)
-for k,n in enumerate(names[1:-1]):
-    s0=ST[k+1]
+T0_=0.0 if 'intro' in D else 2.3  # no intro: story 1 starts already 2.3 s into its animation
+for k,n in enumerate(names[1:-1] if 'intro' in D else names[:-1]):
+    s0=ST[names.index(n)]-(T0_ if n=='0' else 0)
     add(lp(whoosh(1.0),0.25),s0-0.4,0.22)            # soft camera move
     add(boom(1.0),s0+0.55,0.12)                      # low, gentle hit under the headline
     add(ping(880,1.2),s0+1.0,0.05)                   # pin, quiet bell
@@ -57,8 +58,8 @@ if all(os.path.exists(os.path.join(AUD, n + ".mp3")) for n in NEED) and os.envir
     out[:] = 0  # ElevenLabs broadcast effects, each tied to an on-screen motion (times match render.py)
     A = {n: load(n) for n in NEED}
     add(A["intro_sting"], 0.0, 0.5)
-    for k, n in enumerate(names[1:-1]):
-        s0, d, st = ST[k + 1], D[n], ED["stories"][k]
+    for k, n in enumerate(names[1:-1] if "intro" in D else names[:-1]):
+        s0, d, st = ST[names.index(n)] - (T0_ if n == "0" else 0), D[n], ED["stories"][int(n)]
         add(A["whoosh"], s0 - 0.1, 0.4)                  # camera flies to the new place (motion blur)
         add(A["hit"], s0 + 0.55, 0.28)                   # red ink spreads over the country
         add(A["typing"], s0 + 0.55, 0.12)                # headline types in

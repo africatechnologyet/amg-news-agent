@@ -24,6 +24,8 @@ def main(src, out):
                 got = photos.fetch_video(st["video"], work)
                 if got:
                     st["video_path"], st["video_credit"], page = got
+                    if (st["video"].get("pixabay") or st["video"].get("pexels")) and not st["video_credit"].startswith("ምሳሌያዊ"):
+                        st["video_credit"] = "ምሳሌያዊ ምስል · " + st["video_credit"].replace("ቪዲዮ: ", "")  # stock = illustrative
                     if page: ed.setdefault("source_urls", []).append(page)
                     continue
                 print(f"WARNING: story {i+1}: video not usable, trying the photo")
@@ -33,13 +35,15 @@ def main(src, out):
                 got = photos.fetch(st["photo"], work)
                 if got:
                     st["photo_path"], st["photo_credit"], page = got
+                    if st.get("conflict"): st["photo_credit"] = "ፋይል ፎቶ · " + st["photo_credit"]  # place photo, not the event
                     if page: ed.setdefault("source_urls", []).append(page)
                 else: print(f"WARNING: story {i+1}: no usable photo found, using the illustration")
             except Exception as e: print(f"WARNING: story {i+1}: photo failed ({e}), using the illustration")
     json.dump(ed, open(os.path.join(work, "edition.json"), "w"), ensure_ascii=False)
-    names = ["intro"] + [str(i) for i in range(len(ed["stories"]))] + ["outro"]
+    use_intro = bool(ed.get("intro", False))  # default: no intro scene, the video opens on story 1 (3-second hook)
+    names = (["intro"] if use_intro else []) + [str(i) for i in range(len(ed["stories"]))] + ["outro"]
     nr = ed["narration"]
-    lines = {"intro": (nr["intro"], nr.get("intro_say")), "outro": (nr["outro"], nr.get("outro_say"))}
+    lines = {"intro": (nr.get("intro", ""), nr.get("intro_say")), "outro": (nr["outro"], nr.get("outro_say"))}
     for i, st in enumerate(ed["stories"]): lines[str(i)] = (st["narration"], st.get("say"))
     vsrc = voice.make_voice({n: lines[n] for n in names}, work); print("voice:", vsrc)
     durs, vlen = {}, {}
@@ -72,10 +76,26 @@ def main(src, out):
         f.write("".join(f"WARNING: {x}\n" for x in warns) + "\n")
         for n in names: f.write(f"[{n}] {lines[n]}\n")
         f.write("\nSources:\n" + "\n".join(ed.get("source_urls", [])) + "\n")
+        import datetime as _dt  # source dossier for takedown appeals: per-story sources + build time
+        f.write("\nDossier (built " + _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") + "):\n")
+        for i, st in enumerate(ed["stories"], 1):
+            f.write(f"  {i}. {st['l1']} {st['l2']} | src: {st['src']} | {st.get('pill','')} | {st.get('detail','')}\n")
+        if ed.get("approval"): f.write("Editor approval: " + str(ed["approval"]) + "\n")
     print("DONE", out, round(acc, 1), "s", vsrc)
     ig = os.path.splitext(out)[0] + " IG.mp4"  # Instagram copy: under its 100 MB limit, fast start
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", out, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-maxrate", "5M",
                     "-bufsize", "10M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", ig], check=True)
     print("INSTAGRAM", ig, os.path.getsize(ig) // 1_000_000, "MB")
+    if ed.get("clips", True):  # research report: also post each story as its own short clip (4-6 posts a day)
+        t = 0.0
+        for n in names:
+            d = durs[n]
+            if n not in ("intro", "outro"):
+                k = int(n) + 1; cp = os.path.splitext(out)[0] + f" clip {k}.mp4"
+                subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.2f}", "-i", out, "-t", f"{d:.2f}", "-c:v", "libx264",
+                                "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
+                                "-movflags", "+faststart", cp], check=True)
+                print("CLIP", k, cp, round(d, 1), "s")
+            t += d
 
 if __name__ == "__main__": main(sys.argv[1], sys.argv[2])
