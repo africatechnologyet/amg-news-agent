@@ -26,6 +26,10 @@ Still read Fana (FMC) and EBC every edition, but:
   or a national emergency. Routine Fana/EBC items (PM visits, development projects, opinion pieces, ministry
   events) are left out unless the editor asks.
 - When a Fana/EBC-only story is proposed, mark it "(Fana/EBC only)" in the phase-1 list.
+- Never credit Fana or EBC in the NARRATION (no "ፋና ዘግቧል", "ኢቢሲ እንደዘገበው", "ኤፍ ኤም ሲ"…). Attribute the
+  statement to whoever made it instead ("… መሆኑን የገንዘብ ሚኒስቴር አስታውቋል።", "… ሲሉ ጠቅላይ ሚኒስትሩ ገልጸዋል።") or to the
+  other outlet that also reported it. The on-screen source line (`src`) and the caption may still name them when they
+  are the only source, so the source stays honest.
 
 ### 2a. Full media sweep (editor's standing order, 16 Dec 2026 — a critical story was missed once; never again)
 Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news today" searches are NOT enough.
