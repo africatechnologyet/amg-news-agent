@@ -32,6 +32,7 @@ Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news 
 3. **Statements about Ethiopia by others**: G7, EU/EEAS, UN Secretary-General / Security Council, AU Commission, IGAD,
    US State Department, UK FCDO, Arab League, Egypt/Sudan/Eritrea foreign ministries, joint multi-country statements.
    Any foreign-government or multi-country statement naming Ethiopia inside the window is a slot 1–2 candidate.
+3b. **Social posts**: officials' X posts (section 2b) AND the verified Facebook pages (section 2c) — every edition.
 4. **Aggregators/briefs** to catch anything missed: allAfrica Ethiopia list, NewsNow Ethiopia, CFR conflict tracker,
    Critical Threats "Ethiopia War Security Review", liveuamap Ethiopia, daily briefs (e.g. meskerem.net).
 5. **Unreadable page ≠ no story**: if a page fails to load (Addis Standard often does), find the same story through
@@ -54,6 +55,29 @@ Eritrean officials: hawelti (Information Minister Yemane Gebremeskel), shabait (
 Not added because no verified official account was found: ENDF, Government Communication Service, Tigray Interim Administration, Amhara/Oromia presidents' offices - do not substitute look-alike or fan accounts.
 The editor may add accounts; never more than ~20 calls per edition. A retweet ("RT @x:") belongs to the original author.
 In the phase-1 list, give each post's account, its exact text (shortened with "…" if long) and its x.com link.
+
+## 2c. Facebook news posts (editor's standing order, 16 Dec 2026 — Ethiopian outlets often post on Facebook first)
+Use the Composio tool `GETANYAPI_FACEBOOK_PROFILE_POSTS` (instant account, ~$0.0012 per call, editor's Composio wallet)
+with `{"url": "<page url>", "max_cost_usd": "0.02", "idempotency_key": "amg-fb-<page>-<date>-<edition>-<page#>",
+"jq": "{next: .data.nextCursor, posts: [.data.posts[] | {createdUtc, text: .text[:400], url}]}"}`.
+Each call returns only the newest post(s): pass `"cursor": <next>` to page back, and keep paging (max 4 calls per page)
+until a post's `createdUtc` is older than the news window. Keep only posts inside the window.
+Verified pages (checked 16 Dec 2026 by name, category and following — use exactly these URLs):
+- Ethiopian News Agency — https://www.facebook.com/ethiopianewsagency (1.2M)
+- FBC Fana Broadcasting Corporate — https://www.facebook.com/fanabroadcasting (4.8M)
+- Office of the Prime Minister-Ethiopia — https://www.facebook.com/PMOEthiopia (1.3M)
+- The Ministry of Foreign Affairs of Ethiopia — https://www.facebook.com/MFAEthiopia (0.7M)
+- BBC News Amharic — https://www.facebook.com/BBCnewsAmharic/ (1.6M)
+- VOA Amharic — https://www.facebook.com/VOAAmharic/ (1.6M)
+- DW Amharic — https://www.facebook.com/dw.amharic/ (1.6M)
+Not yet verified (handle not found): EBC, Addis Standard, The Reporter, ENDF, GCS. To add one, first check it with
+`GETANYAPI_FACEBOOK_PROFILE` (name, category, following in the hundreds of thousands) and add it here; never use
+look-alike or fan pages (dozens of fake "EBC" pages exist).
+Rules: a Facebook post is a lead, not proof on its own — for an outlet's post, open the linked article when there is one;
+for an official page's post, report it as that office's statement (pill "መግለጫ"). In the phase-1 list give the page name,
+the post text (shortened with "…") and the facebook.com link. A story built on an official's Facebook post can use the
+source card with `"quote": {"platform": "Facebook", "name": "<page name>", "handle": "<page name>", "text": "…",
+"footer": "ፖስት በFacebook · <date>"}`; never download or embed the post's photos or videos (copyright).
 
 ## 3. Line-up (editor's standing order) — 6–8 stories in this order
 1–2. **The two biggest political or conflict stories of Ethiopia**, with priority on northern Ethiopia (Tigray, Amhara,
