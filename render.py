@@ -768,7 +768,8 @@ def el_loc(title, sub):
 
 # ---------------- subtitles ----------------
 VOFF = 0.5  # narration starts 0.5 s into every scene (make_edition.py)
-SUBY = 1585
+SUBY = int(os.environ.get('AMG_SUBY', 1400))  # caption box top: kept above TikTok/Instagram bottom UI (editor, 16 Dec 2026)
+SUB_MAXW = int(os.environ.get('AMG_SUB_WORDS', 2))  # at most this many words on screen at once (editor's rule)
 try: VLEN = json.load(open(os.path.join(WORK, 'vlen.json')))
 except Exception: VLEN = {}
 SUBS_ON = ED.get('subtitles', True) and os.environ.get('AMG_SUBS', '1') != '0'
@@ -787,11 +788,11 @@ def sub_chunks(text, maxc=34):
     parts = merged
     out = []
     for p in parts:
-        words, line = p.split(), ''
+        words, line = p.split(), []
         for w_ in words:
-            if line and len(line) + 1 + len(w_) > maxc: out.append(line); line = w_
-            else: line = (line + ' ' + w_).strip()
-        if line: out.append(line)
+            if line and (len(line) >= SUB_MAXW or len(' '.join(line)) + 1 + len(w_) > maxc): out.append(' '.join(line)); line = [w_]
+            else: line.append(w_)
+        if line: out.append(' '.join(line))
     return out
 
 def el_sub_states(text):
@@ -807,6 +808,8 @@ def el_sub_states(text):
         return sp, lines
     sp, lines = layout(size)
     while len(lines) > 2 and size > 40: size -= 4; sp, lines = layout(size)
+    if len(lines) == 1:  # short caption (two words): box hugs the text
+        lw0 = sum(ww for _, _, ww in lines[0]) + sp * (len(lines[0]) - 1); BW = int(min(980, max(460, lw0 + 150)))
     lh = int(size * 1.45); h = lh * len(lines) + 70
     out = []
     for k in range(len(words)):
