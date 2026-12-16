@@ -152,6 +152,11 @@ Each story:
 | narration | 1–2 Amharic sentences, 15–25 words. **Write all numbers as Amharic words** (e.g. "ዘጠና ስምንት ነጥብ አራት በመቶ"). Use "፣" for pauses. |
 
 
+**No repeated pictures (editor's standing order, 16 Dec 2026):** every story in an edition must show a different
+picture: a different `video` clip, `photo` or `pic` illustration. Never give two stories the same `pic` unless both have
+their own different video/photo/quote card. Prefer a fitting free clip or photo for every story; validate.py warns on
+any repeat and the warning must be fixed before delivery.
+
 ## 4b. Write narration like a native Amharic news anchor
 The voice can only sound as native as the text. Write the narration the way an EBC/Fana anchor *speaks*, not as translated English:
 - Spoken broadcast Amharic (የዜና አቀራረብ). Short sentences; verb at the end; one idea per sentence.

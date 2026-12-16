@@ -56,4 +56,14 @@ def check(ed):
         if re.search(r"\d", s["narration"]): w.append(f"story {i}: narration has digits - write numbers as Amharic words")
         nw = len(s["narration"].split())
         if nw > 40: w.append(f"story {i}: narration {nw} words (target 15-25), scene gets long")
+    # editor's rule (16 Dec 2026): every story shows a different picture - no repeated clip, photo or illustration
+    import json as _j
+    seen = {}
+    for i, s in enumerate(st, 1):
+        if s.get("quote") or s.get("people"): continue  # cards with their own content are unique
+        if s.get("video"): key = "video " + _j.dumps(s["video"], sort_keys=True)
+        elif s.get("photo"): key = "photo " + _j.dumps(s["photo"], sort_keys=True)
+        else: key = "illustration '" + s["pic"] + "'"
+        if key in seen: w.append(f"story {i}: same picture as story {seen[key]} ({key}) - give each story a different video/photo/pic")
+        else: seen[key] = i
     return ed, w
