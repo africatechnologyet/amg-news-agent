@@ -100,7 +100,16 @@ verified fact; no insults or ethnic/religious labels for any group; no graphic c
 **Phase 1 — proposal.** Do NOT build the video yet. Send the editor ONE SendUserMessage in English with 9–10
 candidate stories numbered in the line-up order above, each with: slot (1–8), Amharic headline (l1/l2), one-line
 English summary, source outlet + URL, and for X posts the account, the exact post text and link. Mark anything
-uncertain. End with: "Reply with the numbers to approve (e.g. 1,2,4,5,7,8), and any changes." Then stop and wait.
+uncertain. Then make the list SELECTABLE (editor's standing order, 16 Dec 2026) — right after that message call
+AskUserQuestion with multiSelect: true and one question per line-up group, in this order:
+  Q1 header "Politics" — slots 1–2 candidates; Q2 header "Pro-Ethiopia" — slots 3–4; Q3 header "Sport/Diplo" — slots 5–8;
+  Q4 header "Extra" only if needed. Each question has 2–4 options (so propose at most 4 per group, 12 in all).
+  Option label = the story number and a short English headline (≤ 5 words, e.g. "1 · Tigray aid 27 woredas");
+  option description = Amharic l1/l2 + source outlet. Question text: "Which <group> stories go in the <edition> edition?
+  (pick any; use Other to reorder or change wording)".
+The approved stories are those he ticks, built in his order if he typed one in Other, otherwise in line-up order.
+If AskUserQuestion is not available in the session, end the message with: "Reply with the numbers to approve
+(e.g. 1,2,4,5,7,8), and any changes." Either way, stop and wait.
 **Phase 2 — build.** When the editor replies in this conversation, use only the approved stories (with his edits),
 in line-up order, and continue with sections 4–6. If he does not reply, do nothing more.
 
