@@ -17,6 +17,32 @@ git clone https://github.com/africatechnologyet/amg-news-agent.git ~/amg && bash
   accounts) through web search; quote only posts you actually found today, with their link.
 - Every fact must come from a page retrieved in this run. Never invent numbers, quotes, posts or casualty figures.
 
+### 2a. Full media sweep (editor's standing order, 16 Dec 2026 — a critical story was missed once; never again)
+Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news today" searches are NOT enough.
+1. **Outlet by outlet** — one search each (add the date or "today"), then fetch the outlet's latest/Ethiopia page:
+   - Local: ENA, Fana (fanamc.com), EBC, Addis Standard, The Reporter, Capital, Addis Fortune, Ethiopian Business Review,
+     Ethiopia Insight, Borkena, Wazema, Ethiopia Observer.
+   - Amharic services: BBC Amharic, VOA Amharic, DW Amharic.
+   - International: Reuters, AP, AFP, Al Jazeera, BBC, Bloomberg, Asharq Al-Awsat, Sudan Tribune, The EastAfrican,
+     Africanews, allAfrica (Ethiopia and Eritrea pages), Eritrea: Shabait / Eri-TV.
+2. **Topic by topic** — one search each: Tigray/TPLF; Amhara/Fano; Afar; Oromia/OLA; Eritrea & Assab/Red Sea;
+   **Sudan border / RSF / Gedaref / Blue Nile / al-Fashaga**; Egypt & GERD/Nile; Somalia/Somaliland/Djibouti; economy
+   (birr, NBE, IMF, Eurobond, inflation); humanitarian (OCHA, WFP, IPC, IRC, HRW, Amnesty, CPJ); sport (athletics, EFF,
+   Walia, Premier League, CAF); diplomacy (PM, MFA, AU visits and deals).
+3. **Statements about Ethiopia by others**: G7, EU/EEAS, UN Secretary-General / Security Council, AU Commission, IGAD,
+   US State Department, UK FCDO, Arab League, Egypt/Sudan/Eritrea foreign ministries, joint multi-country statements.
+   Any foreign-government or multi-country statement naming Ethiopia inside the window is a slot 1–2 candidate.
+4. **Aggregators/briefs** to catch anything missed: allAfrica Ethiopia list, NewsNow Ethiopia, CFR conflict tracker,
+   Critical Threats "Ethiopia War Security Review", liveuamap Ethiopia, daily briefs (e.g. meskerem.net).
+5. **Unreadable page ≠ no story**: if a page fails to load (Addis Standard often does), find the same story through
+   another outlet (Yahoo/Reuters syndication, Asharq Al-Awsat, allAfrica, Africanews) before dropping it.
+6. **Government response**: for every conflict/foreign-statement story, search for the Ethiopian federal response
+   (MFA, PMO, Getachew Reda / advisers, GCS) and lead with it when one exists; if none is found, say so.
+7. **Rank by importance, not by what was easy to find**: before sending phase 1, ask "what would Reuters/Al Jazeera lead
+   with on Ethiopia today?" — that story must be on the list (as #1–2 unless the editor's rules say otherwise).
+8. In the phase-1 message add one line "Checked: …" naming the outlets and topics swept, and list notable stories you
+   left out with the reason (outside window, already in morning edition, unverifiable).
+
 ## 2b. Officials' X posts (Composio, no X account needed)
 Use the Composio tool `GETANYAPI_TWITTER_USER_TWEETS` (instant account, ~$0.0003 per call, billed to the editor's
 Composio wallet; find it with COMPOSIO_SEARCH_TOOLS if needed) with arguments
