@@ -251,6 +251,11 @@ vidiq_social_post_draft_create with that video and an Amharic caption (edition +
 "ፎቶዎች፦ Wikimedia Commons", hashtags #Ethiopia #ኢትዮጵያ #AMGNews #AfricaMediaGroup #EthiopianNews #Amharic #ዜና).
 Facebook Page Africa Media Group (page_id 301722077326075) is connected through Composio: post the same video with Composio
 FACEBOOK_CREATE_VIDEO_POST (file_url = the vidIQ upload's signed videoUrl, description = same caption) in the same approval.
+HOOK-FIRST CAPTIONS (editor's standing order, 16 Dec 2026): the caption's FIRST line is a hook about the top story,
+not the date line — a short Amharic question or striking fact that makes people tap, e.g.
+"ቡድን ሰባት ስለ ኢትዮጵያ–ሱዳን ድንበር ምን አለ? 👇" or "አምስት ጋዜጠኞች የሽብር ክስ ቀርቦባቸዋል — ሲፒጄ 👇". Neutral wording
+(no insults, no unverified claims as fact, attribute the claim). Line 2: "የአፍሪካ ሚዲያ ግሩፕ · <edition> · <date>".
+Then the story list, sources, image credits, the AI line and hashtags as before.
 AI DISCLOSURE (research report, 16 Dec 2026): the outro card shows "ትረካው በኤአይ ድምፅ የተነበበ · በአርታኢ የተረጋገጠ"
 automatically; every caption ends with the line "🎙️ ትረካው በኤአይ ድምፅ የተነበበ · በአርታኢ የተረጋገጠ"; on the TikTok destination set
 `isAiGenerated: true` (TikTok requires labels on realistic AI audio). Do not name the editor on screen unless he asks.
