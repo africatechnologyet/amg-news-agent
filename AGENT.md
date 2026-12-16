@@ -25,11 +25,20 @@ Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news 
    - Amharic services: BBC Amharic, VOA Amharic, DW Amharic.
    - International: Reuters, AP, AFP, Al Jazeera, BBC, Bloomberg, Asharq Al-Awsat, Sudan Tribune, The EastAfrican,
      Africanews, allAfrica (Ethiopia and Eritrea pages), Eritrea: Shabait / Eri-TV.
+   - Egyptian media on Ethiopia (editor, 16 Dec 2026) — one search each with "Ethiopia" (and GERD / Nile / Red Sea /
+     Sudan / Somalia) + the date, e.g. `site:english.ahram.org.eg Ethiopia`: Ahram Online (english.ahram.org.eg),
+     Al-Ahram Weekly, Egypt Today (egypttoday.com), Daily News Egypt + its Africa site (africa.dailynewsegypt.com),
+     Egypt Independent (egyptindependent.com), Egyptian Streets, Mada Masr, the State Information Service (sis.gov.eg)
+     and Egypt's Foreign Ministry (mfa.gov.eg). If a site will not load, read the story through WebSearch results or
+     another outlet. Egypt is a party to the GERD, Red Sea and Sudan disputes: report what these outlets say as Egypt's
+     or the outlet's claim (pill "መግለጫ" or "ሪፖርት"), never as fact; opinion columns are not news stories (use them only
+     to note an official Egyptian position they quote); always search for the Ethiopian federal response and lead with
+     it when one exists; no inflammatory wording.
 2. **Topic by topic** — one search each: Tigray/TPLF; Amhara/Fano; Afar; Oromia/OLA; Eritrea & Assab/Red Sea;
    **Sudan border / RSF / Gedaref / Blue Nile / al-Fashaga**; Egypt & GERD/Nile; Somalia/Somaliland/Djibouti; economy
    (birr, NBE, IMF, Eurobond, inflation); humanitarian (OCHA, WFP, IPC, IRC, HRW, Amnesty, CPJ); sport (athletics, EFF,
    Walia, Premier League, CAF); diplomacy (PM, MFA, AU visits and deals).
-3. **Statements about Ethiopia by others**: G7, EU/EEAS, UN Secretary-General / Security Council, AU Commission, IGAD,
+3. **Statements about Ethiopia by others** (Egypt's are often reported first by the Egyptian media above): G7, EU/EEAS, UN Secretary-General / Security Council, AU Commission, IGAD,
    US State Department, UK FCDO, Arab League, Egypt/Sudan/Eritrea foreign ministries, joint multi-country statements.
    Any foreign-government or multi-country statement naming Ethiopia inside the window is a slot 1–2 candidate.
 3b. **Social posts**: officials' statements and X posts from free sources (section 2b) AND the outlets' free Telegram mirrors of their Facebook posts (section 2c, `python3 tg.py`) — every edition.
