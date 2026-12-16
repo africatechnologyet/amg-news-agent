@@ -14,6 +14,7 @@ CHANNELS = {
     "thereporterethiopia": "The Reporter",
     "capitalethiopia": "Capital",
     "addisfortune": "Addis Fortune",
+    "meseretmedia": "Meseret Media (meseretmedia.org)",
     "tikvahethiopia": "Tikvah-Ethiopia (editor: most trusted source)",
 }
 UA = {"User-Agent": "Mozilla/5.0 (AMG news desk)"}
