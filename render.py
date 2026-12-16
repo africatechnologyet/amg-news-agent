@@ -1024,22 +1024,21 @@ def scene_intro():
     GPTS = sorted({(st['lon'], st['lat']) for st in STORIES} | {tuple(q[:2]) for st in STORIES for q in st.get('pins', [])})
     def frame(k):
         t = k / FPS; K = 1 - prog(t, dur - 0.55, 0.3); e = ease_io(t / dur)
+        ta = t + 1.5  # editor 16 Dec 2026: no black opening - title card is complete from the first frame (also the cover)
         glon = IM[0] - 75 * (1 - e); R = 430 + 140 * e
         f = globe_frame(glon, IM[1] + 4, R, 540, 1260, ['231'], 0.9)
         for j, (lo, la) in enumerate(GPTS):
             x, y, vis = globe_xy(lo, la, glon, IM[1] + 4, R, 540, 1260)
             p = prog(t, 0.6 + j * 0.22, 0.3)
             if p > 0 and vis > 0.05: pin(f, float(x), float(y), t + j * 0.3, p * K * min(1, float(vis) * 3))
-        p = prog(t, 0.05, 0.4); comp(f, E['brand'], 0, 180 + 20 * (1 - p), p * K)
-        p = prog(t, 0.1, 0.4); comp(f, E['date'], 0, 250 + 20 * (1 - p), p * K)
-        p = prog(t, 0.3, 0.45); el = E['l1']; comp(f, el, (W - el.shape[1]) / 2, 320 + 30 * (1 - p), p * K)
-        p = prog(t, 0.6, 0.45); el = E['l2']
+        p = prog(ta, 0.05, 0.4); comp(f, E['brand'], 0, 180 + 20 * (1 - p), p * K)
+        p = prog(ta, 0.1, 0.4); comp(f, E['date'], 0, 250 + 20 * (1 - p), p * K)
+        p = prog(ta, 0.3, 0.45); el = E['l1']; comp(f, el, (W - el.shape[1]) / 2, 320 + 30 * (1 - p), p * K)
+        p = prog(ta, 0.6, 0.45); el = E['l2']
         if p > 0: wv = max(1, int(el.shape[1] * p)); comp(f, el[:, :wv], (W - el.shape[1]) / 2, 520, K)
-        p = prog(t, 1.0, 0.4); comp(f, E['sub'], 0, 740, p * K)
+        p = prog(ta, 1.0, 0.4); comp(f, E['sub'], 0, 740, p * K)
         ex = prog(t, dur - 0.5, 0.35)
         if ex > 0: f = cv2.convertScaleAbs(f, alpha=1 - 0.3 * ex)
-        a = min(1, t / 0.25)
-        if a < 1: f = (f.astype(np.float32) * max(a, 0)).astype(np.uint8)
         draw_subs(f, SUBS, t)
         return f
     return frame, n
@@ -1066,8 +1065,10 @@ def scene_outro():
     IM = ED.get('intro_map', [38.5, 9.5, 34, ['231']])
     mapimg, P = render_map(*IM, dim=True); tx, ty = P(IM[0], IM[1])
     E = {}
-    E['l1'] = el_text("ለዛሬ በዚሁ አበቃን።", 96)
-    s, c = surf(W, 60); font(c, FB, 44); c.set_source_rgb(1, 1, 1); bt = "Africa Media Group"; c.move_to((W - tw(c, bt)) / 2, 44); show(c, bt); E['brand'] = to_np(s); E['l2'] = el_text("መልካም ጊዜ ይሁንላችሁ።", 96, box=True, padx=18)
+    op = [x.strip() for x in ED['narration']['outro'].split('።') if x.strip()]  # e.g. "ከአፍሪካ ሚዲያ ግሩፕ። መልካም ግዜ።"
+    OL1, OL2 = (op[0] + '።', ' '.join(op[1:]) + '።') if len(op) > 1 else ('', (op[0] + '።') if op else '')
+    E['l1'] = el_text(OL1, 96) if OL1 else None
+    s, c = surf(W, 60); font(c, FB, 44); c.set_source_rgb(1, 1, 1); bt = "Africa Media Group"; c.move_to((W - tw(c, bt)) / 2, 44); show(c, bt); E['brand'] = to_np(s); E['l2'] = el_text(OL2, 96, box=True, padx=18)
     s, c = surf(W, 280); font(c, FM, 26)
     rows = ["ምንጮች"] + ED["source_rows"] + [ED["date_long"]]
     for j, r in enumerate(rows):
@@ -1078,7 +1079,8 @@ def scene_outro():
         t = k / FPS; s = 0.8 + 0.3 * ease_io(t / dur)
         f = camera(mapimg, tx, ty, s, 540, 1250)
         f = (f.astype(np.float32) * 0.42).astype(np.uint8)
-        p = prog(t, 0.15, 0.45); el = E['l1']; comp(f, el, (W - el.shape[1]) / 2, 620 + 30 * (1 - p), p)
+        p = prog(t, 0.15, 0.45); el = E['l1']
+        if el is not None: comp(f, el, (W - el.shape[1]) / 2, 620 + 30 * (1 - p), p)
         p = prog(t, 0.5, 0.45); el = E['l2']
         if p > 0: wv = max(1, int(el.shape[1] * p)); comp(f, el[:, :wv], (W - el.shape[1]) / 2, 750)
         p = prog(t, 0.8, 0.5); comp(f, E['brand'], 0, 500 + 20 * (1 - p), p)
@@ -1093,8 +1095,7 @@ def scene_outro():
                 cv2.addWeighted(ov, 0.35 * (1 - q), f, 1 - 0.35 * (1 - q), 0, f)
         a = min(1, t / 0.2, (dur - t) / 0.6)
         if a < 1: f = (f.astype(np.float32) * max(a, 0)).astype(np.uint8)
-        draw_subs(f, SUBS, t)
-        return f
+        return f  # no subtitles after the news (editor, 16 Dec 2026)
     return frame, n
 
 def get_scene(name):

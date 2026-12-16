@@ -124,9 +124,10 @@ Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time),
 `intro_map` [lon, lat, span_deg, [iso_numeric ids]] (default [38.5, 9.5, 34, ["231"]]),
 `source_rows` (2–4 lines, outlet names in Amharic, joined with " · "), `source_urls` (list of URLs used),
 `narration` {intro, outro}. `subtitles` (default true): burns the narration in as Amharic subtitles, timed to the voice; set false to turn them off. Editor's standing rule: at most 2 words on screen at a time, box raised to y=1400 so the platform buttons/caption do not cover it (render.py SUBY / SUB_MAXW).
-- intro morning: "ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን። እንኳን ወደ አፍሪካ ሚዲያ ግሩፕ የጠዋት ዜና በሰላም መጣችሁ።"
-- intro evening: "ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን። እንኳን ወደ አፍሪካ ሚዲያ ግሩፕ የምሽት ዜና በሰላም መጣችሁ።"
-- outro (both editions, editor's choice): "ለዛሬ፣ በዚሁ አበቃን። መልካም ጊዜ ይሁንላችሁ።"
+- intro morning (editor, 16 Dec 2026 — short): "ከአፍሪካ ሚዲያ ግሩፕ የጠዋት ዜናዎች።"
+- intro evening (editor, 16 Dec 2026 — short): "ከአፍሪካ ሚዲያ ግሩፕ የምሽት ዜናዎች።"
+- outro (both editions, editor's choice, 16 Dec 2026): "ከአፍሪካ ሚዲያ ግሩፕ። መልካም ግዜ።" — the outro card shows these two lines and has NO subtitles.
+- The video opens directly on the full title card (no black opening frame; the first frame is the cover).
 
 Each story:
 | field | rule |
@@ -160,7 +161,7 @@ any repeat and the warning must be fixed before delivery.
 ## 4b. Write narration like a native Amharic news anchor
 The voice can only sound as native as the text. Write the narration the way an EBC/Fana anchor *speaks*, not as translated English:
 - Spoken broadcast Amharic (የዜና አቀራረብ). Short sentences; verb at the end; one idea per sentence.
-- Open the first story with a natural greeting only in the intro ("ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን።"); link stories with natural connectors: "በሌላ ዜና፣", "በተያያዘ፣", "በኢኮኖሚው ዘርፍ፣", "በመዲናችን አዲስ አበባ፣".
+- No greeting: the intro is only the short line above. Link stories with natural connectors: "በሌላ ዜና፣", "በተያያዘ፣", "በኢኮኖሚው ዘርፍ፣", "በመዲናችን አዲስ አበባ፣".
 - Attribution the Amharic way at the END of the sentence: "... መሆኑን አዲስ ስታንዳርድ ዘግቧል።", "... ሲሉ ገልጸዋል።", "... ብሏል።".
 - All numbers, percentages, dates and currencies written out in Amharic words; say "ብር", "የአሜሪካ ዶላር", "በመቶ".
 - Use Amharic names for places/institutions (የገንዘብ ሚኒስቴር, ብሔራዊ ባንክ). Avoid English words unless there is no common Amharic term; if used, spell them in Ge'ez as Ethiopians say them (ዩሮቦንድ, ኢንዴክስ).
