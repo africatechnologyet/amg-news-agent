@@ -57,7 +57,7 @@ news-agency photos (copyright and public-figure photo rules); free-licence place
 Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time), `region_label` ("ከኢትዮጵያ"),
 `intro_map` [lon, lat, span_deg, [iso_numeric ids]] (default [38.5, 9.5, 34, ["231"]]),
 `source_rows` (2–4 lines, outlet names in Amharic, joined with " · "), `source_urls` (list of URLs used),
-`narration` {intro, outro}. `subtitles` (default true): burns the narration in as Amharic subtitles, timed to the voice; set false to turn them off.
+`narration` {intro, outro}. `subtitles` (default true): burns the narration in as Amharic subtitles, timed to the voice; set false to turn them off. Editor's standing rule: at most 2 words on screen at a time, box raised to y=1400 so the platform buttons/caption do not cover it (render.py SUBY / SUB_MAXW).
 - intro morning: "ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን። እንኳን ወደ አፍሪካ ሚዲያ ግሩፕ የጠዋት ዜና በሰላም መጣችሁ።"
 - intro evening: "ጤና ይስጥልኝ፣ ውድ ተመልካቾቻችን። እንኳን ወደ አፍሪካ ሚዲያ ግሩፕ የምሽት ዜና በሰላም መጣችሁ።"
 - outro (both editions, editor's choice): "ለዛሬ፣ በዚሁ አበቃን። መልካም ጊዜ ይሁንላችሁ።"
