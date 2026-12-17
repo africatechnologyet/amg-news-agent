@@ -402,6 +402,7 @@ def globe_frame(lon0, lat0, R, cx, cy, hi=(), hi_a=1.0):
     return f
 
 _FXC = {}
+FX = {'grid': 1.0, 'sweep': 1.0, 'rings': 1.0, 'particles': 0.45, **ED.get('fx', {})}  # optional "fx" in edition.json: 0 = off
 def map_fx(f, t, px, py):
     """Modern motion layer over the map (editor, 17 Dec 2026): drifting tech grid, radar sweep and pulse rings
     from the story pin, floating light particles and a vignette. Computed at half resolution for speed."""
@@ -413,21 +414,24 @@ def map_fx(f, t, px, py):
         X, Y = np.meshgrid(np.linspace(-1, 1, W, dtype=np.float32), np.linspace(-1, 1, H, dtype=np.float32))
         vig = np.clip(1.18 - 0.5 * (X ** 2 + (Y - 0.2) ** 2), 0.5, 1.0)
         vig8 = cv2.merge([(vig * 255).astype(np.uint8)] * 3)
+        yv = np.linspace(0, 1, H, dtype=np.float32)[:, None] * H
+        scrim = (0.55 + 0.45 * np.clip(yv / 470, 0, 1) ** 1.5) * (1 - 0.28 * np.exp(-((yv - SUBY - 55) / 120) ** 2))  # headline + subtitle contrast
+        vig8 = cv2.multiply(vig8, cv2.merge([(np.repeat(scrim, W, 1) * 255).astype(np.uint8)] * 3), scale=1 / 255)
         fall = np.clip(1.25 - rad / 550, 0.15, 1)
-        _FXC[key] = (ang, rad, vig8, fall, np.random.default_rng(7).random((60, 4)))
+        _FXC[key] = (ang, rad, vig8, fall, np.random.default_rng(7).random((int(60 * FX['particles']), 4)))
     ang, rad, vig8, fall, parts = _FXC[key]
     d = np.mod(ang - ((t * 1.1) % (2 * np.pi) - np.pi), 2 * np.pi)
-    lum = np.exp(-d / 0.45) * np.clip(1 - rad / 450, 0, 1) * 36  # radar sweep wedge
+    lum = np.exp(-d / 0.45) * np.clip(1 - rad / 450, 0, 1) * 36 * FX['sweep']  # radar sweep wedge
     for k in range(3):  # expanding pulse rings
         q = (t * 0.55 + k / 3) % 1.0
-        lum += np.clip(1 - np.abs(rad - (20 + 260 * q)) / 2.5, 0, 1) * (1 - q) * 110
+        lum += np.clip(1 - np.abs(rad - (20 + 260 * q)) / 2.5, 0, 1) * (1 - q) * 110 * FX['rings']
     g = 36; off = (t * 9) % g  # drifting tech grid
-    grid = ((np.mod(np.arange(w2) + off, g) < 1)[None, :] | (np.mod(np.arange(h2) + off * 0.6, g) < 1)[:, None]) * fall * 16
+    grid = ((np.mod(np.arange(w2) + off, g) < 1)[None, :] | (np.mod(np.arange(h2) + off * 0.6, g) < 1)[:, None]) * fall * 16 * FX['grid']
     add = cv2.merge([lum * 0.3 + grid * 0.5, lum * 0.3 + grid * 0.45, lum + grid])
     f = cv2.add(f, cv2.resize(np.clip(add, 0, 255).astype(np.uint8), (W, H), interpolation=cv2.INTER_LINEAR))
     f = cv2.multiply(f, vig8, scale=1 / 255)
     for x0, y0, s0, b0 in parts:  # floating light particles
-        if b0 > 0.3:
+        if True:
             x = int((x0 * W + 25 * math.sin(t * 0.6 + s0 * 9)) % W); y = int((y0 * H - t * (14 + 30 * s0)) % H)
             cv2.circle(f, (x, y), 1 + int(2 * s0), (200, 200, 255), -1, cv2.LINE_AA)
     return f
@@ -936,6 +940,17 @@ def el_hook(text):
     return to_np(s)
 HOOK_IMG = el_hook(ED['hook']) if (ED.get('hook') and HOOK_OPEN) else None  # editor 16 Dec 2026 (research report): no intro scene - open on story 1
 
+def locator_card(st):
+    """Close-up locator map for the picture card ("pic": "map"): used when no related clip or photo exists."""
+    mm, PP = render_map(st['lon'], st['lat'], max(4.0, st['span'] * 0.75), st['hi'])
+    x, y = PP(st['lon'], st['lat']); cw, ch = 1152, 648
+    x0 = int(min(max(x - cw / 2, 0), mm.shape[1] - cw)); y0 = int(min(max(y - ch / 2, 0), mm.shape[0] - ch))
+    im = mm[y0:y0 + ch, x0:x0 + cw].copy(); px, py = int(x - x0), int(y - y0)
+    for r_, a_ in ((90, 0.25), (55, 0.45)):
+        ov = im.copy(); cv2.circle(ov, (px, py), r_, (60, 50, 230), 3, cv2.LINE_AA); cv2.addWeighted(ov, a_, im, 1 - a_, 0, im)
+    cv2.circle(im, (px, py), 17, (255, 255, 255), 4, cv2.LINE_AA); cv2.circle(im, (px, py), 11, (45, 35, 225), -1, cv2.LINE_AA)
+    return im
+
 def scene_story(i, frames=None):
     st = STORIES[i]; n = int(DURS[str(i)] * FPS)
     T0 = 2.3 if (i == 0 and HOOK_OPEN) else 0.0  # first story starts with headline, card and pin already on screen
@@ -947,6 +962,11 @@ def scene_story(i, frames=None):
     px_, py_ = P(plon, plat); dx, dy = px_ - tx, py_ - ty; dist = math.hypot(dx, dy)
     if dist < 160:  # same place as last story: still make a short camera move
         dx, dy = -260.0, 220.0; dist = math.hypot(dx, dy)
+    FAR = prev is not None and math.hypot(plon - st['lon'], plat - st['lat']) > 12 and not st.get('global')  # long jump: travel over the globe
+    NXT = STORIES[i + 1] if i + 1 < len(STORIES) else None
+    SEND = None if (NXT is None or NXT.get('global') or st.get('global')) else min(1.0, max(0.3, 0.68 * st['span'] / NXT['span']))  # end framing = next scene's first framing
+    RG = lambda span: (W / span) * (180 / math.pi) * 0.68  # globe radius showing the same scale as the map at zoom 0.68
+    if FAR: dx, dy = 0.0, 0.0
     MAXF = 520.0  # beyond this the zoomed-out, tilted view runs off the drawn map (black void)
     if dist > MAXF: dx, dy = dx * MAXF / dist, dy * MAXF / dist
     nxt = STORIES[i + 1]['tag'] if i + 1 < len(STORIES) else "ማጠቃለያ"
@@ -959,9 +979,12 @@ def scene_story(i, frames=None):
         E['pframe'] = el_picframe(st.get('video_credit', st['cap'])); PIC = None
     elif st.get('photo_path'):  # real news picture (free licence, credited on the card)
         import photos; PIC = photos.to_card(st['photo_path']); E['pframe'] = el_picframe(st.get('photo_credit', st['cap']))
+    elif st.get('pic') == 'map': E['pframe'] = el_picframe(st['cap']); PIC = locator_card(st)
     else: E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt'))
     QC = el_quote(st['quote']) if st.get('quote') else None
     E['src'] = el_source(st); E['loc'] = el_loc(*st['loc'])
+    s_, c_ = surf(360, 34); font(c_, FM, 19); c_.set_source_rgba(1, 1, 1, 0.75)
+    spaced(c_, 4, 24, f"{abs(st['lat']):.2f}°{'N' if st['lat'] >= 0 else 'S'}  {abs(st['lon']):.2f}°{'E' if st['lon'] >= 0 else 'W'}", 2); E['coord'] = to_np(s_)
     FL = draw_flag(str(st.get('flag', (st.get('hi') or [''])[0])))
     NSZ = 170
     if st['num']:
@@ -980,9 +1003,20 @@ def scene_story(i, frames=None):
         if GLOBAL:
             gp = ease_io(t / FLY); R = 380 + 120 * gp + 12 * t / dur
             return globe_frame(st['lon'] - 40 * (1 - gp) + 2.5 * t / dur, st['lat'], R, PINX, PINY - 260, st['hi'], prog(t, INK0, INK1 - INK0))
-        fp = ease_io(t / FLY)
+        fp = ease_io(max(0.0, t - FLY + 0.2) / 0.9) if FAR else ease_io(t / FLY)
+        if FAR and t < FLY + 0.3:
+            gp = ease_io(min(t / FLY, 1)); Rg = (RG(prev['span']) * (1 - gp) + RG(st['span']) * gp) * (1 - 0.7 * math.sin(math.pi * gp))
+            g = globe_frame(plon + (st['lon'] - plon) * gp, plat + (st['lat'] - plat) * gp, Rg, PINX, PINY, st['hi'], gp)
+            if t < FLY - 0.2: return g
         cx, cy = tx + dx * (1 - fp) + 14 * math.sin(t * 0.35), ty + dy * (1 - fp) + 9 * math.sin(t * 0.27 + 1)  # never fully still
         sc = 0.68 + 0.32 * fp + 0.07 * (t / dur)
+        if SEND is not None:  # last 0.6 s: pull back to the framing the next story starts from (no cut to black)
+            e2 = ease_io(min(max((t - (dur - 0.6)) / 0.6, 0), 1)); sc = sc * (1 - e2) + SEND * e2
+        if FAR and t < FLY + 0.3:
+            m_ = base_map(t, cx, cy, sc); a_ = min(max((t - FLY + 0.2) / 0.5, 0), 1)
+            return cv2.addWeighted(g, 1 - a_, m_, a_, 0)
+        return base_map(t, cx, cy, sc)
+    def base_map(t, cx, cy, sc):
         if t >= INK1: return camera(mapimg, cx, cy, sc, PINX, PINY)
         a = camera(plain, cx, cy, sc, PINX, PINY)
         if t <= INK0: return a
@@ -1021,12 +1055,13 @@ def scene_story(i, frames=None):
                 qh, qw = QC.shape[:2]; qs = min(1.55, (CW if not st['num'] else CW - 360) / qw); qcx = W / 2 if not st['num'] else CX + (CW - 350) / 2
                 comp(f, QC, qcx - qw / 2, CY + (CH + 46 - qh) / 2, op * K, sc * qs)
             else:
-                comp(f, E['pframe'], CX, CY, op * K, sc, blur=True)
+                yo = 240 * (1 - op) ** 2  # rises up out of the map
+                comp(f, E['pframe'], CX, CY + yo, op * K, sc, blur=True)
                 if sc > 0.98: shimmer(f, CX + 4, CY + 4, CW + 4, CH + 50, 18, t, op * K)
                 bob = 6 * math.sin(t * 2.1)
                 if CLIP: pf = np.dstack([cv2.resize(CLIP[int((t - T_CARD) * 15) % len(CLIP)], (CW, CH), interpolation=cv2.INTER_LINEAR), np.full((CH, CW), 255, np.uint8)])
                 else: pf = pic_frame(PIC, t, dur)
-                comp(f, pf, CX + 6 + (1 - sc) * CW / 2, CY + 6 + bob + (1 - sc) * (CH + 46) / 2, op * K, sc)
+                comp(f, pf, CX + 6 + (1 - sc) * CW / 2, CY + 6 + yo + bob + (1 - sc) * (CH + 46) / 2, op * K, sc)
         if st['num'] and t > T_NUM:
             pre, val, suf, _ = st['num']; p = prog(t, T_NUM, 1.0)
             txt = f"{pre}{val * p:.1f}{suf}" if isinstance(val, float) else f"{pre}{int(round(val * p)):,}{suf}"
@@ -1053,12 +1088,13 @@ def scene_story(i, frames=None):
             lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], PINX - 40, ly, lo * K, ls, blur=True)
         so, ss = pop_in(t, T_SRC, 0.45); SRCY = CY + CH + 46 + 26; comp(f, E['src'], CX + 2, SRCY, so * K, ss, blur=True)
         if so > 0.9: shimmer(f, CX + 6, SRCY + 4, CW, E['src'].shape[0] - 10, 18, t + 1.3, so * K)
-        if ex > 0:  # story outro: push-in zoom, crimson light sweep, dip
-            z = 1 + 0.10 * ex * ex; cw, ch = int(W / z), int(H / z)
-            f = cv2.resize(f[(H - ch) // 2:(H - ch) // 2 + ch, (W - cw) // 2:(W - cw) // 2 + cw], (W, H), interpolation=cv2.INTER_LINEAR)
-            f = sweep(f, ex); f = cv2.convertScaleAbs(f, alpha=1 - 0.35 * ex)
-        if t < 0.4: f = cv2.convertScaleAbs(f, alpha=0.7 + 0.3 * ease(t / 0.4))  # match the dimmed end of the previous scene
-        if t < 0.45: f = sweep(f, t / 0.45)  # transition: crimson light sweep across the cut
+        if not GLOBAL and QC is None and not PEOPLE:  # thin red connector: picture card -> place label -> pin
+            y1 = SRCY + E['src'].shape[0] - 4; y2 = PINY - 175 - E['loc'].shape[0]; lp2 = prog(t, T_SRC + 0.2, 0.5)
+            if y2 > y1 and lp2 > 0:
+                ov = f.copy(); cv2.line(ov, (W // 2, y1), (W // 2, int(y1 + (y2 - y1) * lp2)), (60, 50, 225), 2, cv2.LINE_AA)
+                cv2.addWeighted(ov, 0.75 * K, f, 1 - 0.75 * K, 0, f)
+        if p > 0 and not GLOBAL: comp(f, E['coord'], PINX + 30, PINY + 14, p * K * 0.9)
+        # editor 17 Dec 2026: continuous map journey - no dip/sweep between stories; the camera itself carries the cut
         if i == 0 and HOOK_IMG is not None and t - T0 < 3.0:  # hook line over the first 3 seconds
             a = min(1.0, (3.0 - (t - T0)) / 0.4)
             comp(f, HOOK_IMG, (W - HOOK_IMG.shape[1]) / 2, 1290, a)
@@ -1081,10 +1117,14 @@ def scene_intro():
     def frame(k):
         t = k / FPS; K = 1 - prog(t, dur - 0.55, 0.3); e = ease_io(t / dur)
         ta = t + 1.5  # editor 16 Dec 2026: no black opening - title card is complete from the first frame (also the cover)
-        glon = IM[0] - 75 * (1 - e); R = 430 + 140 * e
-        f = globe_frame(glon, IM[1] + 4, R, 540, 1260, ['231'], 0.9)
+        glon = IM[0] - 75 * (1 - e); R = 430 + 140 * e; glat = IM[1] + 4; gcy = 1260
+        q = ease_io(min(max((t - (dur - 0.9)) / 0.9, 0), 1))  # last 0.9 s: dive into Ethiopia, where story 1's camera starts
+        if q > 0:
+            R = R * (1 - q) + (W / STORIES[0]['span']) * (180 / math.pi) * 0.68 * q; glon = glon * (1 - q) + IM[0] * q
+            glat = glat * (1 - q) + IM[1] * q; gcy = gcy * (1 - q) + PINY * q
+        f = globe_frame(glon, glat, R, 540, gcy, ['231'], 0.9)
         for j, (lo, la) in enumerate(GPTS):
-            x, y, vis = globe_xy(lo, la, glon, IM[1] + 4, R, 540, 1260)
+            x, y, vis = globe_xy(lo, la, glon, glat, R, 540, gcy)
             p = prog(t, 0.6 + j * 0.22, 0.3)
             if p > 0 and vis > 0.05: pin(f, float(x), float(y), t + j * 0.3, p * K * min(1, float(vis) * 3))
         p = prog(ta, 0.05, 0.4); comp(f, E['brand'], 0, 180 + 20 * (1 - p), p * K)
@@ -1093,8 +1133,6 @@ def scene_intro():
         p = prog(ta, 0.6, 0.45); el = E['l2']
         if p > 0: wv = max(1, int(el.shape[1] * p)); comp(f, el[:, :wv], (W - el.shape[1]) / 2, 520, K)
         p = prog(ta, 1.0, 0.4); comp(f, E['sub'], 0, 740, p * K)
-        ex = prog(t, dur - 0.5, 0.35)
-        if ex > 0: f = cv2.convertScaleAbs(f, alpha=1 - 0.3 * ex)
         draw_subs(f, SUBS, t)
         return f
     return frame, n

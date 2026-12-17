@@ -29,7 +29,7 @@ def check(ed):
         elif s["hi"][0] not in FLAG_IDS: w.append(f"story {i}: no flag drawing for {s['hi'][0]}, pin shown without a flag")
         if not (-180 <= float(s["lon"]) <= 180 and -70 <= float(s["lat"]) <= 75): raise ValueError(f"story {i}: bad lon/lat")
         s["span"] = min(max(float(s["span"]), 4), 120)
-        if s.get("pic") not in PIC_KINDS:
+        if s.get("pic") not in PIC_KINDS and s.get("pic") != "map":  # "map" = close-up locator map card
             w.append(f"story {i}: pic '{s.get('pic')}' unknown, using 'debt'"); s["pic"] = "debt"
         s.setdefault("cap", s["tag"])
         for k, lim in (("l1", 24), ("l2", 24)):
@@ -66,7 +66,7 @@ def check(ed):
         if s.get("quote") or s.get("people"): continue  # cards with their own content are unique
         if s.get("video"): key = "video " + _j.dumps(s["video"], sort_keys=True)
         elif s.get("photo"): key = "photo " + _j.dumps(s["photo"], sort_keys=True)
-        else: key = "illustration '" + s["pic"] + "'"
+        else: key = (f"map {s['lon']},{s['lat']}" if s['pic'] == 'map' else "illustration '" + s['pic'] + "'")
         if key in seen: w.append(f"story {i}: same picture as story {seen[key]} ({key}) - give each story a different video/photo/pic")
         else: seen[key] = i
     return ed, w
