@@ -401,6 +401,37 @@ def globe_frame(lon0, lat0, R, cx, cy, hi=(), hi_a=1.0):
     f[by0:by1, bx0:bx1] = np.clip(sub * np.where(sph, shade, 1) + spec[..., None] * np.float32([18, 18, 22]), 0, 255).astype(np.uint8)
     return f
 
+_FXC = {}
+def map_fx(f, t, px, py):
+    """Modern motion layer over the map (editor, 17 Dec 2026): drifting tech grid, radar sweep and pulse rings
+    from the story pin, floating light particles and a vignette. Computed at half resolution for speed."""
+    h2, w2 = H // 2, W // 2; cx, cy = px / 2, py / 2
+    key = (int(px), int(py))
+    if key not in _FXC:
+        yy, xx = np.mgrid[0:h2, 0:w2].astype(np.float32)
+        ang = np.arctan2(yy - cy, xx - cx); rad = np.hypot(xx - cx, yy - cy)
+        X, Y = np.meshgrid(np.linspace(-1, 1, W, dtype=np.float32), np.linspace(-1, 1, H, dtype=np.float32))
+        vig = np.clip(1.18 - 0.5 * (X ** 2 + (Y - 0.2) ** 2), 0.5, 1.0)
+        vig8 = cv2.merge([(vig * 255).astype(np.uint8)] * 3)
+        fall = np.clip(1.25 - rad / 550, 0.15, 1)
+        _FXC[key] = (ang, rad, vig8, fall, np.random.default_rng(7).random((60, 4)))
+    ang, rad, vig8, fall, parts = _FXC[key]
+    d = np.mod(ang - ((t * 1.1) % (2 * np.pi) - np.pi), 2 * np.pi)
+    lum = np.exp(-d / 0.45) * np.clip(1 - rad / 450, 0, 1) * 36  # radar sweep wedge
+    for k in range(3):  # expanding pulse rings
+        q = (t * 0.55 + k / 3) % 1.0
+        lum += np.clip(1 - np.abs(rad - (20 + 260 * q)) / 2.5, 0, 1) * (1 - q) * 110
+    g = 36; off = (t * 9) % g  # drifting tech grid
+    grid = ((np.mod(np.arange(w2) + off, g) < 1)[None, :] | (np.mod(np.arange(h2) + off * 0.6, g) < 1)[:, None]) * fall * 16
+    add = cv2.merge([lum * 0.3 + grid * 0.5, lum * 0.3 + grid * 0.45, lum + grid])
+    f = cv2.add(f, cv2.resize(np.clip(add, 0, 255).astype(np.uint8), (W, H), interpolation=cv2.INTER_LINEAR))
+    f = cv2.multiply(f, vig8, scale=1 / 255)
+    for x0, y0, s0, b0 in parts:  # floating light particles
+        if b0 > 0.3:
+            x = int((x0 * W + 25 * math.sin(t * 0.6 + s0 * 9)) % W); y = int((y0 * H - t * (14 + 30 * s0)) % H)
+            cv2.circle(f, (x, y), 1 + int(2 * s0), (200, 200, 255), -1, cv2.LINE_AA)
+    return f
+
 def link_arc(f, x1, y1, x2, y2, p, col=(255, 255, 255)):
     if p <= 0: return
     L_ = max(math.hypot(x2 - x1, y2 - y1), 1); nx_, ny_ = (y2 - y1) / L_, -(x2 - x1) / L_  # bend sideways (perpendicular)
@@ -974,6 +1005,7 @@ def scene_story(i, frames=None):
                 f = cv2.addWeighted(cv2.addWeighted(base(t - d), 0.5, base(t + d), 0.5, 0), 0.6, base(t), 0.4, 0)
             else: f = base(t)
         else: f = base(t)
+        if not GLOBAL: f = map_fx(f, t, PINX, PINY)
         ex = prog(t, dur - 0.5, 0.5); K = 1 - ex  # exit: everything fades, map dims, next story flies in
         # top bar
         sw = prog(t, dur - 1.4, 0.3)
@@ -1105,7 +1137,7 @@ def scene_outro():
     def frame(k):
         t = k / FPS; s = 0.8 + 0.3 * ease_io(t / dur)
         f = camera(mapimg, tx, ty, s, 540, 1250)
-        f = (f.astype(np.float32) * 0.42).astype(np.uint8)
+        f = (f.astype(np.float32) * 0.42).astype(np.uint8); f = map_fx(f, t, 540, 1250)
         p = prog(t, 0.15, 0.45); el = E['l1']
         if el is not None: comp(f, el, (W - el.shape[1]) / 2, 620 + 30 * (1 - p), p)
         p = prog(t, 0.5, 0.45); el = E['l2']
@@ -1121,7 +1153,7 @@ def scene_outro():
                 q = (t - TAP + 0.1) / 0.6; ov = f.copy()
                 cv2.circle(ov, (W // 2 + 255, 1330 + 70), int(20 + 70 * q), (255, 255, 255), -1, cv2.LINE_AA)
                 cv2.addWeighted(ov, 0.35 * (1 - q), f, 1 - 0.35 * (1 - q), 0, f)
-        a = min(1, t / 0.2, (dur - t) / 0.6)
+        a = min(1, t / 0.2)  # no fade-out: the video ends on the outro card, not black (editor, 17 Dec 2026)
         if a < 1: f = (f.astype(np.float32) * max(a, 0)).astype(np.uint8)
         return f  # no subtitles after the news (editor, 16 Dec 2026)
     return frame, n
