@@ -1,5 +1,5 @@
 """Narration: ElevenLabs API (needs ELEVENLABS_API_KEY and network access to api.elevenlabs.io); falls back to offline espeak-ng Amharic."""
-import os, json, subprocess, urllib.request, urllib.error, wave, ctypes
+import os, json, base64, subprocess, urllib.request, urllib.error, wave, ctypes
 import numpy as np
 VOICE_ID = os.environ.get("AMG_VOICE_ID", "RICX2eZrynfIVzQW9IWC")  # AMG Narrator Native
 API = "https://api.elevenlabs.io/v1"
@@ -71,7 +71,13 @@ def tts_eleven(lines, outdir, key):
                     "apply_text_normalization": "off"}
             for attempt in range(2):
                 try:
-                    audio = _req(f"{API}/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body, key); break
+                    try:  # word-level timings for subtitles (falls back to the plain request)
+                        js = json.loads(_req(f"{API}/text-to-speech/{VOICE_ID}/with-timestamps?output_format=mp3_44100_128", body, key))
+                        audio = base64.b64decode(js["audio_base64"]); al = js.get("alignment") or {}
+                    except urllib.error.HTTPError as e2:
+                        if e2.code == 401: raise
+                        audio = _req(f"{API}/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body, key); al = {}
+                    break
                 except urllib.error.HTTPError as e:
                     err = f"HTTP {e.code}: {e.read()[:300]!r}"
                     if e.code == 401: raise RuntimeError(err)
@@ -80,11 +86,29 @@ def tts_eleven(lines, outdir, key):
             if audio: models = [model]; break
         if not audio: raise RuntimeError(err)
         mp3 = os.path.join(outdir, f"v_{name}.mp3"); open(mp3, "wb").write(audio)
-        _trim(mp3, os.path.join(outdir, f"voice_{name}.wav"))
+        words = _words(al)
+        cut = max(0.0, words[0][0] - 0.05) if words else None
+        _trim(mp3, os.path.join(outdir, f"voice_{name}.wav"), cut)
+        if words: json.dump([[a - cut, b - cut] for a, b in words], open(os.path.join(outdir, f"voice_{name}.align.json"), "w"))
     print("ElevenLabs model:", models[0])
     return "elevenlabs:" + models[0]
 
-def _trim(src, dst):
+def _words(al):
+    """[(start, end)] per spoken word from ElevenLabs character alignment."""
+    ch, st, en = al.get("characters") or [], al.get("character_start_times_seconds") or [], al.get("character_end_times_seconds") or []
+    out, cur = [], None
+    for c, a, b in zip(ch, st, en):
+        if c.isspace():
+            if cur: out.append(cur); cur = None
+        elif cur is None: cur = [a, b]
+        else: cur[1] = b
+    if cur: out.append(cur)
+    return out
+
+def _trim(src, dst, cut=None):
+    if cut is not None:  # exact lead cut (keeps word timings valid), then trailing silence as before
+        af = f"atrim=start={cut:.3f},asetpts=PTS-STARTPTS,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse,afade=t=in:d=0.02"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-af", af, "-ar", "44100", "-ac", "1", dst], check=True); return
     af = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse,afade=t=in:d=0.02"
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-af", af, "-ar", "44100", "-ac", "1", dst], check=True)
 
@@ -183,7 +207,7 @@ def make_voice(lines, outdir):
     """Synthesize each line once; identical text + voice settings are reused from the cache on rebuilds (saves credits and time)."""
     import hashlib, shutil
     lines = {k: (spoken(*t) if isinstance(t, tuple) else spoken(t)) for k, t in lines.items()}
-    route = "|".join(os.environ.get(x, "") for x in ("AMG_VOICE_ID", "AMG_MODEL", "AMG_STABILITY", "AMG_ADDIS_VOICE")) + "|speed=" + os.environ.get("AMG_SPEED", "1.12") + \
+    route = "|".join(os.environ.get(x, "") for x in ("AMG_VOICE_ID", "AMG_MODEL", "AMG_STABILITY", "AMG_ADDIS_VOICE")) + "|speed=" + os.environ.get("AMG_SPEED", "1.12") + "|align1" + \
             "|" + "".join("1" if os.environ.get(x) else "0" for x in ("ELEVENLABS_API_KEY", "ADDIS_API_KEY", "AZURE_SPEECH_KEY"))
     os.makedirs(CACHE, exist_ok=True)
     hk = {n: hashlib.sha1((route + "|" + t).encode()).hexdigest() for n, t in lines.items()}
@@ -194,10 +218,12 @@ def make_voice(lines, outdir):
         if not label.startswith("espeak"):
             for n in todo:
                 shutil.copy(os.path.join(outdir, f"voice_{n}.wav"), os.path.join(CACHE, hk[n] + ".wav"))
+                if os.path.exists(os.path.join(outdir, f"voice_{n}.align.json")): shutil.copy(os.path.join(outdir, f"voice_{n}.align.json"), os.path.join(CACHE, hk[n] + ".align.json"))
                 open(os.path.join(CACHE, hk[n] + ".txt"), "w").write(label)
     for n in lines:
         if n not in todo:
             shutil.copy(os.path.join(CACHE, hk[n] + ".wav"), os.path.join(outdir, f"voice_{n}.wav"))
+            if os.path.exists(os.path.join(CACHE, hk[n] + ".align.json")): shutil.copy(os.path.join(CACHE, hk[n] + ".align.json"), os.path.join(outdir, f"voice_{n}.align.json"))
             label = label or open(os.path.join(CACHE, hk[n] + ".txt")).read()
     if len(todo) < len(lines): print(f"voice cache: reused {len(lines) - len(todo)} of {len(lines)} lines")
     tempo = float(os.environ.get("AMG_TEMPO", "1.12"))  # social-media pace: speed up without changing the voice's pitch
@@ -205,6 +231,8 @@ def make_voice(lines, outdir):
         for n in lines:
             p = os.path.join(outdir, f"voice_{n}.wav"); q = p + ".t.wav"
             subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", p, "-af", f"atempo={tempo}", q], check=True); os.replace(q, p)
+            ap = os.path.join(outdir, f"voice_{n}.align.json")
+            if os.path.exists(ap): json.dump([[a / tempo, b / tempo] for a, b in json.load(open(ap))], open(ap, "w"))
     return label
 
 def length(path):

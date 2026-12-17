@@ -240,7 +240,7 @@ def sat_base(lon0, lat0, ppd):
     lonL, lonR = lon0 - MAPL / ppd, lon0 + (MAPW - MAPL) / ppd
     yT, yB = merc(lat0) + MAPT / ppd, merc(lat0) - (MAPH - MAPT) / ppd
     bbox = f"{lonL * k:.0f},{yB * k:.0f},{lonR * k:.0f},{yT * k:.0f}"
-    fn = os.path.join(WORK, "sat_" + hashlib.md5(bbox.encode()).hexdigest()[:12] + ".jpg")
+    fn = os.path.join(MAPCACHE, "sat_" + hashlib.md5(bbox.encode()).hexdigest()[:12] + ".jpg")
     if not os.path.exists(fn):
         url = ("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=VIIRS_Black_Marble"
                f"&STYLES=&CRS=EPSG:3857&BBOX={bbox}&WIDTH={MAPW // 2}&HEIGHT={MAPH // 2}&FORMAT=image/jpeg")
@@ -258,7 +258,24 @@ def sat_base(lon0, lat0, ppd):
     warm = np.float32([120, 200, 255])
     return np.clip(base * (1 - lights) + (img * 0.6 + warm * 0.6) * lights, 0, 255)
 
+MAPCACHE = os.path.expanduser(os.environ.get("AMG_MAP_CACHE", "~/.cache/amg_maps")); os.makedirs(MAPCACHE, exist_ok=True)
 def render_map(lon0, lat0, span, hi, dim=False, with_plain=False):
+    """Disk-cached map render: shared by all scene processes and later builds; refreshes when the map code changes."""
+    import hashlib, inspect
+    key = hashlib.md5(repr((round(lon0, 4), round(lat0, 4), round(span, 4), sorted(map(str, hi)), dim, with_plain, SAT,
+                            inspect.getsource(_render_map), inspect.getsource(sat_base))).encode()).hexdigest()
+    fn = os.path.join(MAPCACHE, key + ".npz"); ppd = W / span; y0 = merc(lat0)
+    def P(lon, lat): return MAPL + (lon - lon0) * ppd, MAPT - (merc(lat) - y0) * ppd
+    try:
+        z = np.load(fn); return (z["a"], P, z["b"]) if with_plain else (z["a"], P)
+    except Exception: pass
+    res = _render_map(lon0, lat0, span, hi, dim, with_plain)
+    try:
+        tmp = fn + f".{os.getpid()}.npz"; np.savez(tmp, a=res[0], b=res[2] if with_plain else np.zeros(1)); os.replace(tmp, fn)
+    except Exception: pass
+    return res
+
+def _render_map(lon0, lat0, span, hi, dim=False, with_plain=False):
     ppd = W / span; y0 = merc(lat0)
     def P(lon, lat): return MAPL + (lon - lon0) * ppd, MAPT - (merc(lat) - y0) * ppd
     vis_lo = (MAPW / ppd) / 2 + 30
@@ -875,10 +892,18 @@ def make_subs(name, text):
     if not SUBS_ON or not L or not text: return []
     ch = sub_chunks(text, 44); allw = [w_ for c in ch for w_ in c.split()]
     tot = sum(_wt(w_) for w_ in allw); t, out = VOFF, []
+    try: AL = json.load(open(os.path.join(WORK, f"voice_{name}.align.json")))
+    except Exception: AL = None
+    if not AL or len(AL) != len(allw): AL = None  # words do not line up: keep proportional timing
+    k = 0
     for c in ch:
         imgs, words, line = el_sub_states(c), c.split(), []
         for w_, img in zip(words, imgs):
-            d = L * _wt(w_) / tot; line.append((t, t + d, img)); t += d
+            if AL:  # measured word timing from the narration itself
+                t0_ = VOFF + AL[k][0]; t1_ = VOFF + (AL[k + 1][0] if k + 1 < len(AL) else AL[k][1]); line.append((t0_, max(t1_, t0_ + 0.08), img))
+            else:
+                d = L * _wt(w_) / tot; line.append((t, t + d, img)); t += d
+            k += 1
         out.append((line[0][0], line[-1][1], line))
     res = SubList(out)
     try:  # loudness envelope of the narration (30 per second) for the live waveform
@@ -940,6 +965,18 @@ def el_hook(text):
     return to_np(s)
 HOOK_IMG = el_hook(ED['hook']) if (ED.get('hook') and HOOK_OPEN) else None  # editor 16 Dec 2026 (research report): no intro scene - open on story 1
 
+def journey(a, b):
+    """Camera hand-off a -> b, computed identically by both scenes so the cut is invisible.
+    Returns (start zoom of b, end zoom of a, far). Zoom is kept high enough that the tilted view never leaves the drawn map;
+    moves the flat map cannot hold (far) travel over the globe instead."""
+    if a is None or b is None or a.get('global') or b.get('global'): return 0.68, None, False
+    ppd = W / b['span']; ax = abs(a['lon'] - b['lon']) * ppd; ay = abs(merc(a['lat']) - merc(b['lat'])) * ppd
+    far = ax > 1000 or ay > 1150
+    s0 = max(0.68, 560.0 / max(1200.0 - ax, 200.0), 0.68 * b['span'] / a['span'])
+    return min(s0, 1.6), s0 * a['span'] / b['span'], far
+
+def far_jump(a, b): return journey(a, b)[2]
+
 def locator_card(st):
     """Close-up locator map for the picture card ("pic": "map"): used when no related clip or photo exists."""
     mm, PP = render_map(st['lon'], st['lat'], max(4.0, st['span'] * 0.75), st['hi'])
@@ -962,13 +999,14 @@ def scene_story(i, frames=None):
     px_, py_ = P(plon, plat); dx, dy = px_ - tx, py_ - ty; dist = math.hypot(dx, dy)
     if dist < 160:  # same place as last story: still make a short camera move
         dx, dy = -260.0, 220.0; dist = math.hypot(dx, dy)
-    FAR = prev is not None and math.hypot(plon - st['lon'], plat - st['lat']) > 12 and not st.get('global')  # long jump: travel over the globe
+    S0 = journey(prev if prev else {'lon': plon, 'lat': plat, 'span': ED.get('intro_map', [0, 0, 34])[2]}, st)[0]  # start zoom (matches the previous end)
+    FAR = far_jump(prev, st)  # long jump: travel over the globe (same rule on both sides of the cut)
     NXT = STORIES[i + 1] if i + 1 < len(STORIES) else None
-    SEND = None if (NXT is None or NXT.get('global') or st.get('global')) else min(1.0, max(0.3, 0.68 * st['span'] / NXT['span']))  # end framing = next scene's first framing
+    NFAR = far_jump(st, NXT)  # next story is far: zoom out onto the globe before the cut
+    SEND = None if (NXT is None or NFAR or NXT.get('global') or st.get('global')) else journey(st, NXT)[1]  # end framing = next scene's first framing
     RG = lambda span: (W / span) * (180 / math.pi) * 0.68  # globe radius showing the same scale as the map at zoom 0.68
     if FAR: dx, dy = 0.0, 0.0
-    MAXF = 520.0  # beyond this the zoomed-out, tilted view runs off the drawn map (black void)
-    if dist > MAXF: dx, dy = dx * MAXF / dist, dy * MAXF / dist
+    # (no clamp: journey() keeps the zoom high enough for the whole move, far moves use the globe)
     nxt = STORIES[i + 1]['tag'] if i + 1 < len(STORIES) else "ማጠቃለያ"
     E = dict(top=el_topbar(i, st['tag']), topn=el_topbar(i, nxt, True))
     s1 = fit_size(st['l1'], 78, 960); s2 = fit_size(st['l2'], 78, 960); sz = min(s1, s2)
@@ -982,9 +1020,9 @@ def scene_story(i, frames=None):
     elif st.get('pic') == 'map': E['pframe'] = el_picframe(st['cap']); PIC = locator_card(st)
     else: E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt'))
     QC = el_quote(st['quote']) if st.get('quote') else None
-    E['src'] = el_source(st); E['loc'] = el_loc(*st['loc'])
-    s_, c_ = surf(360, 34); font(c_, FM, 19); c_.set_source_rgba(1, 1, 1, 0.75)
-    spaced(c_, 4, 24, f"{abs(st['lat']):.2f}°{'N' if st['lat'] >= 0 else 'S'}  {abs(st['lon']):.2f}°{'E' if st['lon'] >= 0 else 'W'}", 2); E['coord'] = to_np(s_)
+    CO = f"{abs(st['lat']):.2f}°{'N' if st['lat'] >= 0 else 'S'} {abs(st['lon']):.2f}°{'E' if st['lon'] >= 0 else 'W'}"
+    E['src'] = el_source(st); E['loc'] = el_loc(st['loc'][0], (st['loc'][1] + " · " if len(st['loc']) > 1 and st['loc'][1] else "") + CO)
+
     FL = draw_flag(str(st.get('flag', (st.get('hi') or [''])[0])))
     NSZ = 170
     if st['num']:
@@ -1005,18 +1043,25 @@ def scene_story(i, frames=None):
             return globe_frame(st['lon'] - 40 * (1 - gp) + 2.5 * t / dur, st['lat'], R, PINX, PINY - 260, st['hi'], prog(t, INK0, INK1 - INK0))
         fp = ease_io(max(0.0, t - FLY + 0.2) / 0.9) if FAR else ease_io(t / FLY)
         if FAR and t < FLY + 0.3:
-            gp = ease_io(min(t / FLY, 1)); Rg = (RG(prev['span']) * (1 - gp) + RG(st['span']) * gp) * (1 - 0.7 * math.sin(math.pi * gp))
+            gp = ease_io(min(t / FLY, 1)); Rg = (RG(prev['span']) * (1 - gp) + RG(st['span']) * gp) * (0.5 + 0.5 * gp) * (1 - 0.5 * math.sin(math.pi * gp))
             g = globe_frame(plon + (st['lon'] - plon) * gp, plat + (st['lat'] - plat) * gp, Rg, PINX, PINY, st['hi'], gp)
             if t < FLY - 0.2: return g
         cx, cy = tx + dx * (1 - fp) + 14 * math.sin(t * 0.35), ty + dy * (1 - fp) + 9 * math.sin(t * 0.27 + 1)  # never fully still
-        sc = 0.68 + 0.32 * fp + 0.07 * (t / dur)
+        sc = S0 + (1.0 - S0) * fp + 0.07 * (t / dur)
         if SEND is not None:  # last 0.6 s: pull back to the framing the next story starts from (no cut to black)
             e2 = ease_io(min(max((t - (dur - 0.6)) / 0.6, 0), 1)); sc = sc * (1 - e2) + SEND * e2
+        if NFAR and t > dur - 0.7:  # leave on the globe, where the next story's journey starts
+            gq = ease_io((t - (dur - 0.7)) / 0.7)
+            g2 = globe_frame(st['lon'], st['lat'], RG(st['span']) * 1.57 * (1 - 0.68 * gq), PINX, PINY, st['hi'], 1 - gq)
+            return cv2.addWeighted(base_map(t, cx, cy, sc), 1 - gq, g2, gq, 0)
         if FAR and t < FLY + 0.3:
             m_ = base_map(t, cx, cy, sc); a_ = min(max((t - FLY + 0.2) / 0.5, 0), 1)
             return cv2.addWeighted(g, 1 - a_, m_, a_, 0)
         return base_map(t, cx, cy, sc)
     def base_map(t, cx, cy, sc):
+        e3 = ease_io(min(max((t - (dur - 0.6)) / 0.5, 0), 1))
+        if e3 > 0 and t >= INK1:  # red highlight fades during the pull-back: the next map starts plain, so the cut is invisible
+            return cv2.addWeighted(camera(mapimg, cx, cy, sc, PINX, PINY), 1 - e3, camera(plain, cx, cy, sc, PINX, PINY), e3, 0)
         if t >= INK1: return camera(mapimg, cx, cy, sc, PINX, PINY)
         a = camera(plain, cx, cy, sc, PINX, PINY)
         if t <= INK0: return a
@@ -1057,8 +1102,9 @@ def scene_story(i, frames=None):
             else:
                 yo = 240 * (1 - op) ** 2  # rises up out of the map
                 comp(f, E['pframe'], CX, CY + yo, op * K, sc, blur=True)
-                if sc > 0.98: shimmer(f, CX + 4, CY + 4, CW + 4, CH + 50, 18, t, op * K)
-                bob = 6 * math.sin(t * 2.1)
+                REAL = CLIP is not None or bool(st.get('photo_path'))
+                if sc > 0.98 and not REAL: shimmer(f, CX + 4, CY + 4, CW + 4, CH + 50, 18, t, op * K)
+                bob = 0.0 if REAL else 6 * math.sin(t * 2.1)  # real footage stays still: it is the news
                 if CLIP: pf = np.dstack([cv2.resize(CLIP[int((t - T_CARD) * 15) % len(CLIP)], (CW, CH), interpolation=cv2.INTER_LINEAR), np.full((CH, CW), 255, np.uint8)])
                 else: pf = pic_frame(PIC, t, dur)
                 comp(f, pf, CX + 6 + (1 - sc) * CW / 2, CY + 6 + yo + bob + (1 - sc) * (CH + 46) / 2, op * K, sc)
@@ -1080,20 +1126,20 @@ def scene_story(i, frames=None):
         if p > 0 and GLOBAL: pin(f, PINX, PINY - 260, t, p * K)
         elif p > 0:
             pin(f, PINX, PINY, t, p * K)
-            lh = E['loc'].shape[0]; ly = PINY - 175 - lh
-            ov = f.copy(); cv2.line(ov, (PINX, ly + lh), (PINX, PINY - 16), (255, 255, 255), 3, cv2.LINE_AA)
-            cv2.addWeighted(ov, 0.8 * p * K, f, 1 - 0.8 * p * K, 0, f)
+            lh, lw = E['loc'].shape[:2]; ly = SUBY - 22 - lh; lx = int(min(max((W - lw) / 2 + 70, 24 + 140), W - 24 - lw))  # free band above the subtitles
+            ov = f.copy(); cv2.line(ov, (PINX, ly + lh), (PINX, PINY - 16), (255, 255, 255), 2, cv2.LINE_AA)  # leader to the pin (behind the subtitles)
+            cv2.addWeighted(ov, 0.6 * p * K, f, 1 - 0.6 * p * K, 0, f)
             if FL is not None:
-                fo, fs = pop_in(t, T_PIN + 0.15, 0.4); comp(f, wave_flag(FL, t), PINX + 3, ly + lh + 4, fo * K, fs)
-            lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], PINX - 40, ly, lo * K, ls, blur=True)
+                fo, fs = pop_in(t, T_PIN + 0.15, 0.4); comp(f, wave_flag(FL, t), lx - 140, ly + (lh - 96) // 2, fo * K, fs)
+            lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], lx, ly, lo * K, ls, blur=True)
         so, ss = pop_in(t, T_SRC, 0.45); SRCY = CY + CH + 46 + 26; comp(f, E['src'], CX + 2, SRCY, so * K, ss, blur=True)
         if so > 0.9: shimmer(f, CX + 6, SRCY + 4, CW, E['src'].shape[0] - 10, 18, t + 1.3, so * K)
         if not GLOBAL and QC is None and not PEOPLE:  # thin red connector: picture card -> place label -> pin
-            y1 = SRCY + E['src'].shape[0] - 4; y2 = PINY - 175 - E['loc'].shape[0]; lp2 = prog(t, T_SRC + 0.2, 0.5)
+            y1 = SRCY + E['src'].shape[0] - 4; y2 = SUBY - 22 - E['loc'].shape[0]; lp2 = prog(t, T_SRC + 0.2, 0.5)
             if y2 > y1 and lp2 > 0:
                 ov = f.copy(); cv2.line(ov, (W // 2, y1), (W // 2, int(y1 + (y2 - y1) * lp2)), (60, 50, 225), 2, cv2.LINE_AA)
                 cv2.addWeighted(ov, 0.75 * K, f, 1 - 0.75 * K, 0, f)
-        if p > 0 and not GLOBAL: comp(f, E['coord'], PINX + 30, PINY + 14, p * K * 0.9)
+
         # editor 17 Dec 2026: continuous map journey - no dip/sweep between stories; the camera itself carries the cut
         if i == 0 and HOOK_IMG is not None and t - T0 < 3.0:  # hook line over the first 3 seconds
             a = min(1.0, (3.0 - (t - T0)) / 0.4)
@@ -1113,6 +1159,14 @@ def scene_intro():
     s, c = surf(W, 60); font(c, FM, 26); c.set_source_rgb(*RED); bt = "AFRICA MEDIA GROUP"; spaced(c, (W - spaced_w(c, bt, 6)) / 2, 40, bt, 6); E['brand'] = to_np(s); E['l2'] = el_text(ED["intro_l2"], 150, box=True, padx=20)
     s, c = surf(W, 50); font(c, FM, 24); c.set_source_rgba(1, 1, 1, 0.6)
     txt = f"{len(STORIES)} ዜናዎች · {ED.get('region_label', 'ከኢትዮጵያ')}"; spaced(c, (W - spaced_w(c, txt, 5)) / 2, 34, txt, 5); E['sub'] = to_np(s)
+    HAND = None
+    s0_ = STORIES[0]
+    if not s0_.get('global'):  # story 1's first frame, for a seamless hand-off
+        mi, Pm, pl = render_map(s0_['lon'], s0_['lat'], s0_['span'], s0_['hi'], with_plain=True); tx0, ty0 = Pm(s0_['lon'], s0_['lat'])
+        ix, iy = Pm(IM[0], IM[1]); dx0, dy0 = ix - tx0, iy - ty0
+        if math.hypot(dx0, dy0) < 160: dx0, dy0 = -260.0, 220.0
+        sc0 = journey({'lon': IM[0], 'lat': IM[1], 'span': IM[2]}, s0_)[0]
+        HAND = map_fx(camera(pl, tx0 + dx0 + 14 * math.sin(0), ty0 + dy0 + 9 * math.sin(1), sc0, PINX, PINY), 0.0, PINX, PINY)
     GPTS = sorted({(st['lon'], st['lat']) for st in STORIES} | {tuple(q[:2]) for st in STORIES for q in st.get('pins', [])})
     def frame(k):
         t = k / FPS; K = 1 - prog(t, dur - 0.55, 0.3); e = ease_io(t / dur)
@@ -1123,6 +1177,8 @@ def scene_intro():
             R = R * (1 - q) + (W / STORIES[0]['span']) * (180 / math.pi) * 0.68 * q; glon = glon * (1 - q) + IM[0] * q
             glat = glat * (1 - q) + IM[1] * q; gcy = gcy * (1 - q) + PINY * q
         f = globe_frame(glon, glat, R, 540, gcy, ['231'], 0.9)
+        hx = (t - (dur - 0.45)) / 0.45
+        if HAND is not None and hx > 0: f = cv2.addWeighted(f, 1 - ease_io(min(hx, 1)), HAND, ease_io(min(hx, 1)), 0)
         for j, (lo, la) in enumerate(GPTS):
             x, y, vis = globe_xy(lo, la, glon, glat, R, 540, gcy)
             p = prog(t, 0.6 + j * 0.22, 0.3)

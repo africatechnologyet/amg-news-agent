@@ -1,3 +1,14 @@
 __pycache__/
 *.mp4
 *.wav
+# build outputs and runtime files (keep the repo clean; never commit secrets)
+*_script.txt
+*.log
+*.tmp.mp4
+edition.json
+.env
+*.env
+*.key
+*.pem
+secrets*
+.cache/
