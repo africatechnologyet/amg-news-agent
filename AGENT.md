@@ -151,13 +151,18 @@ Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time),
 `intro_map` [lon, lat, span_deg, [iso_numeric ids]] (default [38.5, 9.5, 34, ["231"]]),
 `source_rows` (2–4 lines, outlet names in Amharic, joined with " · "), `source_urls` (list of URLs used),
 `narration` {intro, outro}. `subtitles` (default true): burns the narration in as Amharic subtitles, timed to the voice; set false to turn them off. Editor's standing rule: at most 2 words on screen at a time, box raised to y=1400 so the platform buttons/caption do not cover it (render.py SUBY / SUB_MAXW).
-- ON-SCREEN HOOK (editor, 16 Dec 2026): set top-level `"hook"` to the same Amharic hook as the caption's first line
-  (≤ ~45 characters, neutral wording, no 👇 emoji). It shows large over the map for the first 3 seconds of story 1.
+- OPENING LINE (editor's standing order, 19 Dec 2026): every edition STARTS with "የኢትዮጵያ ማለዳ ዜናዎች" (morning) or
+  "የኢትዮጵያ አመሻሽ ዜናዎች" (evening). make_edition.py does this automatically: it speaks the line as the first words of
+  story 1 and shows it as the large on-screen hook for the first 3 seconds (top-level `"opener"` overrides the text).
+  Do NOT write it into story 1's narration yourself (it would be said twice). The caption hook (section 6b) stays a
+  story hook.
+- ON-SCREEN HOOK (editor, 16 Dec 2026; replaced on screen by the opening line above since 19 Dec 2026): the caption's
+  first line is still the Amharic story hook (≤ ~45 characters, neutral wording, no 👇 emoji).
 - NO INTRO SCENE (editor, 16 Dec 2026, from the research report): the video opens directly on story 1 with its headline,
   picture card and pin already on screen (3-second hook). Leave `"intro"` unset/false. Only if the editor asks for an
   intro, set `"intro": true` and use the short lines below.
-- intro morning (editor, 16 Dec 2026 — short): "ከአፍሪካ ሚዲያ ግሩፕ የጠዋት ዜናዎች።"
-- intro evening (editor, 16 Dec 2026 — short): "ከአፍሪካ ሚዲያ ግሩፕ የምሽት ዜናዎች።"
+- intro morning (editor, 19 Dec 2026): "የኢትዮጵያ ማለዳ ዜናዎች።" — set automatically from the opening line.
+- intro evening (editor, 19 Dec 2026): "የኢትዮጵያ አመሻሽ ዜናዎች።" — set automatically from the opening line.
 - outro (both editions, editor's choice, 16 Dec 2026): "ከአፍሪካ ሚዲያ ግሩፕ። መልካም ግዜ።" — the outro card shows these two lines and has NO subtitles.
 - The video opens directly on the full title card (no black opening frame; the first frame is the cover).
 

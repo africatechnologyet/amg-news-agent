@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import voice, ethdate, validate
+OPENERS = {"morning": "የኢትዮጵያ ማለዳ ዜናዎች", "evening": "የኢትዮጵያ አመሻሽ ዜናዎች"}  # editor, 19 Dec 2026
 
 def main(src, out):
     work = os.environ.setdefault("AMG_WORK", "/tmp/amg_work")
@@ -16,6 +17,17 @@ def main(src, out):
     if "date_short" not in ed:
         ed.update(ethdate.labels(datetime.date.fromisoformat(ed.get("date_iso", str(datetime.date.today())))))
     ed.setdefault("intro_l1", "የጠዋት" if ed.get("edition") == "morning" else "የምሽት"); ed.setdefault("intro_l2", "ዜና")
+    # editor, 19 Dec 2026: every edition opens with "የኢትዮጵያ ማለዳ ዜናዎች" (morning) / "የኢትዮጵያ አመሻሽ ዜናዎች" (evening):
+    # spoken as the first words of story 1 and shown as the on-screen hook (or as the intro scene if "intro" is true)
+    opener = ed.get("opener", OPENERS.get(ed.get("edition"), ""))
+    if opener:
+        if ed.get("intro"):
+            ed["narration"].setdefault("intro", opener + "።"); ed["intro_l1"], ed["intro_l2"] = opener.rsplit(" ", 1)
+        else:
+            s0 = ed["stories"][0]
+            if not s0["narration"].startswith(opener): s0["narration"] = opener + "። " + s0["narration"]
+            if s0.get("say") and not s0["say"].startswith(opener): s0["say"] = opener + "። " + s0["say"]
+            ed["hook"] = opener
     for st in ed["stories"]: st.setdefault("date", ed["date_short"])
     import photos
     for i, st in enumerate(ed["stories"]):
