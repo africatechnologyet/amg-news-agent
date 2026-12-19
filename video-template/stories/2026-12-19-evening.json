@@ -1,0 +1,313 @@
+{
+  "name": "AMG Evening edition 19 Dec 2026",
+  "contested": "Tigray",
+  "subtitleY": 1560,
+  "scenes": [
+    {
+      "hook": true,
+      "duration": 3.0,
+      "kicker": "AFRICA MEDIA GROUP · ታህሳስ 2026",
+      "title": "የኢትዮጵያ [[አሜሻሽ ዜናዎች]]",
+      "camera": {
+        "lon": 28,
+        "lat": 6,
+        "zoom": 1,
+        "spin": 2
+      },
+      "highlight": [
+        "Ethiopia"
+      ],
+      "say": "የኢትዮጵያ አሜሻሽ ዜናዎች።"
+    },
+    {
+      "tag": "ሰላም",
+      "duration": 9.7,
+      "title": "መቀሌ: [[የቀድሞ ታጣቂዎች]] ማህበረሰቡን ተቀላቀሉ",
+      "camera": {
+        "lon": 38.6,
+        "lat": 13.5,
+        "zoom": 15
+      },
+      "highlight": [
+        "Tigray"
+      ],
+      "pin": {
+        "lon": 39.475,
+        "lat": 13.497,
+        "label": "MEKELLE",
+        "sub": "መቀሌ · የተሃድሶ ማዕከል",
+        "flag": "ET"
+      },
+      "stat": {
+        "from": 0,
+        "to": 3200,
+        "comma": true,
+        "label": "የቀድሞ ታጣቂዎች · ሁለተኛ ዙር ስልጠና"
+      },
+      "say": "በትግራይ ክልል በመቀሌ የተሃድሶ ማዕከል ሁለተኛ ዙር ስልጠና የወሰዱ 3 ሺህ 2 መቶ የቀድሞ ታጣቂዎች ማህበረሰቡን መቀላቀላቸውን የብሄራዊ ተሃድሶ ኮሚሽን አስታውቋል።",
+      "card": {
+        "src": "../media/mekelle.jpg",
+        "caption": "MEKELLE",
+        "credit": "A.Savin · FAL",
+        "at": 0.8
+      }
+    },
+    {
+      "tag": "ፍትህ",
+      "duration": 11.0,
+      "title": "ቃሊቲ: [[ወደ መደበኛ ማቆያ]] ተዛወሩ",
+      "camera": {
+        "lon": 38.76,
+        "lat": 8.95,
+        "zoom": 55
+      },
+      "highlight": [
+        "Addis Ababa"
+      ],
+      "pin": {
+        "lon": 38.78,
+        "lat": 8.9,
+        "label": "KALITY",
+        "sub": "ቃሊቲ ማረሚያ ቤት",
+        "flag": "ET"
+      },
+      "stat": {
+        "from": 0,
+        "to": 7,
+        "unit": "ተከሳሾች",
+        "label": "የሽብር ክስ ተከሳሾች · ከ\"ታንከር\" ማቆያ"
+      },
+      "chips": [
+        "በፍርድ ቤት ትዕዛዝ"
+      ],
+      "say": "በሌላ ዜና በቃሊቲ ማረሚያ ቤት ታንከር በሚባለው የቅጣት ማቆያ የነበሩ 7 የሽብር ክስ ተከሳሾች በፍርድ ቤት ትዕዛዝ ወደ መደበኛ ማቆያ መዛወራቸውን ጠበቃቸው ገልጸዋል።",
+      "card": {
+        "src": "../media/court.jpg",
+        "caption": "FEDERAL SUPREME COURT · FILE",
+        "credit": "Ethiopia Insight · CC BY-SA",
+        "at": 0.8
+      }
+    },
+    {
+      "tag": "ፍትህ",
+      "duration": 10.2,
+      "title": "ኮሬ ዞን: [[15 እናቶች]] ተለቀቁ",
+      "camera": {
+        "lon": 37.4,
+        "lat": 6.1,
+        "zoom": 13
+      },
+      "highlight": [
+        "South Ethiopia"
+      ],
+      "pin": {
+        "lon": 37.55,
+        "lat": 6.03,
+        "label": "ARBA MINCH",
+        "sub": "አርባ ምንጭ · ገበያ",
+        "flag": "ET"
+      },
+      "stat": {
+        "from": 0,
+        "to": 15,
+        "suffix": "/22",
+        "label": "ከታገቱ እናቶች · ገንዘብ ከፍለው ተለቀቁ",
+        "barMax": 22
+      },
+      "say": "በደቡብ ኢትዮጵያ ክልል ኮሬ ዞን ከአርባ ምንጭ ገበያ ሲመለሱ ከታገቱ 22 እናቶች መካከል 15ቱ ገንዘብ ከፍለው መለቀቃቸውን ቤተሰቦቻቸው እና የቀበሌ አመራሮች ተናግረዋል።",
+      "card": {
+        "src": "../media/arbaminch.jpg",
+        "caption": "ARBA MINCH · FILE",
+        "credit": "JosepMGracia · CC BY-SA",
+        "at": 0.8
+      }
+    },
+    {
+      "tag": "ጤና",
+      "duration": 11.5,
+      "title": "ቅዱስ ጳውሎስ: [[200ኛ የኩላሊት]] ንቅለ ተከላ",
+      "camera": {
+        "lon": 38.75,
+        "lat": 9.03,
+        "zoom": 55
+      },
+      "highlight": [
+        "Addis Ababa"
+      ],
+      "pin": {
+        "lon": 38.73,
+        "lat": 9.05,
+        "label": "ST. PAUL'S HOSPITAL",
+        "sub": "ሚሊኒየም ሜዲካል ኮሌጅ",
+        "flag": "ET"
+      },
+      "stat": {
+        "from": 0,
+        "to": 200,
+        "unit": "ኛ",
+        "label": "የኩላሊት ንቅለ ተከላ · በስኬት"
+      },
+      "chips": [
+        "ጤና ሚኒስቴር: እንኳን ደስ አላችሁ"
+      ],
+      "say": "በጤናው ዘርፍ የቅዱስ ጳውሎስ ሆስፒታል ሚሊኒየም ሜዲካል ኮሌጅ 2 መቶኛውን የኩላሊት ንቅለ ተከላ በስኬት አከናውኗል። የጤና ሚኒስቴርም ለህክምና ቡድኑ የእንኳን ደስ አላችሁ መልዕክት አስተላልፏል።",
+      "card": {
+        "src": "../media/surgery.jpg",
+        "caption": "FILE PHOTO",
+        "credit": "PUBLIC DOMAIN",
+        "at": 0.8
+      }
+    },
+    {
+      "tag": "ኢኮኖሚ",
+      "duration": 12.3,
+      "title": "ልማት ባንክ: [[ከኪሳራ ወደ ትርፍ]]",
+      "camera": {
+        "lon": 40,
+        "lat": 9,
+        "zoom": 3.6
+      },
+      "highlight": [
+        "Ethiopia"
+      ],
+      "stat": {
+        "from": -6.8,
+        "to": 4.1,
+        "decimals": 1,
+        "unit": "ቢሊዮን ብር",
+        "label": "የተጣራ ትርፍ · ባለፈው በጀት ዓመት"
+      },
+      "chips": [
+        "ከዓመት በፊት: 6.8 ቢ. ብር ኪሳራ"
+      ],
+      "say": "በኢኮኖሚው ዘርፍ የኢትዮጵያ ልማት ባንክ ባለፈው በጀት ዓመት 4 ነጥብ 1 ቢሊዮን ብር የተጣራ ትርፍ ማግኘቱን አስታውቋል። ባንኩ ከዓመት በፊት ስድስት ነጥብ ስምንት ቢሊዮን ብር ኪሳራ አስመዝግቦ ነበር።",
+      "card": {
+        "src": "../media/birr.jpg",
+        "caption": "ETHIOPIAN BIRR",
+        "credit": "Flosegura · CC0",
+        "at": 0.8
+      }
+    },
+    {
+      "tag": "ስፖርት",
+      "duration": 8.9,
+      "title": "ሴቶች ፕሪሚየር ሊግ: [[ንግድ ባንክ]] አሸነፈ",
+      "camera": {
+        "lon": 39.5,
+        "lat": 9,
+        "zoom": 3.4
+      },
+      "highlight": [
+        "Ethiopia"
+      ],
+      "stat": {
+        "from": 0,
+        "to": 8,
+        "suffix": "–0",
+        "label": "ንግድ ባንክ · ጥሩነሽ ዲባባ ማሰልጠኛ"
+      },
+      "chips": [
+        "እሙሽ ዳንኤል: 3 ግቦች"
+      ],
+      "say": "በስፖርት በኢትዮጵያ ሴቶች ፕሪሚየር ሊግ ኢትዮጵያ ንግድ ባንክ ጥሩነሽ ዲባባ ማሰልጠኛ ማዕከልን ስምንት ለዜሮ አሸንፏል። እሙሽ ዳንኤል ሶስት ግቦችን አስቆጥራለች።",
+      "card": {
+        "src": "../media/football.jpg",
+        "caption": "ADDIS ABABA STADIUM · FILE",
+        "credit": "Joehawkins · CC BY-SA",
+        "at": 0.8
+      }
+    },
+    {
+      "tag": "ስፖርት",
+      "duration": 9.7,
+      "title": "ፀረ አበረታች ቅመሞች: [[አዲስ ደንብ]]",
+      "camera": {
+        "lon": 30,
+        "lat": 8,
+        "zoom": 2.0
+      },
+      "highlight": [
+        "Ethiopia"
+      ],
+      "chips": [
+        "ከታህሳስ 23 ጀምሮ",
+        "ለታዳጊ አትሌቶች ቅመም የሚሰጡ",
+        "የዕድሜ ልክ እገዳ"
+      ],
+      "say": "በተያያዘ የኢትዮጵያ ፀረ አበረታች ቅመሞች ባለስልጣን ከታህሳስ 23 ጀምሮ የሚተገበር አዲስ ደንብ አውጥቷል። ለታዳጊ አትሌቶች አበረታች ቅመም የሚሰጡ የዕድሜ ልክ እገዳ ይጣልባቸዋል።",
+      "card": {
+        "src": "../media/stadium.jpg",
+        "caption": "ADDIS ABABA STADIUM · FILE",
+        "credit": "A.Savin · FAL",
+        "at": 0.8
+      }
+    },
+    {
+      "tag": "ዲፕሎማሲ",
+      "duration": 10.2,
+      "title": "በርሊን: [[8 ሀገራት]] ጥሪ አቀረቡ",
+      "camera": {
+        "lon": 36,
+        "lat": 33,
+        "zoom": 1.25
+      },
+      "highlight": [
+        "Egypt",
+        "Saudi Arabia",
+        "Turkey"
+      ],
+      "chips": [
+        "ባብ ኤል መንደብ",
+        "ሆርሙዝ ሰርጥ"
+      ],
+      "arcs": {
+        "from": {
+          "lon": 13.4,
+          "lat": 52.52
+        },
+        "to": [
+          {
+            "lon": 43.33,
+            "lat": 12.58,
+            "label": "BAB EL-MANDEB"
+          },
+          {
+            "lon": 56.25,
+            "lat": 26.57,
+            "label": "HORMUZ"
+          }
+        ]
+      },
+      "say": "በዲፕሎማሲው መስክ ግብጽ፣ ሳውዲ አረቢያና ቱርክን ጨምሮ ስምንት ሀገራት በባብ ኤል መንደብና በሆርሙዝ ሰርጥ ነጻና ደህንነቱ የተጠበቀ የመርከብ እንቅስቃሴ እንዲኖር በበርሊን ጥሪ አቅርበዋል።",
+      "pin": {
+        "lon": 13.4,
+        "lat": 52.52,
+        "label": "BERLIN",
+        "sub": "በርሊን · ጀርመን"
+      },
+      "card": {
+        "src": "../media/babelmandeb.jpg",
+        "caption": "BAB EL-MANDEB",
+        "credit": "Richard Weil · CC0",
+        "at": 0.8
+      }
+    },
+    {
+      "duration": 3.5,
+      "camera": {
+        "lon": 25,
+        "lat": 10,
+        "zoom": 1,
+        "spin": 3
+      },
+      "end": {
+        "name": "AFRICA MEDIA GROUP",
+        "page": "Africa Media Group",
+        "line": "የዕለቱ ዜና · በየቀኑ",
+        "handle": "@africamediagroup.et"
+      },
+      "say": "ከአፍሪካ ሚዲያ ግሩፕ መልካም ጊዜ።",
+      "subtitles": false
+    }
+  ]
+}
