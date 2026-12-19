@@ -264,7 +264,7 @@ SOURCE DOSSIER: put the editor's approval reply (date, time, chosen numbers) in 
 writes it with every story's source into _script.txt. Deliver that file every time; it is the evidence for takedown appeals.
 STORY CLIPS (research report, 16 Dec 2026): the build also writes "<OUT> clip N.mp4", one per story. After the full
 edition is approved and posted, offer the editor the clips as extra posts spread through the day (4–6 posts/day in total),
-each with its own one-story caption, same hashtags and AI line; post a clip only after he picks it (tick boxes).
+each with its own one-story caption, same hashtags (no AI line); post a clip only after he picks it (tick boxes).
 FACEBOOK AND TELEGRAM FIRST: Facebook reaches ~9.8M Ethiopians vs 1.55M on Instagram — always include the Facebook Page.
 The editor plans an AMG Telegram channel; once it exists, post every edition there too.
 METRICS: once a week (Monday morning edition), read TikTok/Instagram post analytics (vidIQ) for the last 7 days and report
