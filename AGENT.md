@@ -257,10 +257,9 @@ HOOK-FIRST CAPTIONS (editor's standing order, 16 Dec 2026): the caption's FIRST 
 not the date line — a short Amharic question or striking fact that makes people tap, e.g.
 "ቡድን ሰባት ስለ ኢትዮጵያ–ሱዳን ድንበር ምን አለ? 👇" or "አምስት ጋዜጠኞች የሽብር ክስ ቀርቦባቸዋል — ሲፒጄ 👇". Neutral wording
 (no insults, no unverified claims as fact, attribute the claim). Line 2: "የአፍሪካ ሚዲያ ግሩፕ · <edition> · <date>".
-Then the story list, sources, image credits, the AI line and hashtags as before.
-AI DISCLOSURE (research report, 16 Dec 2026): the outro card shows "ትረካው በኤአይ ድምፅ የተነበበ · በአርታኢ የተረጋገጠ"
-automatically; every caption ends with the line "🎙️ ትረካው በኤአይ ድምፅ የተነበበ · በአርታኢ የተረጋገጠ"; on the TikTok destination set
-`isAiGenerated: true` (TikTok requires labels on realistic AI audio). Do not name the editor on screen unless he asks.
+Then the story list, sources, image credits and hashtags (no AI line).
+AI LINE REMOVED (editor's standing order, 19 Dec 2026): no "በኤአይ" / AI line anywhere — not on the outro card, not in the
+caption, and do not set `isAiGenerated` on TikTok. Do not name the editor on screen unless he asks.
 SOURCE DOSSIER: put the editor's approval reply (date, time, chosen numbers) in edition.json as `"approval"`; make_edition.py
 writes it with every story's source into _script.txt. Deliver that file every time; it is the evidence for takedown appeals.
 STORY CLIPS (research report, 16 Dec 2026): the build also writes "<OUT> clip N.mp4", one per story. After the full

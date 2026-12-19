@@ -1100,8 +1100,9 @@ def scene_outro():
     E['src'] = to_np(s)
     E['follow'] = el_follow(False); E['following'] = el_follow(True)
     s, c = surf(W, 50); font(c, FM, 24); c.set_source_rgba(1, 1, 1, 0.7)
-    dtxt = ED.get('disclosure', "ትረካው በኤአይ ድምፅ የተነበበ · በአርታኢ የተረጋገጠ")
-    spaced(c, (W - spaced_w(c, dtxt, 3)) / 2, 34, dtxt, 3); E['disc'] = to_np(s)
+    dtxt = ED.get('disclosure', "")  # editor, 19 Dec 2026: no AI line on screen unless edition.json sets one
+    if dtxt: spaced(c, (W - spaced_w(c, dtxt, 3)) / 2, 34, dtxt, 3)
+    E['disc'] = to_np(s) if dtxt else None
     def frame(k):
         t = k / FPS; s = 0.8 + 0.3 * ease_io(t / dur)
         f = camera(mapimg, tx, ty, s, 540, 1250)
@@ -1112,7 +1113,8 @@ def scene_outro():
         if p > 0: wv = max(1, int(el.shape[1] * p)); comp(f, el[:, :wv], (W - el.shape[1]) / 2, 750)
         p = prog(t, 0.8, 0.5); comp(f, E['brand'], 0, 500 + 20 * (1 - p), p)
         p = prog(t, 1.0, 0.5); comp(f, E['src'], 0, 960 + 20 * (1 - p), p)
-        p = prog(t, 1.2, 0.5); comp(f, E['disc'], 0, 1250 + 10 * (1 - p), p)
+        p = prog(t, 1.2, 0.5)
+        if E['disc'] is not None: comp(f, E['disc'], 0, 1250 + 10 * (1 - p), p)
         fo, fs = pop_in(t, 1.5, 0.45); TAP = 2.5
         if fo > 0:
             el = E['follow'] if t < TAP else E['following']
