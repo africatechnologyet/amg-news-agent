@@ -1,0 +1,174 @@
+{
+  "name": "AMG sample edition (test only)",
+  "contested": "Tigray",
+  "subtitleY": 1430,
+  "music": null,
+  "scenes": [
+    {
+      "hook": true,
+      "duration": 3.5,
+      "kicker": "AFRICA MEDIA GROUP · ናሙና",
+      "title": "የ24 ሰዓት [[ዜና ማጠቃለያ]]",
+      "camera": {
+        "lon": 25,
+        "lat": 5,
+        "zoom": 1,
+        "spin": 2
+      },
+      "highlight": [
+        "Ethiopia"
+      ],
+      "say": "የዛሬ የሃያ አራት ሰዓት ዜና ማጠቃለያ"
+    },
+    {
+      "tag": "ኢትዮጵያ",
+      "duration": 4.5,
+      "title": "አዲስ አበባ: [[የሙከራ ዜና]]",
+      "camera": {
+        "lon": 39.5,
+        "lat": 8.5,
+        "zoom": 5
+      },
+      "highlight": [
+        "Ethiopia"
+      ],
+      "pin": {
+        "lon": 38.75,
+        "lat": 9.03,
+        "label": "ADDIS ABABA",
+        "sub": "አዲስ አበባ · CAPITAL",
+        "flag": "ET"
+      },
+      "say": "ይህ የአዲሱ የቪዲዮ አብነት የሙከራ ዜና ነው"
+    },
+    {
+      "tag": "ኢትዮጵያ",
+      "duration": 4.5,
+      "title": "ሰሜን ኢትዮጵያ: [[ክልሎች]]",
+      "camera": {
+        "lon": 39.6,
+        "lat": 11.2,
+        "zoom": 11
+      },
+      "highlight": [
+        "Tigray",
+        "Amhara",
+        "Afar"
+      ],
+      "labels": [
+        "Tigray",
+        "Amhara",
+        "Afar"
+      ],
+      "say": "ክልሎች በካርታው ላይ በስማቸው ይታያሉ"
+    },
+    {
+      "tag": "ኢትዮጵያ",
+      "duration": 4.5,
+      "title": "በአንድ ሳምንት: [[ሁለት እጥፍ]]",
+      "camera": {
+        "lon": 40,
+        "lat": 6,
+        "zoom": 4
+      },
+      "highlight": [
+        "Ethiopia"
+      ],
+      "stat": {
+        "from": 60,
+        "to": 120,
+        "suffix": "%",
+        "label": "ናሙና ቁጥር · SAMPLE DATA",
+        "barMax": 150
+      },
+      "say": "ቁጥሮች በዚህ መልኩ እየቆጠሩ ይታያሉ"
+    },
+    {
+      "tag": "ዓለም",
+      "duration": 4.5,
+      "title": "ከስፍራው: [[ቪዲዮ እና ፎቶ]]",
+      "camera": {
+        "lon": 38,
+        "lat": 11,
+        "zoom": 3
+      },
+      "highlight": [
+        "Ethiopia"
+      ],
+      "card": {
+        "src": null,
+        "caption": "ADDIS ABABA",
+        "credit": "SOURCE · CC BY",
+        "placeholder": "ቪዲዮ እዚህ ይገባል"
+      },
+      "say": "እያንዳንዱ ዜና የራሱ ቪዲዮ ወይም ፎቶ ይኖረዋል"
+    },
+    {
+      "tag": "ዓለም",
+      "duration": 5,
+      "title": "አዲስ አበባ: [[ከዓለም ጋር]]",
+      "camera": {
+        "lon": 42,
+        "lat": 14,
+        "zoom": 1.9
+      },
+      "highlight": [
+        "Ethiopia",
+        "Kenya",
+        "Egypt",
+        "United Arab Emirates",
+        "Djibouti"
+      ],
+      "chips": [
+        "ናሙና መለያ",
+        "ሁለተኛ መለያ"
+      ],
+      "arcs": {
+        "from": {
+          "lon": 38.75,
+          "lat": 9.03
+        },
+        "to": [
+          {
+            "lon": 36.82,
+            "lat": -1.29,
+            "label": "NAIROBI"
+          },
+          {
+            "lon": 31.24,
+            "lat": 30.04,
+            "label": "CAIRO"
+          },
+          {
+            "lon": 55.27,
+            "lat": 25.2,
+            "label": "DUBAI"
+          },
+          {
+            "lon": 43.15,
+            "lat": 11.59,
+            "label": "DJIBOUTI"
+          }
+        ]
+      },
+      "say": "መስመሮች እና ግንኙነቶች በካርታው ላይ ይሳላሉ"
+    },
+    {
+      "duration": 3.5,
+      "camera": {
+        "lon": 20,
+        "lat": 10,
+        "zoom": 1,
+        "spin": 3
+      },
+      "end": {
+        "name": "AFRICA MEDIA GROUP",
+        "page": "Africa Media Group",
+        "line": "የዕለቱ ዜና · በየቀኑ",
+        "handle": "@africamediagroup.et"
+      },
+      "say": "ከአፍሪካ ሚዲያ ግሩፕ። መልካም ግዜ።",
+      "subtitles": false
+    }
+  ]
+}
