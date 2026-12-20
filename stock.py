@@ -87,9 +87,11 @@ def _coverr(q):
               {"Authorization": "Bearer " + key})
     out = []
     for v in d.get("hits", []):
-        u = v.get("urls", {}); url = u.get("mp4_download") or u.get("mp4") or u.get("mp4_preview")
+        if v.get("is_premium") or v.get("is_ai_generated") or v.get("is_vertical"): continue  # free, real, landscape only
+        u = v.get("urls", {}); url = u.get("mp4") or u.get("mp4_download") or u.get("mp4_preview")
         if url: out.append({"id": v["id"], "title": v.get("title", ""), "thumb": v.get("thumbnail", ""), "url": url,
-                            "page": "https://coverr.co/videos/" + str(v.get("slug", v["id"])), "user": "Coverr", "dur": v.get("duration", 0)})
+                            "page": "https://coverr.co/videos/" + str(v.get("slug", v["id"])), "user": "Coverr",
+                            "dur": float(v.get("duration") or 0)})
     return out
 
 def _mixkit(q):
@@ -206,6 +208,6 @@ if __name__ == "__main__":
         print(f"== {s}: {len(res)} result(s)")
         for k, c in enumerate(res[:a.n]):
             c["_pick"] = k; allc.append(c)
-            print(f"  {s}:{k}  id={c['id']}  {c['title'][:60]}  {('%ds' % c['dur']) if c['dur'] else ''}  {c['page']}")
+            print(f"  {s}:{k}  id={c['id']}  {c['title'][:60]}  {('%ds' % float(c['dur'])) if c['dur'] else ''}  {c['page']}")
     sheet = contact_sheet(allc, os.path.join(a.outdir, re.sub(r"\W+", "_", a.query)[:40] + ("_photo" if a.photo else "") + ".jpg"))
     print("contact sheet:", sheet)
