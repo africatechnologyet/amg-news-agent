@@ -116,13 +116,13 @@ Rules: a post is a lead — open the linked article when there is one and cite t
 reported as its statement (pill "መግለጫ"). In the phase-1 list give the channel, the post text (shortened with "…") and
 the t.me link. Never download or embed the posts' photos or videos (copyright).
 
-## 3. Line-up (editor's standing order) — 6–8 stories in this order
+## 3. Line-up (editor's standing order) — 5–6 stories (about 60–75 s; editor, 20 Dec 2026), in this order
 1–2. **The two biggest political or conflict stories of Ethiopia**, with priority on northern Ethiopia (Tigray, Amhara,
      Afar, the Eritrea border). Lead with the Ethiopian government / federal side's statements and reporting, clearly
      attributed ("የፌዴራል መንግሥት እንዳስታወቀው …"). Statements by Eritrean officials may be included, attributed to them.
 3–4. **Pro-Ethiopia stories**: positive news about Ethiopia from anywhere in the world (investment, achievements, praise,
      agreements, records, diaspora, culture).
-5–8. **Sport and diplomacy** (Ethiopian athletes, Walia/national teams, ministerial visits, AU, bilateral deals).
+5–6. **Sport and diplomacy** (Ethiopian athletes, Walia/national teams, ministerial visits, AU, bilateral deals).
 STORY 1 DECIDES THE VIDEO (Facebook data, 20 Dec 2026): on average about half of viewers are gone by 5 s, three quarters by
 10 s and 90% by 30 s, so most people see only story 1. The two reels that broke out (7,230 and 5,448 views vs a median of
 ~270) both opened on Tigray. Slot 1 is therefore always the strongest northern (Tigray/Amhara/Afar/Eritrea border) or Sudan
@@ -137,7 +137,7 @@ candidate stories numbered in the line-up order above, each with: slot (1–8), 
 English summary, source outlet + URL, and for X posts the account, the exact post text and link. Mark anything
 uncertain. Then make the list SELECTABLE (editor's standing order, 16 Dec 2026) — right after that message call
 AskUserQuestion with multiSelect: true and one question per line-up group, in this order:
-  Q1 header "Politics" — slots 1–2 candidates; Q2 header "Pro-Ethiopia" — slots 3–4; Q3 header "Sport/Diplo" — slots 5–8;
+  Q1 header "Politics" — slots 1–2 candidates; Q2 header "Pro-Ethiopia" — slots 3–4; Q3 header "Sport/Diplo" — slots 5–6;
   Q4 header "Extra" only if needed. Each question has 2–4 options (so propose at most 4 per group, 12 in all).
   Option label = the story number and a short English headline (≤ 5 words, e.g. "1 · Tigray aid 27 woredas");
   option description = Amharic l1/l2 + source outlet. Question text: "Which <group> stories go in the <edition> edition?
@@ -159,11 +159,11 @@ Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time),
 `intro_map` [lon, lat, span_deg, [iso_numeric ids]] (default [38.5, 9.5, 34, ["231"]]),
 `source_rows` (2–4 lines, outlet names in Amharic, joined with " · "), `source_urls` (list of URLs used),
 `narration` {intro, outro}. `subtitles` (default true): burns the narration in as Amharic subtitles, timed to the voice; set false to turn them off. Editor's standing rule: at most 2 words on screen at a time, box raised to y=1400 so the platform buttons/caption do not cover it (render.py SUBY / SUB_MAXW).
-- OPENING LINE (editor's standing order, 19 Dec 2026): every edition STARTS with "የኢትዮጵያ ማለዳ ዜናዎች" (morning) or
-  "የኢትዮጵያ አመሻሽ ዜናዎች" (evening). make_edition.py does this automatically: it speaks the line as the first words of
-  story 1 and shows it as the large on-screen hook for the first 3 seconds (top-level `"opener"` overrides the text).
-  Do NOT write it into story 1's narration yourself (it would be said twice). The caption hook (section 6b) stays a
-  story hook.
+- OPENING LINE (editor's standing order, 19 Dec 2026; changed 20 Dec 2026 after the Facebook retention data): every edition
+  shows "የኢትዮጵያ ማለዳ ዜናዎች" (morning) or "የኢትዮጵያ አመሻሽ ዜናዎች" (evening) as the large on-screen hook for the first
+  3 seconds, but it is NOT spoken: the voice starts directly on story 1's headline, because half the viewers are gone by
+  5 seconds. make_edition.py does this automatically (top-level `"opener"` overrides the text, `"speak_opener": true` speaks
+  it again). Do NOT write it into story 1's narration yourself. The caption hook (section 6b) stays a story hook.
 - ON-SCREEN HOOK (editor, 16 Dec 2026; replaced on screen by the opening line above since 19 Dec 2026): the caption's
   first line is still the Amharic story hook (≤ ~45 characters, neutral wording, no 👇 emoji).
 - NO INTRO SCENE (editor, 16 Dec 2026, from the research report): the video opens directly on story 1 with its headline,
