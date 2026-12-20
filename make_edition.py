@@ -24,9 +24,12 @@ def main(src, out):
         if ed.get("intro"):
             ed["narration"].setdefault("intro", opener + "።"); ed["intro_l1"], ed["intro_l2"] = opener.rsplit(" ", 1)
         else:
-            s0 = ed["stories"][0]
-            if not s0["narration"].startswith(opener): s0["narration"] = opener + "። " + s0["narration"]
-            if s0.get("say") and not s0["say"].startswith(opener): s0["say"] = opener + "። " + s0["say"]
+            # editor, 20 Dec 2026 (Facebook retention data): the opener is shown on screen only; the voice starts on the
+            # first headline. Set "speak_opener": true in edition.json to say it aloud again.
+            if ed.get("speak_opener"):
+                s0 = ed["stories"][0]
+                if not s0["narration"].startswith(opener): s0["narration"] = opener + "። " + s0["narration"]
+                if s0.get("say") and not s0["say"].startswith(opener): s0["say"] = opener + "። " + s0["say"]
             ed["hook"] = opener
     for st in ed["stories"]: st.setdefault("date", ed["date_short"])
     import photos
@@ -36,7 +39,7 @@ def main(src, out):
                 got = photos.fetch_video(st["video"], work)
                 if got:
                     st["video_path"], st["video_credit"], page = got
-                    if (st["video"].get("pixabay") or st["video"].get("pexels")) and not st["video_credit"].startswith("ምሳሌያዊ"):
+                    if any(st["video"].get(k) for k in ("pixabay", "pexels", "coverr", "mixkit", "nasa")) and not st["video_credit"].startswith("ምሳሌያዊ"):
                         st["video_credit"] = "ምሳሌያዊ ምስል · " + st["video_credit"].replace("ቪዲዮ: ", "")  # stock = illustrative
                     if page: ed.setdefault("source_urls", []).append(page)
                     continue

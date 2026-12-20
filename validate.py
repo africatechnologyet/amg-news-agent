@@ -13,7 +13,8 @@ def check(ed):
         if not ed.get("narration", {}).get(k): raise ValueError(f"narration.{k} missing")
     st = ed.get("stories") or []
     if not 1 <= len(st) <= 10: raise ValueError(f"need 1-10 stories, got {len(st)}")
-    if len(st) < 6: w.append(f"only {len(st)} stories (target 6-8)")
+    if len(st) < 4: w.append(f"only {len(st)} stories (target 5-6)")
+    if len(st) > 7: w.append(f"{len(st)} stories (target 5-6, editions ~60-75 s: viewers leave fast)")
     ed.setdefault("source_rows", []); ed.setdefault("region_label", "ከኢትዮጵያ")
     if len(ed["source_rows"]) > 4: w.append("more than 4 source_rows: extra rows cut"); ed["source_rows"] = ed["source_rows"][:4]
     for i, s in enumerate(st, 1):

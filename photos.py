@@ -42,6 +42,12 @@ def _fetch(photo, dst_dir):
     """photo: {"commons": "search words"} or {"file": "local path"} (+ optional "credit"). Returns (path, credit, page) or None."""
     if photo.get("file"):
         return (photo["file"], photo.get("credit", ""), "") if os.path.exists(photo["file"]) else None
+    if photo.get("pixabay_photo") or photo.get("pexels_photo"):  # free stock photos (stock.py)
+        import stock
+        c = stock.choose(photo, ("pixabay_photo", "pexels_photo"))
+        if not c: return None
+        path = os.path.join(dst_dir, f"photo_{c['src']}_{c['id']}.jpg"); stock.download(c["url"], path)
+        return (path, photo.get("credit") or stock.credit_for(c, photo=True), c["page"]) if cv2.imread(path) is not None else None
     hits = search(None, titles=photo["commons_file"]) if photo.get("commons_file") else search(photo["commons"])
     for hit in hits:
         try:
@@ -86,39 +92,21 @@ def _cached(kind, spec, fn, *args):
     return got
 
 def _fetch_video(spec, dst_dir, seconds=12):
-    """spec: {"commons_file": "File:….webm", "start": 0} or {"file": "path", "credit": "…"}. Returns (clip.mp4 560x315 15 fps, credit, page)."""
+    """spec: {"commons_file": "File:….webm", "start": 0}, {"file": "path", "credit": "…"} or a stock source from stock.py
+    ({"pixabay"|"pexels"|"coverr"|"mixkit"|"commons_video"|"nasa": "search words", "pick": n | "id": X}). Returns (clip.mp4 560x315 15 fps, credit, page)."""
     import subprocess
     if spec.get("file"):
         src, credit, page = spec["file"], spec.get("credit", ""), ""
         if not os.path.exists(src): return None
-    elif spec.get("pixabay"):  # Pixabay: free for commercial use, credit given anyway
-        key = os.environ.get("PIXABAY_API_KEY")
-        if not key: print("photos: PIXABAY_API_KEY not set"); return None
-        q = urllib.parse.urlencode({"key": key, "q": spec["pixabay"][:100], "per_page": 20, "safesearch": "true"})
-        d = json.loads(urllib.request.urlopen(urllib.request.Request("https://pixabay.com/api/videos/?" + q, headers=UA), timeout=40).read())
-        hits = [h for h in d.get("hits", []) if h.get("duration", 0) >= 5][spec.get("pick", 0):]
-        if not hits: return None
-        h = hits[0]; vs = h.get("videos", {})
-        fl = next((vs[k] for k in ("medium", "large", "small") if vs.get(k, {}).get("url")), None)
-        if not fl: return None
-        src = os.path.join(dst_dir, f"pixabay_{h['id']}.mp4")
-        open(src, "wb").write(urllib.request.urlopen(urllib.request.Request(fl["url"], headers=UA), timeout=120).read())
-        credit, page = spec.get("credit") or f"ምሳሌያዊ ምስል · {h.get('user', 'Pixabay')[:18]} · Pixabay", h.get("pageURL", "")
-    elif spec.get("pexels"):  # Pexels: free for commercial use, credit given anyway
-        key = os.environ.get("PEXELS_API_KEY")
-        if not key: print("photos: PEXELS_API_KEY not set"); return None
-        q = urllib.parse.urlencode({"query": spec["pexels"], "orientation": "landscape", "per_page": 10})
-        d = json.loads(urllib.request.urlopen(urllib.request.Request("https://api.pexels.com/videos/search?" + q,
-                       headers={"Authorization": key, **UA}), timeout=40).read())
-        pick = None
-        for v in d.get("videos", [])[spec.get("pick", 0):]:
-            files = sorted([f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and (f.get("width") or 0) >= 960],
-                           key=lambda f: f.get("width") or 0)
-            if files and v.get("duration", 0) >= 5: pick = (v, files[0]); break
-        if not pick: return None
-        v, fl = pick; src = os.path.join(dst_dir, f"pexels_{v['id']}.mp4")
-        open(src, "wb").write(urllib.request.urlopen(urllib.request.Request(fl["link"], headers=UA), timeout=120).read())
-        credit, page = spec.get("credit") or f"ምሳሌያዊ ምስል · {v.get('user', {}).get('name', 'Pexels')[:18]} · Pexels", v.get("url", "")
+    elif any(spec.get(k) for k in ("pixabay", "pexels", "coverr", "mixkit", "commons_video", "nasa")):
+        import stock  # all free stock video sources (stock.py), editor 20 Dec 2026
+        c = stock.choose(spec, stock.VIDEO_SOURCES)
+        if not c: print("photos: no stock clip for", spec); return None
+        url = stock.resolve_url(c)
+        if not url: return None
+        src = os.path.join(dst_dir, f"{c['src']}_" + re.sub(r"\W+", "_", str(c["id"]))[:40] + os.path.splitext(url.split("?")[0])[1])
+        stock.download(url, src)
+        credit, page = spec.get("credit") or stock.credit_for(c), c.get("page", "")
     else:
         hits = search(None, titles=spec["commons_file"])
         if not hits or hits[0]["bytes"] > 200_000_000: return None

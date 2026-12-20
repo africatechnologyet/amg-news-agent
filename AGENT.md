@@ -29,7 +29,10 @@ Still read Fana (FMC) and EBC every edition, but:
 - (Narration credits: see section 4b — the narration names no media outlet at all.)
 
 ### 2a. Full media sweep (editor's standing order, 16 Dec 2026 — a critical story was missed once; never again)
-Do ALL of the following before writing the phase-1 list. Generic "Ethiopia news today" searches are NOT enough.
+Do ALL of the following before writing the phase-1 list.
+0. **What AMG already posted** (editor, 20 Dec 2026 — a story was repeated once): read the Page's last 3 posts with
+   Composio FACEBOOK_GET_PAGE_POSTS (page_id 301722077326075, limit 3, fields id,message,created_time). A story already in
+   one of them goes on the phase-1 list only with a real update, marked "(update — covered <morning/evening> <date>)". Generic "Ethiopia news today" searches are NOT enough.
 1. **Outlet by outlet** — one search each (add the date or "today"), then fetch the outlet's latest/Ethiopia page:
    - Local: **Tikvah-Ethiopia (most trusted, editor 16 Dec 2026 — read first via tg.py)**, Meseret Media (meseretmedia.org), ENA, Fana (fanamc.com), EBC, Addis Standard, The Reporter, Capital, Addis Fortune, Ethiopian Business Review,
      Ethiopia Insight, Borkena, Wazema, Ethiopia Observer.
@@ -113,13 +116,18 @@ Rules: a post is a lead — open the linked article when there is one and cite t
 reported as its statement (pill "መግለጫ"). In the phase-1 list give the channel, the post text (shortened with "…") and
 the t.me link. Never download or embed the posts' photos or videos (copyright).
 
-## 3. Line-up (editor's standing order) — 6–8 stories in this order
+## 3. Line-up (editor's standing order) — 5–6 stories (about 60–75 s; editor, 20 Dec 2026), in this order
 1–2. **The two biggest political or conflict stories of Ethiopia**, with priority on northern Ethiopia (Tigray, Amhara,
      Afar, the Eritrea border). Lead with the Ethiopian government / federal side's statements and reporting, clearly
      attributed ("የፌዴራል መንግሥት እንዳስታወቀው …"). Statements by Eritrean officials may be included, attributed to them.
 3–4. **Pro-Ethiopia stories**: positive news about Ethiopia from anywhere in the world (investment, achievements, praise,
      agreements, records, diaspora, culture).
-5–8. **Sport and diplomacy** (Ethiopian athletes, Walia/national teams, ministerial visits, AU, bilateral deals).
+5–6. **Sport and diplomacy** (Ethiopian athletes, Walia/national teams, ministerial visits, AU, bilateral deals).
+STORY 1 DECIDES THE VIDEO (Facebook data, 20 Dec 2026): on average about half of viewers are gone by 5 s, three quarters by
+10 s and 90% by 30 s, so most people see only story 1. The two reels that broke out (7,230 and 5,448 views vs a median of
+~270) both opened on Tigray. Slot 1 is therefore always the strongest northern (Tigray/Amhara/Afar/Eritrea border) or Sudan
+border story of the window, its headline and key fact on screen from the first frame. Keep the edition tight: no more
+stories than the window really has.
 Editorial limits that always apply: report claims as the speaker's claims (pill "መግለጫ" or "ሪፖርት"), never as
 verified fact; no insults or ethnic/religious labels for any group; no graphic content; no unverified casualty numbers.
 
@@ -129,7 +137,7 @@ candidate stories numbered in the line-up order above, each with: slot (1–8), 
 English summary, source outlet + URL, and for X posts the account, the exact post text and link. Mark anything
 uncertain. Then make the list SELECTABLE (editor's standing order, 16 Dec 2026) — right after that message call
 AskUserQuestion with multiSelect: true and one question per line-up group, in this order:
-  Q1 header "Politics" — slots 1–2 candidates; Q2 header "Pro-Ethiopia" — slots 3–4; Q3 header "Sport/Diplo" — slots 5–8;
+  Q1 header "Politics" — slots 1–2 candidates; Q2 header "Pro-Ethiopia" — slots 3–4; Q3 header "Sport/Diplo" — slots 5–6;
   Q4 header "Extra" only if needed. Each question has 2–4 options (so propose at most 4 per group, 12 in all).
   Option label = the story number and a short English headline (≤ 5 words, e.g. "1 · Tigray aid 27 woredas");
   option description = Amharic l1/l2 + source outlet. Question text: "Which <group> stories go in the <edition> edition?
@@ -151,11 +159,11 @@ Top level: `edition` ("morning"|"evening"), `date_iso` (YYYY-MM-DD, Addis time),
 `intro_map` [lon, lat, span_deg, [iso_numeric ids]] (default [38.5, 9.5, 34, ["231"]]),
 `source_rows` (2–4 lines, outlet names in Amharic, joined with " · "), `source_urls` (list of URLs used),
 `narration` {intro, outro}. `subtitles` (default true): burns the narration in as Amharic subtitles, timed to the voice; set false to turn them off. Editor's standing rule: at most 2 words on screen at a time, box raised to y=1400 so the platform buttons/caption do not cover it (render.py SUBY / SUB_MAXW).
-- OPENING LINE (editor's standing order, 19 Dec 2026): every edition STARTS with "የኢትዮጵያ ማለዳ ዜናዎች" (morning) or
-  "የኢትዮጵያ አመሻሽ ዜናዎች" (evening). make_edition.py does this automatically: it speaks the line as the first words of
-  story 1 and shows it as the large on-screen hook for the first 3 seconds (top-level `"opener"` overrides the text).
-  Do NOT write it into story 1's narration yourself (it would be said twice). The caption hook (section 6b) stays a
-  story hook.
+- OPENING LINE (editor's standing order, 19 Dec 2026; changed 20 Dec 2026 after the Facebook retention data): every edition
+  shows "የኢትዮጵያ ማለዳ ዜናዎች" (morning) or "የኢትዮጵያ አመሻሽ ዜናዎች" (evening) as the large on-screen hook for the first
+  3 seconds, but it is NOT spoken: the voice starts directly on story 1's headline, because half the viewers are gone by
+  5 seconds. make_edition.py does this automatically (top-level `"opener"` overrides the text, `"speak_opener": true` speaks
+  it again). Do NOT write it into story 1's narration yourself. The caption hook (section 6b) stays a story hook.
 - ON-SCREEN HOOK (editor, 16 Dec 2026; replaced on screen by the opening line above since 19 Dec 2026): the caption's
   first line is still the Amharic story hook (≤ ~45 characters, neutral wording, no 👇 emoji).
 - NO INTRO SCENE (editor, 16 Dec 2026, from the research report): the video opens directly on story 1 with its headline,
@@ -185,7 +193,7 @@ Each story:
 | global | optional true for worldwide stories: the story is shown on the 3D globe; add `pins` [[lon, lat], …] for every hotspot |
 | people | optional list (max 4) of {"name", "role", "status"}; status attending / video / down / denied. Shown as square name cards with badges instead of the picture. Never use photos of real people. |
 | photo | optional news picture for the card: {"commons_file": "File:….jpg"} (Wikimedia Commons, free licence; the credit line is added automatically) or {"file": "path", "credit": "…"} for a photo the editor supplied. Find candidates with `python3 photos.py "search words" DIR`, LOOK at each downloaded image and pick one that shows the place/object of the story. Never a photo of an identifiable person (public-figure rule) and never news-agency or website photos (copyright). Not used when the story has a quote card. If no good free photo exists, leave it out and the illustration is used. |
-| video | optional short clip that plays (muted, looping, ~12 s) in the picture card instead of the photo: {"file": "path", "credit": "ቪዲዮ: …", "start": seconds} for footage AMG owns or the editor supplied, or {"pixabay": "search words in English", "pick": 0} for free Pixabay stock footage (needs PIXABAY_API_KEY; preferred), or {"pexels": "search words", "pick": 0} for free Pexels stock footage (needs PEXELS_API_KEY; generic scenes that fit the story), or {"commons_file": "File:….webm"} for a free-licence Wikimedia Commons video (credit added automatically). Never TV/news-agency/YouTube footage (copyright) and never footage of identifiable public figures. Falls back to `photo`, then the illustration. |
+| video | optional short clip that plays (muted, looping, ~12 s) in the picture card instead of the photo: {"file": "path", "credit": "ቪዲዮ: …", "start": seconds} for footage AMG owns or the editor supplied, or a free stock clip from stock.py: {"<pixabay\|pexels\|coverr\|mixkit\|commons_video\|nasa>": "search words in English", "id": <id from the preview>} ("pick": n also works), or {"commons_file": "File:….webm"} for a known Wikimedia Commons video (credit added automatically). Never TV/news-agency/YouTube footage (copyright) and never footage of identifiable public figures. Falls back to `photo`, then the illustration. |
 | flag | optional ISO numeric id for the waving flag on the pin (defaults to the first `hi` id; drawn for the ids listed under `hi`) |
 | narration | 1–2 Amharic sentences, 15–25 words. **Write all numbers as Amharic words** (e.g. "ዘጠና ስምንት ነጥብ አራት በመቶ"). Use "፣" for pauses. |
 
@@ -196,10 +204,16 @@ TikTok bans old/unrelated footage shown as the current event; validate.py warns 
 Stock clips on other stories are labelled "ምሳሌያዊ ምስል" (illustrative) on the card automatically.
 
 **Picture card: VIDEO FIRST (editor's standing order, 16 Dec 2026).** For every NON-conflict story without a quote card:
-1. First look for a fitting video clip: Pixabay (`"video": {"pixabay": "...", "pick": n}`), then Pexels, then a Wikimedia
-   Commons video. Preview the candidates (thumbnails) and LOOK at them; the clip must fit the story (place, object,
-   activity) and must not mislead (no foreign soldiers/flags for an Ethiopian story, no identifiable people, no
-   graphic scenes).
+1. First look for a fitting video clip in ALL free stock sources (editor, 20 Dec 2026) with `stock.py`:
+   `python3 stock.py "search words" DIR` searches Pixabay, Pexels, Coverr, Mixkit, Wikimedia Commons video and NASA
+   in one go and writes a contact sheet (DIR/<query>.jpg, each tile labelled `source:pick id=…`); add `--photo` for
+   Pixabay/Pexels/Commons photos, `--src mixkit,nasa` to limit sources. Keys: PIXABAY_API_KEY, PEXELS_API_KEY,
+   COVERR_API_KEY are optional (free); Mixkit, Commons and NASA need none. LOOK at the sheet and choose the MOST
+   ACCURATE picture: the real place/object of the story first (e.g. Pixabay has real Addis Ababa street/skyline clips,
+   Commons has real Ethiopian towns), a generic illustrative clip only when nothing real exists. In edition.json use
+   the printed id: `"video": {"<source>": "search words", "id": <id>}` (source = pixabay | pexels | coverr | mixkit |
+   commons_video | nasa), or `"photo": {"pixabay_photo": "search words", "id": <id>}`. The clip must not mislead (no
+   foreign soldiers/flags for an Ethiopian story, no identifiable people, no graphic scenes).
 2. Only if no fitting clip exists, use an appropriate free photo (`"photo": {"commons_file": "File:…"}`) — a place or
    object from the story, no identifiable people.
 3. The `pic` illustration is the last resort, only when neither a fitting clip nor a photo exists.
@@ -250,35 +264,44 @@ native Amharic voice am-ET-AmehaNeural and then re-voiced with the AMG voice thr
 tone, native accent); the voice line then reads "native:am-ET-AmehaNeural+elevenlabs-sts". Without the Azure key the build uses
 ElevenLabs text-to-speech directly (stability 0.7, speed 1.0, previous/next sentence context). Never write any key into a file.
 
-## 6b. Instagram (only after the editor approves the finished video)
-Instagram @africamediagroup.et is connected in vidIQ (platformAccountId from vidiq_social_account_list). After delivering the video,
-prepare an Instagram Reel draft and show it in the same message: upload the build's "<OUT> IG.mp4" (under 100 MB) with
-vidiq_video_upload (localFile, run the printed command, then call again with the uploadId until "ready"), then
-vidiq_social_post_draft_create with that video and an Amharic caption (edition + date, one line per story, sources, photo credit
-"ፎቶዎች፦ Wikimedia Commons", hashtags #Ethiopia #ኢትዮጵያ #AMGNews #AfricaMediaGroup #EthiopianNews #Amharic #ዜና).
-Facebook Page Africa Media Group (page_id 301722077326075) is connected through Composio: post the same video with Composio
-FACEBOOK_CREATE_VIDEO_POST (file_url = the vidIQ upload's signed videoUrl, description = same caption) in the same approval.
-HOOK-FIRST CAPTIONS (editor's standing order, 16 Dec 2026): the caption's FIRST line is a hook about the top story,
-not the date line — a short Amharic question or striking fact that makes people tap, e.g.
-"ቡድን ሰባት ስለ ኢትዮጵያ–ሱዳን ድንበር ምን አለ? 👇" or "አምስት ጋዜጠኞች የሽብር ክስ ቀርቦባቸዋል — ሲፒጄ 👇". Neutral wording
-(no insults, no unverified claims as fact, attribute the claim). Line 2: "የአፍሪካ ሚዲያ ግሩፕ · <edition> · <date>".
-Then the story list, sources, image credits and hashtags (no AI line).
+## 6b. Posting (only after the editor approves the finished video)
+All posting goes through Composio (vidIQ is no longer used; editor, 20 Dec 2026). Accounts: Facebook Page Africa Media Group
+(page_id 301722077326075), Instagram @africamediagroup.et (Business, ig_user_id 29512221421772586), TikTok @africamediagroup.et.
+If a toolkit has no active connection, send the editor the COMPOSIO_MANAGE_CONNECTIONS link and wait.
+1. Host the file: Meta and TikTok need a public direct link. Push the build's "<OUT> IG.mp4" to the repo's `media` branch as
+   `editions/AMG_<Morning|Evening>_<YYYY-MM-DD>.mp4` (a separate orphan branch; never to main) and use
+   `https://raw.githubusercontent.com/africatechnologyet/amg-news-agent/media/editions/<file>` as the video URL.
+2. Show the editor the caption and ask: "Post this to Instagram, TikTok and the Africa Media Group Facebook Page now?"
+   Post ONLY after he replies yes in this conversation. No other platform unless he connects it and says so.
+3. Facebook: FACEBOOK_CREATE_VIDEO_POST (page_id, file_url, title, description = caption). Instagram: INSTAGRAM_POST_IG_USER_MEDIA
+   (media_type REELS, share_to_feed true, video_url, caption), then INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH (max_wait_seconds 240).
+   TikTok: Composio's TikTok app is not audited, so public posting is refused; upload with TIKTOK_UPLOAD_VIDEO
+   (file_to_upload = the file staged with upload_local_file in COMPOSIO_REMOTE_WORKBENCH, publish false) — it lands in the
+   TikTok inbox and the editor publishes it from the app (privacy Everyone, comments on). Tell him so.
+4. POST EACH EDITION ONCE (15–16 Dec 2026 the same edition went out three times and each copy did worse): before posting,
+   read the Page's last post; if this edition is already there, do not post again.
+5. Send him every post link (Facebook via FACEBOOK_GET_PAGE_VIDEOS permalink_url, Instagram via INSTAGRAM_GET_IG_MEDIA permalink).
+CAPTIONS — HOOK FIRST (editor's standing order, 16 Dec 2026; confirmed by the 20 Dec analysis: reels whose caption opened with
+"የአፍሪካ ሚዲያ ግሩፕ … ዜና | <date>" were among the weakest): line 1 is a hook about the top story — a short Amharic question or
+striking fact, e.g. "ቡድን ሰባት ስለ ኢትዮጵያ–ሱዳን ድንበር ምን አለ? 👇". Never the brand or the date as line 1. Neutral wording
+(no insults, no unverified claims as fact, attribute the claim). Line 2: "የአፍሪካ ሚዲያ ግሩፕ · <edition> · <date>". Then the
+story list, sources, image credits, the call to action "👉 ፎሎው ያድርጉ · ለወዳጆችዎ ሼር ያድርጉ" (followers and shares are what
+grew the Page) and the hashtags #Ethiopia #ኢትዮጵያ #AMGNews #AfricaMediaGroup #EthiopianNews #Amharic #ዜና.
 AI LINE REMOVED (editor's standing order, 19 Dec 2026): no "በኤአይ" / AI line anywhere — not on the outro card, not in the
-caption, and do not set `isAiGenerated` on TikTok. Do not name the editor on screen unless he asks.
+caption, and do not set an AI-generated flag on TikTok. Do not name the editor on screen unless he asks.
 SOURCE DOSSIER: put the editor's approval reply (date, time, chosen numbers) in edition.json as `"approval"`; make_edition.py
 writes it with every story's source into _script.txt. Deliver that file every time; it is the evidence for takedown appeals.
-STORY CLIPS (research report, 16 Dec 2026): the build also writes "<OUT> clip N.mp4", one per story. After the full
-edition is approved and posted, offer the editor the clips as extra posts spread through the day (4–6 posts/day in total),
-each with its own one-story caption, same hashtags (no AI line); post a clip only after he picks it (tick boxes).
+STORY CLIPS (research report, 16 Dec 2026): the build also writes "<OUT> clip N.mp4", one per story (10–15 s — about how long
+people actually watch, per the 20 Dec analysis). After the full edition is posted, offer the editor the clips as extra posts
+through the day (4–6 posts/day in total), each with its own one-story caption; post a clip only after he picks it.
 FACEBOOK AND TELEGRAM FIRST: Facebook reaches ~9.8M Ethiopians vs 1.55M on Instagram — always include the Facebook Page.
 The editor plans an AMG Telegram channel; once it exists, post every edition there too.
-METRICS: once a week (Monday morning edition), read TikTok/Instagram post analytics (vidIQ) for the last 7 days and report
-views, average watch time/completion, shares and follows per post, and which story types did best.
-TikTok @africamediagroup.et is connected in vidIQ: add it as a second destination of the same vidIQ draft with the editor's standing
-settings privacyLevel PUBLIC_TO_EVERYONE, allowComment true, musicUsageConfirmed true (he chose these on 15 Dec 2026).
-Ask: "Post this to Instagram, TikTok and the Africa Media Group Facebook Page now?" Publish with vidiq_social_post_publish ONLY when the editor replies
-yes in this conversation; then check vidiq_social_post_status until completed and send him all post links (Facebook link via FACEBOOK_GET_PAGE_POSTS). No other platform
-unless he connects it and says so. Never post without his reply.
+METRICS (weekly, Monday morning edition): with Composio read, for the last 7 days, FACEBOOK_GET_PAGE_INSIGHTS (page_follows,
+page_daily_follows_unique, page_media_view, page_post_engagements, page_video_views), each reel's video_insights through
+proxy_execute GET /<video_id>/video_insights (post_video_avg_time_watched, post_video_retention_graph, fb_reels_total_plays) and
+INSTAGRAM_GET_IG_USER_MEDIA with insights.metric(views,reach,shares,ig_reels_avg_watch_time). Report views, average watch time,
+share still watching at 3 s and 10 s, follows, shares and which lead-story types did best, and refresh the "AMG Facebook
+performance" dashboard (https://claude.ai/artifact/Vf43mJyf7Cziw8Nf2pPNBV) with the new files.
 
 ## 6. Check, then deliver
 - Extract 3 stills (ffmpeg -ss 3 / middle / end) and look at them: no text overflow, Amharic renders.
