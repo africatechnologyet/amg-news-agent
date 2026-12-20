@@ -167,7 +167,7 @@ CACHE = os.path.expanduser(os.environ.get("AMG_VOICE_CACHE", "~/.cache/amg_voice
 def _synth(lines, outdir):
     key = os.environ.get("ELEVENLABS_API_KEY")
     ad = os.environ.get("ADDIS_API_KEY")
-    if key and ad:
+    if ad:  # Addis AI native voice first; works alone in direct mode, ElevenLabs only needed for AMG_NATIVE_MODE=sts
         try: return tts_native_addis(lines, outdir, key, ad)
         except Exception as e: print("Addis native route failed, trying next:", e)
     az = os.environ.get("AZURE_SPEECH_KEY")

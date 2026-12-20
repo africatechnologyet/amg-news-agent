@@ -1,6 +1,6 @@
 """Free stock footage and photos from every free source the agent can reach (editor, 20 Dec 2026).
 
-Video sources (all free for commercial use; a credit is shown anyway, labelled "ምሳሌያዊ ምስል"):
+Video sources (all free for commercial use; a credit is shown anyway, labelled "ምስል"):
   pixabay        Pixabay videos              needs PIXABAY_API_KEY (free)
   pexels         Pexels videos               needs PEXELS_API_KEY (free)
   coverr         Coverr videos               needs COVERR_API_KEY (free)
@@ -262,7 +262,7 @@ def credit_for(c, photo=False):
     if c["src"] == "archive": return "ፋይል ቪዲዮ · " + c["user"] + " · Internet Archive"
     who = c.get("user") or NAMES[c["src"]]
     who = who if who == NAMES[c["src"]] else f"{who[:18]} · {NAMES[c['src']]}"
-    return ("ፎቶ: " if photo else "ምሳሌያዊ ምስል · ") + who
+    return ("ፎቶ: " if photo else "ምስል · ") + who
 
 def contact_sheet(cands, out_png):
     import numpy as np, cv2

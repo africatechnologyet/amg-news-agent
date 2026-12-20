@@ -201,7 +201,7 @@ Each story:
 **Conflict stories (security, fighting, military build-ups, casualties): set `"conflict": true` and use NO stock video.**
 Use the map plus a graphic card, a quote card, or a photo of the PLACE (it is labelled "ፋይል ፎቶ" automatically).
 TikTok bans old/unrelated footage shown as the current event; validate.py warns on a conflict story with a clip.
-Stock clips on other stories are labelled "ምሳሌያዊ ምስል" (illustrative) on the card automatically.
+Stock clips on other stories are labelled "ምስል · <source>" on the card automatically (editor, 20 Dec 2026: just "ምስል").
 
 **Picture card: VIDEO FIRST (editor's standing order, 16 Dec 2026).** For every NON-conflict story without a quote card:
 1. First look for a fitting video clip in ALL free stock sources (editor, 20 Dec 2026) with `stock.py`:
@@ -306,6 +306,13 @@ proxy_execute GET /<video_id>/video_insights (post_video_avg_time_watched, post_
 INSTAGRAM_GET_IG_USER_MEDIA with insights.metric(views,reach,shares,ig_reels_avg_watch_time). Report views, average watch time,
 share still watching at 3 s and 10 s, follows, shares and which lead-story types did best, and refresh the "AMG Facebook
 performance" dashboard (https://claude.ai/artifact/Vf43mJyf7Cziw8Nf2pPNBV) with the new files.
+
+## 7. Token budget (editor, 20 Dec 2026: fewer tokens, same quality)
+- Run independent searches and fetches in one batch; give WebFetch a narrow prompt ("date, facts, numbers, who said what").
+- Read tg.py output with head/grep for the window, not in full; do not re-read AGENT.md sections already read this run.
+- Preview pictures with ONE stock.py contact sheet per story (-n 4) and look at the sheet, not single thumbnails.
+- Check the video with ONE tiled still sheet (ffmpeg tile), build once, rebuild only to fix a WARNING or a visible fault.
+- Keep messages to the editor short: the list, the files, the question. No recaps of the work.
 
 ## 6. Check, then deliver
 - Extract 3 stills (ffmpeg -ss 3 / middle / end) and look at them: no text overflow, Amharic renders.
