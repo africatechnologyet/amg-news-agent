@@ -185,7 +185,7 @@ Each story:
 | global | optional true for worldwide stories: the story is shown on the 3D globe; add `pins` [[lon, lat], …] for every hotspot |
 | people | optional list (max 4) of {"name", "role", "status"}; status attending / video / down / denied. Shown as square name cards with badges instead of the picture. Never use photos of real people. |
 | photo | optional news picture for the card: {"commons_file": "File:….jpg"} (Wikimedia Commons, free licence; the credit line is added automatically) or {"file": "path", "credit": "…"} for a photo the editor supplied. Find candidates with `python3 photos.py "search words" DIR`, LOOK at each downloaded image and pick one that shows the place/object of the story. Never a photo of an identifiable person (public-figure rule) and never news-agency or website photos (copyright). Not used when the story has a quote card. If no good free photo exists, leave it out and the illustration is used. |
-| video | optional short clip that plays (muted, looping, ~12 s) in the picture card instead of the photo: {"file": "path", "credit": "ቪዲዮ: …", "start": seconds} for footage AMG owns or the editor supplied, or {"pixabay": "search words in English", "pick": 0} for free Pixabay stock footage (needs PIXABAY_API_KEY; preferred), or {"pexels": "search words", "pick": 0} for free Pexels stock footage (needs PEXELS_API_KEY; generic scenes that fit the story), or {"commons_file": "File:….webm"} for a free-licence Wikimedia Commons video (credit added automatically). Never TV/news-agency/YouTube footage (copyright) and never footage of identifiable public figures. Falls back to `photo`, then the illustration. |
+| video | optional short clip that plays (muted, looping, ~12 s) in the picture card instead of the photo: {"file": "path", "credit": "ቪዲዮ: …", "start": seconds} for footage AMG owns or the editor supplied, or a free stock clip from stock.py: {"<pixabay\|pexels\|coverr\|mixkit\|commons_video\|nasa>": "search words in English", "id": <id from the preview>} ("pick": n also works), or {"commons_file": "File:….webm"} for a known Wikimedia Commons video (credit added automatically). Never TV/news-agency/YouTube footage (copyright) and never footage of identifiable public figures. Falls back to `photo`, then the illustration. |
 | flag | optional ISO numeric id for the waving flag on the pin (defaults to the first `hi` id; drawn for the ids listed under `hi`) |
 | narration | 1–2 Amharic sentences, 15–25 words. **Write all numbers as Amharic words** (e.g. "ዘጠና ስምንት ነጥብ አራት በመቶ"). Use "፣" for pauses. |
 
@@ -196,10 +196,16 @@ TikTok bans old/unrelated footage shown as the current event; validate.py warns 
 Stock clips on other stories are labelled "ምሳሌያዊ ምስል" (illustrative) on the card automatically.
 
 **Picture card: VIDEO FIRST (editor's standing order, 16 Dec 2026).** For every NON-conflict story without a quote card:
-1. First look for a fitting video clip: Pixabay (`"video": {"pixabay": "...", "pick": n}`), then Pexels, then a Wikimedia
-   Commons video. Preview the candidates (thumbnails) and LOOK at them; the clip must fit the story (place, object,
-   activity) and must not mislead (no foreign soldiers/flags for an Ethiopian story, no identifiable people, no
-   graphic scenes).
+1. First look for a fitting video clip in ALL free stock sources (editor, 20 Dec 2026) with `stock.py`:
+   `python3 stock.py "search words" DIR` searches Pixabay, Pexels, Coverr, Mixkit, Wikimedia Commons video and NASA
+   in one go and writes a contact sheet (DIR/<query>.jpg, each tile labelled `source:pick id=…`); add `--photo` for
+   Pixabay/Pexels/Commons photos, `--src mixkit,nasa` to limit sources. Keys: PIXABAY_API_KEY, PEXELS_API_KEY,
+   COVERR_API_KEY are optional (free); Mixkit, Commons and NASA need none. LOOK at the sheet and choose the MOST
+   ACCURATE picture: the real place/object of the story first (e.g. Pixabay has real Addis Ababa street/skyline clips,
+   Commons has real Ethiopian towns), a generic illustrative clip only when nothing real exists. In edition.json use
+   the printed id: `"video": {"<source>": "search words", "id": <id>}` (source = pixabay | pexels | coverr | mixkit |
+   commons_video | nasa), or `"photo": {"pixabay_photo": "search words", "id": <id>}`. The clip must not mislead (no
+   foreign soldiers/flags for an Ethiopian story, no identifiable people, no graphic scenes).
 2. Only if no fitting clip exists, use an appropriate free photo (`"photo": {"commons_file": "File:…"}`) — a place or
    object from the story, no identifiable people.
 3. The `pic` illustration is the last resort, only when neither a fitting clip nor a photo exists.

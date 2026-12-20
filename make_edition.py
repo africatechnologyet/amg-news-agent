@@ -36,7 +36,7 @@ def main(src, out):
                 got = photos.fetch_video(st["video"], work)
                 if got:
                     st["video_path"], st["video_credit"], page = got
-                    if (st["video"].get("pixabay") or st["video"].get("pexels")) and not st["video_credit"].startswith("ምሳሌያዊ"):
+                    if any(st["video"].get(k) for k in ("pixabay", "pexels", "coverr", "mixkit", "nasa")) and not st["video_credit"].startswith("ምሳሌያዊ"):
                         st["video_credit"] = "ምሳሌያዊ ምስል · " + st["video_credit"].replace("ቪዲዮ: ", "")  # stock = illustrative
                     if page: ed.setdefault("source_urls", []).append(page)
                     continue

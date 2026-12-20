@@ -1,0 +1,211 @@
+"""Free stock footage and photos from every free source the agent can reach (editor, 20 Dec 2026).
+
+Video sources (all free for commercial use; a credit is shown anyway, labelled "ምሳሌያዊ ምስል"):
+  pixabay        Pixabay videos              needs PIXABAY_API_KEY (free)
+  pexels         Pexels videos               needs PEXELS_API_KEY (free)
+  coverr         Coverr videos               needs COVERR_API_KEY (free)
+  mixkit         Mixkit free stock videos    no key (Mixkit free licence)
+  commons_video  Wikimedia Commons videos    no key (CC0 / PD / CC BY / CC BY-SA only)
+  nasa           NASA Image & Video Library  no key (public domain; Earth, space, climate)
+Photo sources:
+  pixabay_photo  Pixabay photos              needs PIXABAY_API_KEY
+  pexels_photo   Pexels photos               needs PEXELS_API_KEY
+  commons        Wikimedia Commons photos    no key (see photos.py)
+
+In edition.json a story picks a candidate with  "video": {"<source>": "search words", "pick": n}
+(or "id": <exact id> instead of pick — safer, the id printed by the preview).  Photos:
+"photo": {"pixabay_photo": "search words", "pick": n} or {"commons_file": "File:…"}.
+
+Preview before choosing (contact sheet of thumbnails, label = source:pick id):
+  python3 stock.py "factory workers" OUTDIR                 # all video sources
+  python3 stock.py "addis ababa skyline" OUTDIR --photo     # all photo sources
+  python3 stock.py "rocket" OUTDIR --src nasa,mixkit        # chosen sources
+LOOK at the sheet: the clip must fit the story and must not mislead (no foreign soldiers/flags for an Ethiopian
+story, no identifiable people up close, nothing graphic). Conflict stories use no stock video at all."""
+import json, os, re, sys, html, urllib.parse, urllib.request
+
+UA = {"User-Agent": "AMG-news-agent/1.0 (https://github.com/africatechnologyet/amg-news-agent)"}
+VIDEO_SOURCES = ("pixabay", "pexels", "coverr", "mixkit", "commons_video", "nasa")
+PHOTO_SOURCES = ("pixabay_photo", "pexels_photo", "commons")
+NAMES = {"pixabay": "Pixabay", "pexels": "Pexels", "coverr": "Coverr", "mixkit": "Mixkit", "commons_video": "Wikimedia Commons",
+         "nasa": "NASA", "pixabay_photo": "Pixabay", "pexels_photo": "Pexels", "commons": "Wikimedia Commons"}
+
+def _json(url, headers=None, timeout=40):
+    return json.loads(urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **(headers or {})}), timeout=timeout).read())
+
+def _text(url, timeout=40):
+    return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read().decode("utf-8", "replace")
+
+def download(url, path, timeout=180):
+    open(path, "wb").write(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read())
+    return path
+
+# Each searcher returns candidates: {src, id, title, thumb, url, page, user, dur}
+def _pixabay(q, photo=False):
+    key = os.environ.get("PIXABAY_API_KEY")
+    if not key: return []
+    p = urllib.parse.urlencode({"key": key, "q": q[:100], "per_page": 20, "safesearch": "true",
+                                **({"image_type": "photo", "orientation": "horizontal"} if photo else {})})
+    d = _json(("https://pixabay.com/api/?" if photo else "https://pixabay.com/api/videos/?") + p)
+    out = []
+    for h in d.get("hits", []):
+        if photo:
+            out.append({"id": h["id"], "title": h.get("tags", ""), "thumb": h.get("previewURL") or h.get("webformatURL"),
+                        "url": h.get("largeImageURL") or h.get("webformatURL"), "page": h.get("pageURL", ""), "user": h.get("user", ""), "dur": 0})
+        else:
+            if h.get("duration", 0) < 5: continue
+            vs = h.get("videos", {}); fl = next((vs[k] for k in ("medium", "large", "small") if vs.get(k, {}).get("url")), None)
+            if not fl: continue
+            th = next((vs[k].get("thumbnail") for k in ("medium", "small", "large") if vs.get(k, {}).get("thumbnail")), "")
+            out.append({"id": h["id"], "title": h.get("tags", ""), "thumb": th, "url": fl["url"], "page": h.get("pageURL", ""),
+                        "user": h.get("user", ""), "dur": h.get("duration", 0)})
+    return out
+
+def _pexels(q, photo=False):
+    key = os.environ.get("PEXELS_API_KEY")
+    if not key: return []
+    p = urllib.parse.urlencode({"query": q, "orientation": "landscape", "per_page": 15})
+    d = _json(("https://api.pexels.com/v1/search?" if photo else "https://api.pexels.com/videos/search?") + p, {"Authorization": key})
+    out = []
+    if photo:
+        for ph in d.get("photos", []):
+            out.append({"id": ph["id"], "title": ph.get("alt", ""), "thumb": ph["src"]["medium"], "url": ph["src"]["large2x"],
+                        "page": ph.get("url", ""), "user": ph.get("photographer", ""), "dur": 0})
+        return out
+    for v in d.get("videos", []):
+        files = sorted([f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and (f.get("width") or 0) >= 960],
+                       key=lambda f: f.get("width") or 0)
+        if files and v.get("duration", 0) >= 5:
+            out.append({"id": v["id"], "title": re.sub(r"[-/]", " ", v.get("url", "").rstrip("/").split("/")[-1]), "thumb": v.get("image", ""),
+                        "url": files[0]["link"], "page": v.get("url", ""), "user": v.get("user", {}).get("name", ""), "dur": v.get("duration", 0)})
+    return out
+
+def _coverr(q):
+    key = os.environ.get("COVERR_API_KEY")
+    if not key: return []
+    d = _json("https://api.coverr.co/videos?" + urllib.parse.urlencode({"query": q, "page_size": 15, "urls": "true"}),
+              {"Authorization": "Bearer " + key})
+    out = []
+    for v in d.get("hits", []):
+        u = v.get("urls", {}); url = u.get("mp4_download") or u.get("mp4") or u.get("mp4_preview")
+        if url: out.append({"id": v["id"], "title": v.get("title", ""), "thumb": v.get("thumbnail", ""), "url": url,
+                            "page": "https://coverr.co/videos/" + str(v.get("slug", v["id"])), "user": "Coverr", "dur": v.get("duration", 0)})
+    return out
+
+def _mixkit(q):
+    slug = re.sub(r"[^a-z0-9]+", "-", q.lower()).strip("-")
+    page = _text(f"https://mixkit.co/free-stock-video/{slug}/")
+    out, seen = [], set()
+    for s, vid in re.findall(r'href="/free-stock-video/([a-z0-9-]+)-(\d+)/"', page):
+        if vid in seen: continue
+        seen.add(vid)
+        out.append({"id": int(vid), "title": s.replace("-", " "), "thumb": f"https://assets.mixkit.co/videos/{vid}/{vid}-thumb-360-0.jpg",
+                    "url": f"https://assets.mixkit.co/videos/{vid}/{vid}-720.mp4", "page": f"https://mixkit.co/free-stock-video/{s}-{vid}/",
+                    "user": "Mixkit", "dur": 0})
+    return out
+
+OK_LIC = ("cc0", "public domain", "pd", "cc by", "cc-by")
+def _commons_video(q):
+    p = {"action": "query", "format": "json", "prop": "imageinfo", "iiprop": "url|extmetadata|size|mediatype", "iiurlwidth": 480,
+         "generator": "search", "gsrsearch": f"{q} filetype:video", "gsrnamespace": 6, "gsrlimit": 20}
+    import photos  # its _get retries when Commons is busy (HTTP 429)
+    d = json.loads(photos._get("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(p)))
+    out = []
+    for pg in sorted(d.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99)):
+        ii = (pg.get("imageinfo") or [{}])[0]; md = ii.get("extmetadata", {})
+        lic = html.unescape(md.get("LicenseShortName", {}).get("value", ""))
+        if not lic.lower().startswith(OK_LIC) or ii.get("size", 0) > 200_000_000: continue
+        artist = re.sub(r"<[^>]+>", "", html.unescape(md.get("Artist", {}).get("value", ""))).strip() or "Wikimedia Commons"
+        out.append({"id": pg["title"], "title": pg["title"][5:], "thumb": ii.get("thumburl", ""), "url": ii.get("url"),
+                    "page": ii.get("descriptionurl", ""), "user": f"{artist[:20]} · {lic}", "dur": float(md.get("Duration", {}).get("value", 0) or 0)})
+    return out
+
+def _nasa(q):
+    d = _json("https://images-api.nasa.gov/search?" + urllib.parse.urlencode({"q": q, "media_type": "video"}))
+    out = []
+    for it in d.get("collection", {}).get("items", [])[:15]:
+        dt = it["data"][0]; nid = dt["nasa_id"]
+        thumb = next((l["href"] for l in it.get("links", []) if l.get("render") == "image"), "")
+        out.append({"id": nid, "title": dt.get("title", ""), "thumb": thumb, "url": it["href"],  # collection.json, resolved on fetch
+                    "page": f"https://images.nasa.gov/details/{urllib.parse.quote(nid)}", "user": "NASA", "dur": 0})
+    return out
+
+def _commons_photo(q):
+    import photos
+    return [{"id": h["title"], "title": h["title"][5:], "thumb": h["url"], "url": h["url"], "page": h["page"],
+             "user": h["credit"].replace("ፎቶ: ", ""), "dur": 0} for h in photos.search(q)]
+
+SEARCH = {"pixabay": _pixabay, "pexels": _pexels, "coverr": _coverr, "mixkit": _mixkit, "commons_video": _commons_video, "nasa": _nasa,
+          "pixabay_photo": lambda q: _pixabay(q, True), "pexels_photo": lambda q: _pexels(q, True), "commons": _commons_photo}
+
+def search(src, q):
+    try:
+        res = SEARCH[src](q)
+    except Exception as e:
+        print(f"stock: {src} search failed ({e})"); return []
+    for r in res: r["src"] = src
+    return res
+
+def choose(spec, sources):
+    """spec {"<src>": "query", "pick": n} or {"<src>": "query", "id": X} -> candidate or None."""
+    src = next((s for s in sources if spec.get(s)), None)
+    if not src: return None
+    res = search(src, spec[src])
+    if "id" in spec:
+        return next((r for r in res if str(r["id"]) == str(spec["id"])), None)
+    k = spec.get("pick", 0)
+    return res[k] if k < len(res) else None
+
+def resolve_url(c):
+    """NASA items point at a collection.json: take its best MP4 (prefer ~720p 'medium'/'small')."""
+    if c["src"] != "nasa": return c["url"]
+    files = _json(c["url"])
+    mp4 = [f for f in files if f.lower().endswith(".mp4")]
+    for tag in ("~medium.mp4", "~small.mp4", "~orig.mp4", "~large.mp4"):
+        hit = next((f for f in mp4 if f.endswith(tag)), None)
+        if hit: return hit.replace("http://", "https://")
+    return mp4[0].replace("http://", "https://") if mp4 else None
+
+def credit_for(c, photo=False):
+    if c["src"] in ("commons_video",): return "ቪዲዮ: " + c["user"]
+    who = c.get("user") or NAMES[c["src"]]
+    who = who if who == NAMES[c["src"]] else f"{who[:18]} · {NAMES[c['src']]}"
+    return ("ፎቶ: " if photo else "ምሳሌያዊ ምስል · ") + who
+
+def contact_sheet(cands, out_png):
+    import numpy as np, cv2
+    tiles = []
+    for c in cands:
+        im = None
+        try:
+            if c.get("thumb"):
+                data = urllib.request.urlopen(urllib.request.Request(c["thumb"], headers=UA), timeout=30).read()
+                im = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        except Exception: pass
+        if im is None: im = np.zeros((180, 320, 3), np.uint8)
+        im = cv2.resize(im, (320, 180)); im = cv2.copyMakeBorder(im, 0, 34, 0, 0, cv2.BORDER_CONSTANT, value=(20, 20, 20))
+        cv2.putText(im, f"{c['src']}:{c['_pick']} id={str(c['id'])[:14]}", (4, 196), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (255, 255, 255), 1)
+        cv2.putText(im, c["title"][:44], (4, 210), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (170, 220, 255), 1)
+        tiles.append(im)
+    if not tiles: return None
+    cols = 4; blank = np.zeros_like(tiles[0])
+    while len(tiles) % cols: tiles.append(blank)
+    cv2.imwrite(out_png, np.vstack([np.hstack(tiles[i:i + cols]) for i in range(0, len(tiles), cols)]))
+    return out_png
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="Preview free stock footage/photos from all sources")
+    ap.add_argument("query"); ap.add_argument("outdir", nargs="?", default="stock_review")
+    ap.add_argument("--photo", action="store_true"); ap.add_argument("--src", default=""); ap.add_argument("-n", type=int, default=6)
+    a = ap.parse_args(); os.makedirs(a.outdir, exist_ok=True)
+    srcs = a.src.split(",") if a.src else (PHOTO_SOURCES if a.photo else VIDEO_SOURCES)
+    allc = []
+    for s in srcs:
+        res = search(s, a.query)
+        print(f"== {s}: {len(res)} result(s)")
+        for k, c in enumerate(res[:a.n]):
+            c["_pick"] = k; allc.append(c)
+            print(f"  {s}:{k}  id={c['id']}  {c['title'][:60]}  {('%ds' % c['dur']) if c['dur'] else ''}  {c['page']}")
+    sheet = contact_sheet(allc, os.path.join(a.outdir, re.sub(r"\W+", "_", a.query)[:40] + ("_photo" if a.photo else "") + ".jpg"))
+    print("contact sheet:", sheet)
