@@ -98,7 +98,7 @@ def _fetch_video(spec, dst_dir, seconds=12):
     if spec.get("file"):
         src, credit, page = spec["file"], spec.get("credit", ""), ""
         if not os.path.exists(src): return None
-    elif any(spec.get(k) for k in ("pixabay", "pexels", "coverr", "mixkit", "commons_video", "nasa")):
+    elif any(spec.get(k) for k in ("pixabay", "pexels", "coverr", "mixkit", "commons_video", "nasa", "archive", "eu_av")):
         import stock  # all free stock video sources (stock.py), editor 20 Dec 2026
         c = stock.choose(spec, stock.VIDEO_SOURCES)
         if not c: print("photos: no stock clip for", spec); return None
@@ -106,6 +106,7 @@ def _fetch_video(spec, dst_dir, seconds=12):
         if not url: return None
         src = os.path.join(dst_dir, f"{c['src']}_" + re.sub(r"\W+", "_", str(c["id"]))[:40] + os.path.splitext(url.split("?")[0])[1])
         stock.download(url, src)
+        spec = {**spec, "start": spec.get("start", c.get("start", 0))}  # EU shots start inside a longer video
         credit, page = spec.get("credit") or stock.credit_for(c), c.get("page", "")
     else:
         hits = search(None, titles=spec["commons_file"])

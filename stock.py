@@ -7,6 +7,8 @@ Video sources (all free for commercial use; a credit is shown anyway, labelled "
   mixkit         Mixkit free stock videos    no key (Mixkit free licence)
   commons_video  Wikimedia Commons videos    no key (CC0 / PD / CC BY / CC BY-SA only)
   nasa           NASA Image & Video Library  no key (public domain; Earth, space, climate)
+  archive        Internet Archive films      no key (public domain / CC BY / CC BY-SA only; prefer "[trusted]")
+  eu_av          EU Audiovisual Service      no key (free for news use, credit "© European Union")
 Photo sources:
   pixabay_photo  Pixabay photos              needs PIXABAY_API_KEY
   pexels_photo   Pexels photos               needs PEXELS_API_KEY
@@ -25,9 +27,9 @@ story, no identifiable people up close, nothing graphic). Conflict stories use n
 import json, os, re, sys, html, urllib.parse, urllib.request
 
 UA = {"User-Agent": "AMG-news-agent/1.0 (https://github.com/africatechnologyet/amg-news-agent)"}
-VIDEO_SOURCES = ("pixabay", "pexels", "coverr", "mixkit", "commons_video", "nasa")
+VIDEO_SOURCES = ("pixabay", "pexels", "coverr", "mixkit", "commons_video", "nasa", "archive", "eu_av")
 PHOTO_SOURCES = ("pixabay_photo", "pexels_photo", "commons")
-NAMES = {"pixabay": "Pixabay", "pexels": "Pexels", "coverr": "Coverr", "mixkit": "Mixkit", "commons_video": "Wikimedia Commons",
+NAMES = {"archive": "Internet Archive", "eu_av": "European Union", "pixabay": "Pixabay", "pexels": "Pexels", "coverr": "Coverr", "mixkit": "Mixkit", "commons_video": "Wikimedia Commons",
          "nasa": "NASA", "pixabay_photo": "Pixabay", "pexels_photo": "Pexels", "commons": "Wikimedia Commons"}
 
 def _json(url, headers=None, timeout=40):
@@ -137,7 +139,47 @@ def _commons_photo(q):
     return [{"id": h["title"], "title": h["title"][5:], "thumb": h["url"], "url": h["url"], "page": h["page"],
              "user": h["credit"].replace("ፎቶ: ", ""), "dur": 0} for h in photos.search(q)]
 
-SEARCH = {"pixabay": _pixabay, "pexels": _pexels, "coverr": _coverr, "mixkit": _mixkit, "commons_video": _commons_video, "nasa": _nasa,
+
+ARCHIVE_OK = re.compile(r"publicdomain|/licenses/by/|/licenses/by-sa/")  # no NC (non-commercial) or ND (no-derivatives)
+ARCHIVE_TRUSTED = {"prelinger", "fedflix", "usgovfilms", "nasa"}       # collections whose licence is reliable
+def _archive(q):
+    """Internet Archive films under public-domain / CC BY / CC BY-SA. Uploaders sometimes mislabel TV news as free:
+    prefer the trusted collections (listed first) and never use a news broadcast or a talk show."""
+    p = urllib.parse.urlencode({"q": f"({q}) AND mediatype:movies AND licenseurl:*", "rows": 60, "output": "json",
+                                "fl[]": ["identifier", "title", "licenseurl", "creator", "collection"]}, doseq=True)
+    docs = _json("https://archive.org/advancedsearch.php?" + p).get("response", {}).get("docs", [])
+    docs = [d for d in docs if ARCHIVE_OK.search(str(d.get("licenseurl", "")))]
+    trusted = lambda d: bool(ARCHIVE_TRUSTED & {c.lower() for c in (d.get("collection") or [])})
+    docs.sort(key=lambda d: not trusted(d))
+    out = []
+    for d in docs[:20]:
+        ident = d["identifier"]; who = d.get("creator") or "Internet Archive"
+        who = (who[0] if isinstance(who, list) else str(who)).strip()
+        lic = "PD" if "publicdomain" in d["licenseurl"] else ("CC BY-SA" if "by-sa" in d["licenseurl"] else "CC BY")
+        out.append({"id": ident, "title": str(d.get("title", ""))[:80] + (" [trusted]" if trusted(d) else ""),
+                    "thumb": f"https://archive.org/services/img/{ident}", "url": f"https://archive.org/metadata/{ident}",
+                    "page": f"https://archive.org/details/{ident}", "user": f"{str(who)[:18]} · {lic}", "dur": 0})
+    return out
+
+EU_API = "https://8hwk2cyeyb.execute-api.eu-west-1.amazonaws.com/parrotfish-prod/media/search?"
+def _eu_av(q):
+    """EU Audiovisual Service shots (free for news use, credit "© European Union"). Mostly meetings with EU officials:
+    pick shots of places, aid work or venues - never a close shot of an identifiable person."""
+    d = _json(EU_API + urllib.parse.urlencode({"keywords": q, "mediaType": "VIDEOSHOT"}))
+    out = []
+    for it in d.get("items", []):
+        if (it.get("copyright") or {}).get("holders") or (it.get("embargo") or "").strip(): continue  # third-party rights / embargoed
+        files = {f["type"]: f["url"] for f in it.get("solrVideoFiles", [])}
+        url = next((files[k] for k in ("H264_720", "HDMP4", "H264_1080", "H264_480", "LR") if files.get(k, "").split("?")[0].lower().endswith(".mp4")), None)
+        if not url: continue
+        title = re.sub(r"<[^>]+>", "", (it.get("titles") or [{}])[0].get("content", ""))
+        summ = (it.get("summaries") or [{}])[0].get("content", "")
+        out.append({"id": it["reference"], "title": f"{title} ({summ})"[:90], "thumb": files.get("THUMB", ""), "url": url,
+                    "page": f"https://audiovisual.ec.europa.eu/en/video/{it.get('videoReference', '')}",
+                    "user": "European Union", "dur": it.get("duration") or 0, "start": it.get("shotStart") or 0})
+    return out
+
+SEARCH = {"archive": _archive, "eu_av": _eu_av, "pixabay": _pixabay, "pexels": _pexels, "coverr": _coverr, "mixkit": _mixkit, "commons_video": _commons_video, "nasa": _nasa,
           "pixabay_photo": lambda q: _pixabay(q, True), "pexels_photo": lambda q: _pexels(q, True), "commons": _commons_photo}
 
 def search(src, q):
@@ -160,6 +202,11 @@ def choose(spec, sources):
 
 def resolve_url(c):
     """NASA items point at a collection.json: take its best MP4 (prefer ~720p 'medium'/'small')."""
+    if c["src"] == "archive":
+        md = _json(c["url"]); ident = md.get("metadata", {}).get("identifier", c["id"])
+        vids = [f for f in md.get("files", []) if f.get("name", "").lower().endswith(".mp4")]
+        vids.sort(key=lambda f: int(f.get("size") or 0))  # smallest MP4 first (a derivative is enough for a 12 s card)
+        return f"https://archive.org/download/{ident}/{urllib.parse.quote(vids[0]['name'])}" if vids else None
     if c["src"] != "nasa": return c["url"]
     files = _json(c["url"])
     mp4 = [f for f in files if f.lower().endswith(".mp4")]
@@ -170,6 +217,8 @@ def resolve_url(c):
 
 def credit_for(c, photo=False):
     if c["src"] in ("commons_video",): return "ቪዲዮ: " + c["user"]
+    if c["src"] == "eu_av": return "ፋይል ቪዲዮ · © European Union"
+    if c["src"] == "archive": return "ፋይል ቪዲዮ · " + c["user"] + " · Internet Archive"
     who = c.get("user") or NAMES[c["src"]]
     who = who if who == NAMES[c["src"]] else f"{who[:18]} · {NAMES[c['src']]}"
     return ("ፎቶ: " if photo else "ምሳሌያዊ ምስል · ") + who

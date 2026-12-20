@@ -205,14 +205,17 @@ Stock clips on other stories are labelled "ምሳሌያዊ ምስል" (illustrat
 
 **Picture card: VIDEO FIRST (editor's standing order, 16 Dec 2026).** For every NON-conflict story without a quote card:
 1. First look for a fitting video clip in ALL free stock sources (editor, 20 Dec 2026) with `stock.py`:
-   `python3 stock.py "search words" DIR` searches Pixabay, Pexels, Coverr, Mixkit, Wikimedia Commons video and NASA
+   `python3 stock.py "search words" DIR` searches Pixabay, Pexels, Coverr, Mixkit, Wikimedia Commons video, NASA,
+   the Internet Archive (`archive`: public-domain/CC BY/CC BY-SA films only, "[trusted]" collections first; never a TV news or
+   talk-show upload) and the EU Audiovisual Service (`eu_av`: real EU footage, free for news use, credit "© European Union";
+   only shots of places, venues or aid work, never a close shot of an identifiable person)
    in one go and writes a contact sheet (DIR/<query>.jpg, each tile labelled `source:pick id=…`); add `--photo` for
    Pixabay/Pexels/Commons photos, `--src mixkit,nasa` to limit sources. Keys: PIXABAY_API_KEY, PEXELS_API_KEY,
    COVERR_API_KEY are optional (free); Mixkit, Commons and NASA need none. LOOK at the sheet and choose the MOST
    ACCURATE picture: the real place/object of the story first (e.g. Pixabay has real Addis Ababa street/skyline clips,
    Commons has real Ethiopian towns), a generic illustrative clip only when nothing real exists. In edition.json use
    the printed id: `"video": {"<source>": "search words", "id": <id>}` (source = pixabay | pexels | coverr | mixkit |
-   commons_video | nasa), or `"photo": {"pixabay_photo": "search words", "id": <id>}`. The clip must not mislead (no
+   commons_video | nasa | archive | eu_av; archive and eu_av clips are labelled "ፋይል ቪዲዮ" (file footage)), or `"photo": {"pixabay_photo": "search words", "id": <id>}`. The clip must not mislead (no
    foreign soldiers/flags for an Ethiopian story, no identifiable people, no graphic scenes).
 2. Only if no fitting clip exists, use an appropriate free photo (`"photo": {"commons_file": "File:…"}`) — a place or
    object from the story, no identifiable people.
