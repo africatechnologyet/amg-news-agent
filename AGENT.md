@@ -210,12 +210,13 @@ Stock clips on other stories are labelled "ምሳሌያዊ ምስል" (illustrat
    talk-show upload) and the EU Audiovisual Service (`eu_av`: real EU footage, free for news use, credit "© European Union";
    only shots of places, venues or aid work, never a close shot of an identifiable person)
    in one go and writes a contact sheet (DIR/<query>.jpg, each tile labelled `source:pick id=…`); add `--photo` for
-   Pixabay/Pexels/Commons photos, `--src mixkit,nasa` to limit sources. Keys: PIXABAY_API_KEY, PEXELS_API_KEY,
-   COVERR_API_KEY are optional (free); Mixkit, Commons and NASA need none. LOOK at the sheet and choose the MOST
+   Pixabay, Pexels, Commons, Unsplash, Flickr (CC BY/BY-SA/CC0/PD only) and Openverse photos, `--src mixkit,nasa` to limit sources. Keys: PIXABAY_API_KEY, PEXELS_API_KEY,
+   COVERR_API_KEY, UNSPLASH_ACCESS_KEY, FLICKR_API_KEY and OPENVERSE_TOKEN are optional (free; a source without its key is
+   skipped); Mixkit, Commons, NASA, the Internet Archive, the EU service and Openverse (rate-limited) need none. LOOK at the sheet and choose the MOST
    ACCURATE picture: the real place/object of the story first (e.g. Pixabay has real Addis Ababa street/skyline clips,
    Commons has real Ethiopian towns), a generic illustrative clip only when nothing real exists. In edition.json use
    the printed id: `"video": {"<source>": "search words", "id": <id>}` (source = pixabay | pexels | coverr | mixkit |
-   commons_video | nasa | archive | eu_av; archive and eu_av clips are labelled "ፋይል ቪዲዮ" (file footage)), or `"photo": {"pixabay_photo": "search words", "id": <id>}`. The clip must not mislead (no
+   commons_video | nasa | archive | eu_av; archive and eu_av clips are labelled "ፋይል ቪዲዮ" (file footage)), or `"photo": {"<pixabay_photo|pexels_photo|unsplash|flickr|openverse>": "search words", "id": <id>}`. The clip must not mislead (no
    foreign soldiers/flags for an Ethiopian story, no identifiable people, no graphic scenes).
 2. Only if no fitting clip exists, use an appropriate free photo (`"photo": {"commons_file": "File:…"}`) — a place or
    object from the story, no identifiable people.

@@ -13,6 +13,9 @@ Photo sources:
   pixabay_photo  Pixabay photos              needs PIXABAY_API_KEY
   pexels_photo   Pexels photos               needs PEXELS_API_KEY
   commons        Wikimedia Commons photos    no key (see photos.py)
+  unsplash       Unsplash photos             needs UNSPLASH_ACCESS_KEY (free)
+  flickr         Flickr photos (CC BY/BY-SA/CC0/PD only)  needs FLICKR_API_KEY (free)
+  openverse      Openverse CC images (Flickr, museums …)  no key (rate-limited); OPENVERSE_TOKEN lifts the limit
 
 In edition.json a story picks a candidate with  "video": {"<source>": "search words", "pick": n}
 (or "id": <exact id> instead of pick — safer, the id printed by the preview).  Photos:
@@ -28,8 +31,8 @@ import json, os, re, sys, html, urllib.parse, urllib.request
 
 UA = {"User-Agent": "AMG-news-agent/1.0 (https://github.com/africatechnologyet/amg-news-agent)"}
 VIDEO_SOURCES = ("pixabay", "pexels", "coverr", "mixkit", "commons_video", "nasa", "archive", "eu_av")
-PHOTO_SOURCES = ("pixabay_photo", "pexels_photo", "commons")
-NAMES = {"archive": "Internet Archive", "eu_av": "European Union", "pixabay": "Pixabay", "pexels": "Pexels", "coverr": "Coverr", "mixkit": "Mixkit", "commons_video": "Wikimedia Commons",
+PHOTO_SOURCES = ("pixabay_photo", "pexels_photo", "commons", "unsplash", "flickr", "openverse")
+NAMES = {"unsplash": "Unsplash", "flickr": "Flickr", "openverse": "Openverse", "archive": "Internet Archive", "eu_av": "European Union", "pixabay": "Pixabay", "pexels": "Pexels", "coverr": "Coverr", "mixkit": "Mixkit", "commons_video": "Wikimedia Commons",
          "nasa": "NASA", "pixabay_photo": "Pixabay", "pexels_photo": "Pexels", "commons": "Wikimedia Commons"}
 
 def _json(url, headers=None, timeout=40):
@@ -179,7 +182,44 @@ def _eu_av(q):
                     "user": "European Union", "dur": it.get("duration") or 0, "start": it.get("shotStart") or 0})
     return out
 
-SEARCH = {"archive": _archive, "eu_av": _eu_av, "pixabay": _pixabay, "pexels": _pexels, "coverr": _coverr, "mixkit": _mixkit, "commons_video": _commons_video, "nasa": _nasa,
+
+def _unsplash(q):
+    """Unsplash photos (free for commercial use). Needs UNSPLASH_ACCESS_KEY (free at unsplash.com/developers)."""
+    key = os.environ.get("UNSPLASH_ACCESS_KEY")
+    if not key: return []
+    d = _json("https://api.unsplash.com/search/photos?" + urllib.parse.urlencode({"query": q, "per_page": 20, "orientation": "landscape"}),
+              {"Authorization": "Client-ID " + key, "Accept-Version": "v1"})
+    return [{"id": r["id"], "title": r.get("alt_description") or r.get("description") or "", "thumb": r["urls"]["small"],
+             "url": r["urls"]["regular"], "page": r["links"]["html"], "user": r.get("user", {}).get("name", "Unsplash"), "dur": 0,
+             "track": r["links"].get("download_location")} for r in d.get("results", [])]
+
+FLICKR_OK = {"4": "CC BY", "5": "CC BY-SA", "7": "No known restrictions", "9": "CC0", "10": "Public Domain"}
+def _flickr(q):
+    """Flickr photos under licences that allow news use with credit. Needs FLICKR_API_KEY (free at flickr.com/services/apps/create)."""
+    key = os.environ.get("FLICKR_API_KEY")
+    if not key: return []
+    d = _json("https://www.flickr.com/services/rest/?" + urllib.parse.urlencode({"method": "flickr.photos.search", "api_key": key, "text": q,
+              "license": ",".join(FLICKR_OK), "sort": "relevance", "content_type": 1, "media": "photos", "per_page": 20,
+              "extras": "license,owner_name,url_m,url_l,url_c", "format": "json", "nojsoncallback": 1}))
+    out = []
+    for ph in d.get("photos", {}).get("photo", []):
+        url = ph.get("url_l") or ph.get("url_c") or ph.get("url_m")
+        if url: out.append({"id": ph["id"], "title": ph.get("title", ""), "thumb": ph.get("url_m", url), "url": url,
+                            "page": f"https://www.flickr.com/photos/{ph['owner']}/{ph['id']}",
+                            "user": f"{ph.get('ownername', 'Flickr')[:18]} · {FLICKR_OK.get(str(ph.get('license')), '')}", "dur": 0})
+    return out
+
+def _openverse(q):
+    """Openverse: Creative Commons images from Flickr, museums and others, commercial use + modification allowed.
+    Works without a key but is rate-limited; OPENVERSE_TOKEN (free registration at api.openverse.org) lifts the limit."""
+    tok = os.environ.get("OPENVERSE_TOKEN")
+    d = _json("https://api.openverse.org/v1/images/?" + urllib.parse.urlencode({"q": q, "license_type": "commercial,modification",
+              "page_size": 20, "aspect_ratio": "wide", "mature": "false"}), {"Authorization": "Bearer " + tok} if tok else None)
+    return [{"id": r["id"], "title": r.get("title") or "", "thumb": r.get("thumbnail") or r["url"], "url": r["url"],
+             "page": r.get("foreign_landing_url", ""), "user": f"{(r.get('creator') or r.get('source') or 'Openverse')[:18]} · "
+             f"CC {str(r.get('license', '')).upper()}", "dur": 0} for r in d.get("results", [])]
+
+SEARCH = {"unsplash": _unsplash, "flickr": _flickr, "openverse": _openverse, "archive": _archive, "eu_av": _eu_av, "pixabay": _pixabay, "pexels": _pexels, "coverr": _coverr, "mixkit": _mixkit, "commons_video": _commons_video, "nasa": _nasa,
           "pixabay_photo": lambda q: _pixabay(q, True), "pexels_photo": lambda q: _pexels(q, True), "commons": _commons_photo}
 
 def search(src, q):
@@ -216,6 +256,7 @@ def resolve_url(c):
     return mp4[0].replace("http://", "https://") if mp4 else None
 
 def credit_for(c, photo=False):
+    if c["src"] == "unsplash": return f"ፎቶ: {c['user'][:22]} · Unsplash"
     if c["src"] in ("commons_video",): return "ቪዲዮ: " + c["user"]
     if c["src"] == "eu_av": return "ፋይል ቪዲዮ · © European Union"
     if c["src"] == "archive": return "ፋይል ቪዲዮ · " + c["user"] + " · Internet Archive"

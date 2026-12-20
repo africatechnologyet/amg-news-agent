@@ -42,9 +42,12 @@ def _fetch(photo, dst_dir):
     """photo: {"commons": "search words"} or {"file": "local path"} (+ optional "credit"). Returns (path, credit, page) or None."""
     if photo.get("file"):
         return (photo["file"], photo.get("credit", ""), "") if os.path.exists(photo["file"]) else None
-    if photo.get("pixabay_photo") or photo.get("pexels_photo"):  # free stock photos (stock.py)
+    if any(photo.get(k) for k in ("pixabay_photo", "pexels_photo", "unsplash", "flickr", "openverse")):  # free photos (stock.py)
         import stock
-        c = stock.choose(photo, ("pixabay_photo", "pexels_photo"))
+        c = stock.choose(photo, ("pixabay_photo", "pexels_photo", "unsplash", "flickr", "openverse"))
+        if c and c.get("track"):  # Unsplash API rule: report the download
+            try: stock._json(c["track"], {"Authorization": "Client-ID " + os.environ.get("UNSPLASH_ACCESS_KEY", "")})
+            except Exception: pass
         if not c: return None
         path = os.path.join(dst_dir, f"photo_{c['src']}_{c['id']}.jpg"); stock.download(c["url"], path)
         return (path, photo.get("credit") or stock.credit_for(c, photo=True), c["page"]) if cv2.imread(path) is not None else None
