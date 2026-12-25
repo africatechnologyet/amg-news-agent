@@ -1053,7 +1053,8 @@ def scene_story(i, frames=None):
             ov = f.copy(); cv2.line(ov, (PINX, ly + lh), (PINX, PINY - 16), (255, 255, 255), 3, cv2.LINE_AA)
             cv2.addWeighted(ov, 0.8 * p * K, f, 1 - 0.8 * p * K, 0, f)
             if FL is not None:
-                fo, fs = pop_in(t, T_PIN + 0.15, 0.4); comp(f, wave_flag(FL, t), PINX + 3, ly + lh + 4, fo * K, fs)
+                fo, fs = pop_in(t, T_PIN + 0.15, 0.4); WF = wave_flag(FL, t)  # flag beside the place label, above the subtitle slot (editor, 25 Dec 2026)
+                comp(f, WF, PINX - 40 - WF.shape[1] - 12, ly + (lh - WF.shape[0]) / 2, fo * K, fs)
             lo, ls = pop_in(t, T_PIN, 0.4); comp(f, E['loc'], PINX - 40, ly, lo * K, ls, blur=True)
         so, ss = pop_in(t, T_SRC, 0.45); SRCY = CY + CH + 46 + 26; comp(f, E['src'], CX + 2, SRCY, so * K, ss, blur=True)
         if so > 0.9: shimmer(f, CX + 6, SRCY + 4, CW, E['src'].shape[0] - 10, 18, t + 1.3, so * K)
