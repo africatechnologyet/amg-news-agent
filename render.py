@@ -190,7 +190,7 @@ def shimmer(f, x, y, w, h, r, t, op=1.0):
     for j in range(seg):
         a = (j / seg) ** 2; i0, i1 = (head - seg + j) % n, (head - seg + j + 1) % n
         p0 = (int(P[i0][0] - x0), int(P[i0][1] - y0)); p1 = (int(P[i1][0] - x0), int(P[i1][1] - y0))
-        col = (int(200 + 55 * a), int(200 + 55 * a), 255)
+        col = (int(30 + 50 * a), int(25 + 45 * a), int(200 + 55 * a))  # AMG red streak (editor, 25 Dec 2026)
         cv2.line(ov, p0, p1, col, 2 + int(2 * a), cv2.LINE_AA)
     glow = cv2.GaussianBlur(cv2.subtract(ov, roi), (0, 0), 3)
     roi[:] = cv2.add(cv2.addWeighted(ov, 0.75 * op, roi, 1 - 0.75 * op, 0), cv2.convertScaleAbs(glow, alpha=0.8 * op))
