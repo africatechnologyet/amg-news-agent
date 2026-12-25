@@ -206,8 +206,38 @@ INSTAGRAM_GET_IG_USER_MEDIA with insights.metric(views,reach,shares,ig_reels_avg
 watch time, share still watching at 3 s and 10 s, follows, shares and the best lead-story types; refresh the "AMG
 Facebook performance" dashboard (https://claude.ai/artifact/Vf43mJyf7Cziw8Nf2pPNBV).
 
-## 7. Token budget — fewer tokens, same quality
-- Batch independent searches/fetches; give WebFetch a narrow prompt ("date, facts, numbers, who said what").
-- tg.py's compact output first; `--post` only for likely stories. Read AGENT.md once per run.
-- One stock.py contact sheet per story (-n 4); one still sheet for the video; build once, rebuild only to fix a fault.
-- Short messages to the editor: the list, the files, the question. No recaps.
+## 7. Fast path — fewer tokens, same quality (editor, 25 Dec 2026)
+Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md once per run.
+**Phase 1 (≈10 tool calls)**
+1. One Bash: `python3 tg.py <window start Z>`. In the same turn: FACEBOOK_GET_PAGE_POSTS (fields `id,message,created_time`,
+   limit 3) via COMPOSIO_MULTI_EXECUTE_TOOL directly — the slugs and args in this file are known, so never call
+   COMPOSIO_SEARCH_TOOLS (its replies are very long).
+2. One Bash: `python3 tg.py --post a/1 b/2 …` for every post that may become a story (full text + article link). Cite the
+   article URL. Prefer this to WebFetch: Telegram text needs no fetch permission and is shorter.
+3. One turn of parallel WebSearch (standard mode; extended only for the lead story): lead story + "today"; federal
+   response (MFA/PMO); Tigray/Amhara/Afar; Eritrea/Egypt/GERD/Red Sea; Somalia/Djibouti; economy; sport; statements by
+   others (UN/AU/IGAD/G7/EU/US). WebFetch only result links of stories likely to be picked, prompt "date, facts, numbers,
+   who said what. Brief." A failed fetch → use the tg.py text or another outlet; never retry the same URL.
+4. Phase-1 list in ONE SendUserMessage, then AskUserQuestion if available (multiSelect, recommended option first).
+**Phase 2 (≈8 tool calls)**
+5. Facts for approved stories come from what phase 1 already read; fetch only what is still missing.
+6. One Bash: `bin/pics.sh <scratch dir> "query A" "query B" …` (non-conflict stories only), then Read the sheets in one turn.
+7. Write edition.json once (copy field layout from this file, not from edition_example.json).
+8. Export keys, then `bin/build.sh <Evening|Morning> <date>` (prints rc, warnings, voice line). Fix warnings and rebuild only then.
+9. `bin/stills.sh "AMG <E> <date>.mp4" <scratch>/sheet.png` → Read the one sheet.
+10. SendUserFile (.mp4 + _script.txt) and ONE SendUserMessage with stories, picture types, doubts, caption, the post question.
+    Stage hosting early: `bin/host.sh <E> <date>` (prints the raw URL, checked 200).
+**Posting (after yes; ≈4 calls)**
+11. FACEBOOK_GET_PAGE_POSTS limit 1 (no duplicate), then ONE multi-execute: FACEBOOK_CREATE_VIDEO_POST + INSTAGRAM_POST_IG_USER_MEDIA.
+12. ONE multi-execute: INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH (creation_id, max_wait_seconds 240). ONE COMPOSIO_REMOTE_WORKBENCH cell:
+    ```python
+    import requests; p="/home/user/v.mp4"; open(p,"wb").write(requests.get(URL,timeout=120).content)
+    up,err=upload_local_file(p); r,e=run_composio_tool("TIKTOK_UPLOAD_VIDEO",{"file_to_upload":{"name":"v.mp4",
+      "mimetype":"video/mp4","s3key":up["s3key"]},"publish":False}); print(err or e or r["data"]["publish_id"])
+    ```
+    TikTok public direct post is refused (`unaudited_client_can_only_post_to_private_accounts`, tested 25 Dec 2026): do not
+    retry it; inbox only until the editor's own audited TikTok app is connected.
+13. ONE multi-execute for links: INSTAGRAM_GET_IG_MEDIA (fields `id,permalink`) + FACEBOOK_GET_PAGE_POSTS (limit 1,
+    fields `id,permalink_url`). One message with the links.
+**Always:** batch independent calls in one turn; pipe long shell output through `grep`/`head`; no recaps, no narration;
+messages to the editor = list, files, question.

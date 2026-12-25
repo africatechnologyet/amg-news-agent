@@ -1,3 +1,6 @@
 __pycache__/
 *.mp4
 *.wav
+edition.json
+build.log
+*_script.txt
