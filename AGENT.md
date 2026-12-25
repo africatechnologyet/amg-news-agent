@@ -219,8 +219,10 @@ Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md
    response (MFA/PMO); Tigray/Amhara/Afar; Eritrea/Egypt/GERD/Red Sea; Somalia/Djibouti; economy; sport; statements by
    others (UN/AU/IGAD/G7/EU/US). WebFetch only result links of stories likely to be picked, prompt "date, facts, numbers,
    who said what. Brief." A failed fetch → use the tg.py text or another outlet; never retry the same URL.
-4. Phase-1 list in ONE SendUserMessage as checkbox lines (3b), then AskUserQuestion if available (multiSelect = check
-   boxes, recommended option first).
+4. Phase-1 list in ONE SendUserMessage, then the clickable check boxes the editor wants (as on 25 Dec 2026):
+   AskUserQuestion, multiSelect, groups and labels as in 3b, recommended option first. If it is not in the tool list, try
+   ToolSearch "select:AskUserQuestion". If still absent (unattended start), the message uses the checkbox lines of 3b, and
+   when the editor's first reply comes without numbers, show the AskUserQuestion check boxes then, before building.
 **Phase 2 (≈8 tool calls)**
 5. Facts for approved stories come from what phase 1 already read; fetch only what is still missing.
 6. One Bash: `bin/pics.sh <scratch dir> "query A" "query B" …` (non-conflict stories only), then Read the sheets in one turn.
