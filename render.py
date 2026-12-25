@@ -922,16 +922,28 @@ def scene_story(i, frames=None):
     E = dict(top=el_topbar(i, st['tag']), topn=el_topbar(i, nxt, True))
     s1 = fit_size(st['l1'], 78, 960); s2 = fit_size(st['l2'], 78, 960); sz = min(s1, s2)
     L1 = el_line(st['l1'], sz); L2 = el_line(st['l2'], sz, box=True)
-    CLIP = None
+    CLIP = None; MAPCARD = None
     if st.get('video_path'):  # news video clip (free licence or editor's own), plays muted in the card
         import photos; CLIP = photos.load_clip(st['video_path'])
         E['pframe'] = el_picframe(st.get('video_credit', st['cap'])); PIC = None
     elif st.get('photo_path'):  # real news picture (free licence, credited on the card)
         import photos; PIC = photos.to_card(st['photo_path']); E['pframe'] = el_picframe(st.get('photo_credit', st['cap']))
-    elif st.get('pic') == 'map':  # editor (25 Dec 2026): no picture/video -> close-up map of the location in the card under the headline
-        _m = camera(mapimg, tx, ty, 1.6, PINX, PINY, th=0.0); _w, _h = int(CW * 1.1), int(CH * 1.1)
-        _x0, _y0 = max(0, PINX - _w // 2), max(0, min(H - _h, PINY - _h // 2))
-        PIC = np.ascontiguousarray(_m[_y0:_y0 + _h, _x0:_x0 + _w]); E['pframe'] = el_picframe(st.get('cap') or 'ካርታ')
+    elif st.get('pic') == 'map':  # editor (25 Dec 2026): no picture/video -> map card under the headline, zooming from Africa to the location
+        AFR_SPAN = 100.0; S_ = float(st['span']); S_END = S_ / 1.6
+        afr, Pa = render_map(st['lon'], st['lat'], AFR_SPAN, st['hi'])[:2]
+        _ax, _ay = Pa(st['lon'], st['lat']); _cx, _cy = tx, ty
+        def MAPCARD(t, TZ=max(1.15, T0), DZ=2.4):
+            q = ease_io(min(max((t - TZ) / DZ, 0), 1)); se = AFR_SPAN * (S_END / AFR_SPAN) ** q * (1 - 0.04 * max(0, t - TZ - DZ) / 10)
+            def grab(img, x, y, ppd):
+                w_ = max(8, se * ppd); h_ = w_ * CH / CW
+                return cv2.resize(cv2.getRectSubPix(img, (int(w_), int(h_)), (float(x), float(y))), (CW, CH), interpolation=cv2.INTER_AREA if w_ > CW else cv2.INTER_CUBIC)
+            if se >= 1.4 * S_: out = grab(afr, _ax, _ay, W / AFR_SPAN)
+            elif se <= S_: out = grab(mapimg, _cx, _cy, W / S_)
+            else:
+                a_ = (se - S_) / (0.4 * S_); out = cv2.addWeighted(grab(afr, _ax, _ay, W / AFR_SPAN), a_, grab(mapimg, _cx, _cy, W / S_), 1 - a_, 0)
+            if os.environ.get("AMG_DBG"): print("mapcard", round(t, 2), round(se, 1), file=sys.stderr)
+            return np.dstack([out, np.full((CH, CW), 255, np.uint8)]), q
+        PIC = None; E['pframe'] = el_picframe(st.get('cap') or 'ካርታ')
     else: E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt'))
     QC = el_quote(st['quote']) if st.get('quote') else None
     E['src'] = el_source(st); E['loc'] = el_loc(*st['loc'])
@@ -997,9 +1009,10 @@ def scene_story(i, frames=None):
                 if sc > 0.98: shimmer(f, CX + 4, CY + 4, CW + 4, CH + 50, 18, t, op * K)
                 bob = 6 * math.sin(t * 2.1)
                 if CLIP: pf = np.dstack([cv2.resize(CLIP[int((t - T_CARD) * 15) % len(CLIP)], (CW, CH), interpolation=cv2.INTER_LINEAR), np.full((CH, CW), 255, np.uint8)])
+                elif MAPCARD: pf, _mq = MAPCARD(t)
                 else: pf = pic_frame(PIC, t, dur)
                 comp(f, pf, CX + 6 + (1 - sc) * CW / 2, CY + 6 + bob + (1 - sc) * (CH + 46) / 2, op * K, sc)
-                if st.get('pic') == 'map' and sc > 0.98: pin(f, CX + 6 + CW / 2, CY + 6 + bob + CH / 2, t, op * K)  # location pin in the map card
+                if MAPCARD and sc > 0.98: pin(f, CX + 6 + CW / 2, CY + 6 + bob + CH / 2, t, op * K * min(1, 0.35 + _mq))  # location pin in the map card
         if st['num'] and t > T_NUM:
             pre, val, suf, _ = st['num']; p = prog(t, T_NUM, 1.0)
             txt = f"{pre}{val * p:.1f}{suf}" if isinstance(val, float) else f"{pre}{int(round(val * p)):,}{suf}"
