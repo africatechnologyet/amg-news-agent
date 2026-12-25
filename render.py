@@ -258,7 +258,7 @@ def sat_base(lon0, lat0, ppd):
     warm = np.float32([120, 200, 255])
     return np.clip(base * (1 - lights) + (img * 0.6 + warm * 0.6) * lights, 0, 255)
 
-def render_map(lon0, lat0, span, hi, dim=False, with_plain=False):
+def render_map(lon0, lat0, span, hi, dim=False, with_plain=False, labels=True):
     ppd = W / span; y0 = merc(lat0)
     def P(lon, lat): return MAPL + (lon - lon0) * ppd, MAPT - (merc(lat) - y0) * ppd
     vis_lo = (MAPW / ppd) / 2 + 30
@@ -346,13 +346,13 @@ def render_map(lon0, lat0, span, hi, dim=False, with_plain=False):
         out = out * (1 - a) + hl[..., :3] * (0.9 + 0.25 * DOTS)
     # labels
     ts, tc = surf(MAPW, MAPH)
-    for lo, la, name in CLABELS:
+    for lo, la, name in (CLABELS if labels else []):
         x, y = P(lo, la)
         if 0 < x < MAPW and 0 < y < MAPH:
             font(tc, FM, 30); tc.set_source_rgba(1, 1, 1, 0.42 if name != "ኢትዮጵያ" else 0.75)
             spaced(tc, x - spaced_w(tc, name, 10) / 2, y, name, 10)
     tx0, ty0 = P(lon0, lat0)
-    for lo, la, name, big in CITIES:
+    for lo, la, name, big in (CITIES if labels else []):
         x, y = P(lo, la)
         if not (0 < x < MAPW and 0 < y < MAPH) or math.hypot(x - tx0, y - ty0) < 70 or (span > 25 and not big): continue
         r = 8 if big else 5
@@ -679,6 +679,14 @@ def el_picframe(cap):
 
 CW, CH = 960, 540  # picture / video card: centred, about a third of the screen
 CX, CY = (W - CW - 12) // 2, 400
+def el_maplabel(name, city):  # small fixed-size map label; returns (sprite, anchor x, anchor y) - anchor = the place itself
+    sz = 21 if city else 19; s0, c0 = surf(8, 8); font(c0, FM, sz); tw_ = spaced_w(c0, name, 3 if city else 6)
+    w, h = int(tw_ + (26 if city else 8)), sz + 14; s_, c = surf(w, h); font(c, FM, sz)
+    if city:
+        c.arc(7, h / 2, 9, 0, 2 * math.pi); c.set_source_rgba(1, 1, 1, 0.18); c.fill(); c.arc(7, h / 2, 4.5, 0, 2 * math.pi); c.set_source_rgb(1, 1, 1); c.fill()
+        c.set_source_rgba(1, 1, 1, 0.92); spaced(c, 20, h / 2 + sz * 0.36, name, 3); return to_np(s_), 7, h / 2
+    c.set_source_rgba(1, 1, 1, 0.62); spaced(c, 4, h / 2 + sz * 0.36, name, 6); return to_np(s_), w / 2, h / 2
+
 def pic_frame(big, t, dur):
     bh, bw = big.shape[:2]; z = 1.0 + 0.08 * min(1, t / dur); cw, ch = int(bw / z), int(bh / z)
     x0 = int((bw - cw) * 0.5 + 10 * math.sin(t * 0.3)); y0 = (bh - ch) // 2
@@ -930,7 +938,9 @@ def scene_story(i, frames=None):
         import photos; PIC = photos.to_card(st['photo_path']); E['pframe'] = el_picframe(st.get('photo_credit', st['cap']))
     elif st.get('pic') == 'map':  # editor (25 Dec 2026): no picture/video -> map card under the headline, zooming from Africa to the location
         AFR_SPAN = 100.0; S_ = float(st['span']); S_END = S_ / 1.6
-        afr, Pa = render_map(st['lon'], st['lat'], AFR_SPAN, st['hi'])[:2]
+        afr, Pa = render_map(st['lon'], st['lat'], AFR_SPAN, st['hi'], labels=False)[:2]
+        close_nl = render_map(st['lon'], st['lat'], S_, st['hi'], labels=False)[0]
+        MLAB = [(P(lo, la), el_maplabel(n, False), None) for lo, la, n in CLABELS] + [(P(lo, la), el_maplabel(n, True), bool(b_)) for lo, la, n, b_ in CITIES]
         _ax, _ay = Pa(st['lon'], st['lat']); _cx, _cy = tx, ty
         def MAPCARD(t, TZ=max(1.15, T0), DZ=2.4):
             q = ease_io(min(max((t - TZ) / DZ, 0), 1)); se = AFR_SPAN * (S_END / AFR_SPAN) ** q * (1 - 0.04 * max(0, t - TZ - DZ) / 10)
@@ -938,11 +948,10 @@ def scene_story(i, frames=None):
                 w_ = max(8, se * ppd); h_ = w_ * CH / CW
                 return cv2.resize(cv2.getRectSubPix(img, (int(w_), int(h_)), (float(x), float(y))), (CW, CH), interpolation=cv2.INTER_AREA if w_ > CW else cv2.INTER_CUBIC)
             if se >= 1.4 * S_: out = grab(afr, _ax, _ay, W / AFR_SPAN)
-            elif se <= S_: out = grab(mapimg, _cx, _cy, W / S_)
+            elif se <= S_: out = grab(close_nl, _cx, _cy, W / S_)
             else:
-                a_ = (se - S_) / (0.4 * S_); out = cv2.addWeighted(grab(afr, _ax, _ay, W / AFR_SPAN), a_, grab(mapimg, _cx, _cy, W / S_), 1 - a_, 0)
-            if os.environ.get("AMG_DBG"): print("mapcard", round(t, 2), round(se, 1), file=sys.stderr)
-            return np.dstack([out, np.full((CH, CW), 255, np.uint8)]), q
+                a_ = (se - S_) / (0.4 * S_); out = cv2.addWeighted(grab(afr, _ax, _ay, W / AFR_SPAN), a_, grab(close_nl, _cx, _cy, W / S_), 1 - a_, 0)
+            return np.dstack([out, np.full((CH, CW), 255, np.uint8)]), se
         PIC = None; E['pframe'] = el_picframe(st.get('cap') or 'ካርታ')
     else: E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt'))
     QC = el_quote(st['quote']) if st.get('quote') else None
@@ -1012,7 +1021,16 @@ def scene_story(i, frames=None):
                 elif MAPCARD: pf, _mq = MAPCARD(t)
                 else: pf = pic_frame(PIC, t, dur)
                 comp(f, pf, CX + 6 + (1 - sc) * CW / 2, CY + 6 + bob + (1 - sc) * (CH + 46) / 2, op * K, sc)
-                if MAPCARD and sc > 0.98: pin(f, CX + 6 + CW / 2, CY + 6 + bob + CH / 2, t, op * K * min(1, 0.35 + _mq))  # location pin in the map card
+                if MAPCARD and sc > 0.98:  # small labels at their true places (editor, 25 Dec 2026), then the location pin
+                    X0, Y0 = CX + 6, CY + 6 + bob; kk = S_ / W * CW / _mq; placed = [(CW / 2 - 30, CH / 2 - 30, CW / 2 + 30, CH / 2 + 30)]
+                    for (px_, py_), (lab, ax_, ay_), big_ in MLAB:
+                        if big_ is not None and not big_ and _mq > 30: continue  # small towns only when zoomed in
+                        x_, y_ = CW / 2 + (px_ - _cx) * kk, CH / 2 + (py_ - _cy) * kk
+                        lh_, lw_ = lab.shape[:2]; r_ = (x_ - ax_, y_ - ay_, x_ - ax_ + lw_, y_ - ay_ + lh_)
+                        if not (4 < r_[0] and r_[2] < CW - 4 and 4 < r_[1] and r_[3] < CH - 30): continue
+                        if any(r_[0] < q_[2] + 6 and q_[0] < r_[2] + 6 and r_[1] < q_[3] and q_[1] < r_[3] for q_ in placed): continue  # no overlaps
+                        placed.append(r_); comp(f, lab, X0 + r_[0], Y0 + r_[1], op * K)
+                    pin(f, X0 + CW / 2, Y0 + CH / 2, t, op * K)
         if st['num'] and t > T_NUM:
             pre, val, suf, _ = st['num']; p = prog(t, T_NUM, 1.0)
             txt = f"{pre}{val * p:.1f}{suf}" if isinstance(val, float) else f"{pre}{int(round(val * p)):,}{suf}"
