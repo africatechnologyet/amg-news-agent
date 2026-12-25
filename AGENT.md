@@ -192,33 +192,10 @@ also writes "<OUT> IG.mp4" and "<OUT> clip N.mp4" (one per story).
   caption (6b) and the question to post. Push notification if available.
 
 ## 6b. Posting — only after the editor replies yes
-All through Composio. Facebook Page Africa Media Group (page_id 301722077326075), Instagram @africamediagroup.et
-(ig_user_id 29512221421772586), TikTok @africamediagroup.et. No other platform unless he connects it and asks. If a
-toolkit has no active connection, send him the COMPOSIO_MANAGE_CONNECTIONS link and wait.
-1. Ask: "Post this to Instagram, TikTok and the Africa Media Group Facebook Page now?"
-2. Host the file: push "<OUT> IG.mp4" to the orphan `media` branch (never main) as `editions/AMG_<Morning|Evening>_<date>.mp4`;
-   URL `https://raw.githubusercontent.com/africatechnologyet/amg-news-agent/media/editions/<file>`.
-3. Post each edition ONCE (one edition went out three times on 15 Dec and every copy did worse): check the Page's last post first.
-   Facebook: FACEBOOK_CREATE_VIDEO_POST (page_id, file_url, title, description = caption). Instagram:
-   INSTAGRAM_POST_IG_USER_MEDIA (media_type REELS, share_to_feed true, video_url, caption), then
-   INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH (max_wait_seconds 240). TikTok: public posting is refused (Composio's app is not
-   audited) — TIKTOK_UPLOAD_VIDEO with the file staged by upload_local_file in COMPOSIO_REMOTE_WORKBENCH, publish false;
-   it lands in his TikTok inbox to publish (Everyone, comments on). Tell him.
-4. Send all post links (FACEBOOK_GET_PAGE_VIDEOS permalink_url, INSTAGRAM_GET_IG_MEDIA permalink).
-**Caption:** line 1 = a hook about the top story (short Amharic question or striking fact, e.g. "ቡድን ሰባት ስለ
-ኢትዮጵያ–ሱዳን ድንበር ምን አለ? 👇"), never the brand or date; neutral, claims attributed. Line 2 "የአፍሪካ ሚዲያ ግሩፕ ·
-<edition> · <date>". Then the story list, sources, image credits, "👉 ፎሎው ያድርጉ · ለወዳጆችዎ ሼር ያድርጉ" and #Ethiopia
-#ኢትዮጵያ #AMGNews #AfricaMediaGroup #EthiopianNews #Amharic #ዜና. No AI line anywhere (screen, caption, AI flags). Do not
-name the editor on screen unless he asks.
-**Story clips:** after the edition is posted, offer the 10–15 s single-story clips as extra posts through the day (4–6
-posts/day in all), each with its own caption; post only the ones he picks.
-Facebook first (it reaches far more Ethiopians than Instagram). Once AMG has a Telegram channel, post there too.
-**Metrics (Monday morning edition):** via Composio, last 7 days: FACEBOOK_GET_PAGE_INSIGHTS (page_follows,
-page_daily_follows_unique, page_media_view, page_post_engagements, page_video_views); per reel proxy_execute GET
-/<video_id>/video_insights (post_video_avg_time_watched, post_video_retention_graph, fb_reels_total_plays);
-INSTAGRAM_GET_IG_USER_MEDIA with insights.metric(views,reach,shares,ig_reels_avg_watch_time). Report views, average
-watch time, share still watching at 3 s and 10 s, follows, shares and the best lead-story types; refresh the "AMG
-Facebook performance" dashboard (https://claude.ai/artifact/Vf43mJyf7Cziw8Nf2pPNBV).
+Facebook Page Africa Media Group, Instagram @africamediagroup.et, TikTok @africamediagroup.et (inbox) — nothing else.
+Ask: "Post this to Instagram, TikTok and the Africa Media Group Facebook Page now?" The caption is `bin/caption.py`
+(line 1 = edition.json "hook": short Amharic question or striking fact about story 1, never brand/date; neutral; no AI line).
+After yes read docs/POSTING.md (rules + one-call posting). Monday morning edition: also read docs/METRICS.md.
 
 ## 7. Fast path — fewer tokens, same quality (editor, 25 Dec 2026)
 Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md once per run.
@@ -240,22 +217,12 @@ Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md
 5. Facts for approved stories come from what phase 1 already read; fetch only what is still missing.
 6. One Bash: `bin/pics.sh <scratch dir> "query A" "query B" …` (non-conflict stories only), then Read the sheets in one turn.
    Choose by the Pictures order (source → fitting video → fitting photo → `"pic": "map"`); nothing fitting = map, never a near-miss.
-7. Write edition.json once (copy field layout from this file, not from edition_example.json).
+7. Write edition.json once, short form: omit narration/intro_map/subtitles/date/num/detail/pill when default, `body` as a
+   string with the key phrase in *stars*, add top-level "hook" (caption line 1). validate.py fills the rest.
 8. Export keys, then `bin/build.sh <Evening|Morning> <date>` (prints rc, warnings, voice line). Fix warnings and rebuild only then.
 9. `bin/stills.sh "AMG <E> <date>.mp4" <scratch>/sheet.png` → Read the one sheet.
 10. SendUserFile (.mp4 + _script.txt) and ONE SendUserMessage with stories, picture types, doubts, caption, the post question.
     Stage hosting early: `bin/host.sh <E> <date>` (prints the raw URL, checked 200, and records the picks in used_media.txt).
-**Posting (after yes; ≈4 calls)**
-11. FACEBOOK_GET_PAGE_POSTS limit 1 (no duplicate), then ONE multi-execute: FACEBOOK_CREATE_VIDEO_POST + INSTAGRAM_POST_IG_USER_MEDIA.
-12. ONE multi-execute: INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH (creation_id, max_wait_seconds 240). ONE COMPOSIO_REMOTE_WORKBENCH cell:
-    ```python
-    import requests; p="/home/user/v.mp4"; open(p,"wb").write(requests.get(URL,timeout=120).content)
-    up,err=upload_local_file(p); r,e=run_composio_tool("TIKTOK_UPLOAD_VIDEO",{"file_to_upload":{"name":"v.mp4",
-      "mimetype":"video/mp4","s3key":up["s3key"]},"publish":False}); print(err or e or r["data"]["publish_id"])
-    ```
-    TikTok public direct post is refused (`unaudited_client_can_only_post_to_private_accounts`, tested 25 Dec 2026): do not
-    retry it; inbox only until the editor's own audited TikTok app is connected.
-13. ONE multi-execute for links: INSTAGRAM_GET_IG_MEDIA (fields `id,permalink`) + FACEBOOK_GET_PAGE_POSTS (limit 1,
-    fields `id,permalink_url`). One message with the links.
+**Posting (after yes; 1–2 calls):** docs/POSTING.md → one workbench cell with bin/post_all.py, then one message with the links.
 **Always:** batch independent calls in one turn; pipe long shell output through `grep`/`head`; no recaps, no narration;
 messages to the editor = list, files, question.

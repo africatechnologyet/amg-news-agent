@@ -13,6 +13,8 @@ REQ = ["tag", "l1", "l2", "lon", "lat", "span", "hi", "src", "body", "pill", "de
 def check(ed):
     w = []
     if ed.get("edition") not in ("morning", "evening"): raise ValueError("edition must be 'morning' or 'evening'")
+    ed.setdefault("narration", {}).setdefault("outro", "ከአፍሪካ ሚዲያ ግሩፕ። መልካም ግዜ።")  # defaults keep edition.json short
+    ed.setdefault("intro_map", [38.5, 9.5, 34, ["231"]]); ed.setdefault("subtitles", True)
     for k in (("intro", "outro") if ed.get("intro") else ("outro",)):
         if not ed.get("narration", {}).get(k): raise ValueError(f"narration.{k} missing")
     st = ed.get("stories") or []
@@ -22,6 +24,7 @@ def check(ed):
     ed.setdefault("source_rows", []); ed.setdefault("region_label", "ከኢትዮጵያ")
     if len(ed["source_rows"]) > 4: w.append("more than 4 source_rows: extra rows cut"); ed["source_rows"] = ed["source_rows"][:4]
     for i, s in enumerate(st, 1):
+        s.setdefault("pill", "ሪፖርት"); s.setdefault("detail", " "); s.setdefault("num", None)
         miss = [k for k in REQ if k not in s or s[k] in ("", None, [])]
         if miss: raise ValueError(f"story {i}: missing {miss}")
         s["hi"] = [str(h).zfill(3) for h in s["hi"]]
@@ -41,7 +44,8 @@ def check(ed):
             if len(s[k]) > lim: w.append(f"story {i}: {k} is {len(s[k])} chars (>{lim}), font will shrink")
         if isinstance(s["loc"], str): s["loc"] = [s["loc"], ""]
         if len(s["loc"]) < 2: s["loc"] = list(s["loc"]) + [""]
-        if isinstance(s["body"], str): s["body"] = [[s["body"], 0]]
+        if isinstance(s["body"], str):  # short form: "text *key phrase* text"
+            s["body"] = [[x, i_ % 2] for i_, x in enumerate(s["body"].split("*")) if x]
         if sum(len(t) for t, _ in s["body"]) > 80: w.append(f"story {i}: card body long (>80 chars)")
         n = s.get("num")
         if n:
