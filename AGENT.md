@@ -91,8 +91,9 @@ Amharic headline (l1/l2), one-line summary, outlet + URL (X posts: account, exac
 Then, if AskUserQuestion exists, call it with multiSelect: true — Q1 "Politics" (slots 1–2), Q2 "Pro-Ethiopia" (3–4),
 Q3 "Sport/Diplo" (5–6), Q4 "Extra" if needed; 2–4 options each; label = number + ≤5-word English headline
 ("1 · Tigray aid 27 woredas"), description = l1/l2 + outlet; question "Which <group> stories go in the <edition>
-edition? (pick any; use Other to reorder or change wording)". Otherwise end with "Reply with the numbers to approve
-(e.g. 1,2,4,5), and any changes." Stop and wait.
+edition? (pick any; use Other to reorder or change wording)". Otherwise (and always in the message itself) write every candidate as a checkbox line
+"- [ ] 1 · <l1> <l2> — summary · outlet URL" (recommended ones "- [x]"), then "Tick or reply with the numbers to approve
+(e.g. 1,2,4,5), and any changes." Stop and wait. (Editor, 25 Dec 2026: stories as check boxes.)
 **Phase 2.** On his reply, build only the approved stories (his order if he gave one, else line-up order). No reply,
 nothing more.
 
@@ -218,7 +219,8 @@ Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md
    response (MFA/PMO); Tigray/Amhara/Afar; Eritrea/Egypt/GERD/Red Sea; Somalia/Djibouti; economy; sport; statements by
    others (UN/AU/IGAD/G7/EU/US). WebFetch only result links of stories likely to be picked, prompt "date, facts, numbers,
    who said what. Brief." A failed fetch → use the tg.py text or another outlet; never retry the same URL.
-4. Phase-1 list in ONE SendUserMessage, then AskUserQuestion if available (multiSelect, recommended option first).
+4. Phase-1 list in ONE SendUserMessage as checkbox lines (3b), then AskUserQuestion if available (multiSelect = check
+   boxes, recommended option first).
 **Phase 2 (≈8 tool calls)**
 5. Facts for approved stories come from what phase 1 already read; fetch only what is still missing.
 6. One Bash: `bin/pics.sh <scratch dir> "query A" "query B" …` (non-conflict stories only), then Read the sheets in one turn.
