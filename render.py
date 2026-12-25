@@ -928,7 +928,10 @@ def scene_story(i, frames=None):
         E['pframe'] = el_picframe(st.get('video_credit', st['cap'])); PIC = None
     elif st.get('photo_path'):  # real news picture (free licence, credited on the card)
         import photos; PIC = photos.to_card(st['photo_path']); E['pframe'] = el_picframe(st.get('photo_credit', st['cap']))
-    elif st.get('pic') == 'map': PIC = None  # editor (25 Dec 2026): no fitting picture -> the map of the location alone
+    elif st.get('pic') == 'map':  # editor (25 Dec 2026): no picture/video -> close-up map of the location in the card under the headline
+        _m = camera(mapimg, tx, ty, 1.6, PINX, PINY, th=0.0); _w, _h = int(CW * 1.1), int(CH * 1.1)
+        _x0, _y0 = max(0, PINX - _w // 2), max(0, min(H - _h, PINY - _h // 2))
+        PIC = np.ascontiguousarray(_m[_y0:_y0 + _h, _x0:_x0 + _w]); E['pframe'] = el_picframe(st.get('cap') or 'ካርታ')
     else: E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt'))
     QC = el_quote(st['quote']) if st.get('quote') else None
     E['src'] = el_source(st); E['loc'] = el_loc(*st['loc'])
@@ -986,7 +989,6 @@ def scene_story(i, frames=None):
             if PEOPLE:  # people replace the picture: square name cards with status badges
                 for j, el in enumerate(PEOPLE[:2 if st['num'] else 4]):
                     po, ps = pop_in(t, T_CARD + 0.15 * j, 0.4); comp(f, el, 50 + j * 250, CY + 40 + 5 * math.sin(t * 2 + j), po * K, ps)
-            elif st.get('pic') == 'map' and not CLIP and PIC is None: pass  # map-only card
             elif QC is not None:  # post card fills the picture slot (left of the number box when there is one)
                 qh, qw = QC.shape[:2]; qs = min(1.55, (CW if not st['num'] else CW - 360) / qw); qcx = W / 2 if not st['num'] else CX + (CW - 350) / 2
                 comp(f, QC, qcx - qw / 2, CY + (CH + 46 - qh) / 2, op * K, sc * qs)
@@ -997,6 +999,7 @@ def scene_story(i, frames=None):
                 if CLIP: pf = np.dstack([cv2.resize(CLIP[int((t - T_CARD) * 15) % len(CLIP)], (CW, CH), interpolation=cv2.INTER_LINEAR), np.full((CH, CW), 255, np.uint8)])
                 else: pf = pic_frame(PIC, t, dur)
                 comp(f, pf, CX + 6 + (1 - sc) * CW / 2, CY + 6 + bob + (1 - sc) * (CH + 46) / 2, op * K, sc)
+                if st.get('pic') == 'map' and sc > 0.98: pin(f, CX + 6 + CW / 2, CY + 6 + bob + CH / 2, t, op * K)  # location pin in the map card
         if st['num'] and t > T_NUM:
             pre, val, suf, _ = st['num']; p = prog(t, T_NUM, 1.0)
             txt = f"{pre}{val * p:.1f}{suf}" if isinstance(val, float) else f"{pre}{int(round(val * p)):,}{suf}"
