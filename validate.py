@@ -1,7 +1,11 @@
 """Checks and repairs edition.json before a build. Returns (fixed_edition, warnings); raises ValueError on fatal problems."""
 import re, os, pickle
 HERE = os.path.dirname(os.path.abspath(__file__))
-PIC_KINDS = {"debt", "border", "clinic", "airport", "health", "grads", "power", "money"}
+def media_key(d):  # same clip/photo whatever the search words: "<source>:<id>"
+    if "id" in d: return next(x for x in d if x not in ("id", "credit", "start")) + ":" + str(d["id"])
+    return __import__("json").dumps(d, sort_keys=True)
+
+PIC_KINDS = {"map", "debt", "border", "clinic", "airport", "health", "grads", "power", "money"}
 COUNTRY_IDS = set(pickle.load(open(os.path.join(HERE, "assets", "countries50.pkl"), "rb")).keys())
 FLAG_IDS = {"231", "232", "262", "706", "404", "729", "887", "818", "728", "682", "784", "800"}
 REQ = ["tag", "l1", "l2", "lon", "lat", "span", "hi", "src", "body", "pill", "detail", "loc", "narration"]
@@ -67,7 +71,19 @@ def check(ed):
         if s.get("quote") or s.get("people"): continue  # cards with their own content are unique
         if s.get("video"): key = "video " + _j.dumps(s["video"], sort_keys=True)
         elif s.get("photo"): key = "photo " + _j.dumps(s["photo"], sort_keys=True)
+        elif s["pic"] == "map": continue  # each story's map is its own location
         else: key = "illustration '" + s["pic"] + "'"
         if key in seen: w.append(f"story {i}: same picture as story {seen[key]} ({key}) - give each story a different video/photo/pic")
         else: seen[key] = i
+    # editor (25 Dec 2026): no picture used in an earlier edition (list kept on the media branch by bin/host.sh)
+    try:
+        import subprocess as _sp, os as _os
+        _r = _os.path.dirname(_os.path.abspath(__file__))
+        _sp.run(["git", "-C", _r, "fetch", "-q", "--depth", "1", "origin", "media"], timeout=60, capture_output=True)
+        used = set(_sp.run(["git", "-C", _r, "show", "FETCH_HEAD:editions/used_media.txt"], capture_output=True, text=True, timeout=30).stdout.split("\n"))
+    except Exception: used = set()
+    for i, s in enumerate(st, 1):
+        for k in ("video", "photo"):
+            if s.get(k) and (k + " " + media_key(s[k])) in used:
+                w.append(f"story {i}: this {k} was used in an earlier edition - pick another or use \"pic\": \"map\"")
     return ed, w

@@ -928,6 +928,7 @@ def scene_story(i, frames=None):
         E['pframe'] = el_picframe(st.get('video_credit', st['cap'])); PIC = None
     elif st.get('photo_path'):  # real news picture (free licence, credited on the card)
         import photos; PIC = photos.to_card(st['photo_path']); E['pframe'] = el_picframe(st.get('photo_credit', st['cap']))
+    elif st.get('pic') == 'map': PIC = None  # editor (25 Dec 2026): no fitting picture -> the map of the location alone
     else: E['pframe'] = el_picframe(st['cap']); PIC = pics.render_pic(st.get('pic', 'debt'))
     QC = el_quote(st['quote']) if st.get('quote') else None
     E['src'] = el_source(st); E['loc'] = el_loc(*st['loc'])
@@ -985,6 +986,7 @@ def scene_story(i, frames=None):
             if PEOPLE:  # people replace the picture: square name cards with status badges
                 for j, el in enumerate(PEOPLE[:2 if st['num'] else 4]):
                     po, ps = pop_in(t, T_CARD + 0.15 * j, 0.4); comp(f, el, 50 + j * 250, CY + 40 + 5 * math.sin(t * 2 + j), po * K, ps)
+            elif st.get('pic') == 'map' and not CLIP and PIC is None: pass  # map-only card
             elif QC is not None:  # post card fills the picture slot (left of the number box when there is one)
                 qh, qw = QC.shape[:2]; qs = min(1.55, (CW if not st['num'] else CW - 360) / qw); qcx = W / 2 if not st['num'] else CX + (CW - 350) / 2
                 comp(f, QC, qcx - qw / 2, CY + (CH + 46 - qh) / 2, op * K, sc * qs)

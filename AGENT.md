@@ -119,7 +119,7 @@ Each story:
 | l1, l2 | headline lines ≤ 22 characters; l2 is in the red box and ends with "።" |
 | lon, lat, span | location; map width in degrees (7 city, 14–20 country, 40 Africa) |
 | hi | ISO numeric ids: Ethiopia 231, Eritrea 232, Djibouti 262, Somalia 706, Kenya 404, Sudan 729, South Sudan 728, Egypt 818, Yemen 887, Saudi Arabia 682, UAE 784, Uganda 800 |
-| pic | fallback illustration: debt (government/finance), border (border/conflict), clinic (health facility), airport (aviation/diplomacy), health (programs), grads (education/youth/city), power (energy/construction), money (markets/banks) |
+| pic | "map" = map only (default fallback, see Pictures); illustrations only on request: debt (government/finance), border (border/conflict), clinic (health facility), airport (aviation/diplomacy), health (programs), grads (education/youth/city), power (energy/construction), money (markets/banks) |
 | cap | 1–2 word picture caption |
 | num | ["prefix", number, "suffix", "caption"] or null; numbers only from the source |
 | src | outlet in Amharic; state media labelled, e.g. "ፋና (የመንግሥት ሚዲያ)", "ኢቢሲ (የመንግሥት ሚዲያ)", "አል አህራም (የግብፅ መንግሥት ሚዲያ)", "ታስ (የሩሲያ መንግሥት ሚዲያ)", "አናዶሉ (የቱርክ መንግሥት ሚዲያ)" |
@@ -135,18 +135,29 @@ Each story:
 | conflict | true for security/fighting/build-ups/casualties |
 | narration | 1–2 sentences, 15–25 words, numbers in Amharic words |
 
-**Pictures.** Never TV/agency/YouTube footage, news-agency or website photos, or identifiable people (public-figure rule);
-never anything misleading (foreign soldiers/flags for an Ethiopian story) or graphic.
-- Conflict stories: NO video (TikTok penalises old footage shown as the current event). Map + graphic, quote card or a
-  photo of the PLACE (labelled "ፋይል ፎቶ" automatically).
-- Other stories: video first, then photo, then `pic` as last resort. Search all sources at once:
-  `python3 stock.py "words" DIR` (add `--photo` for photos, `--src a,b` to limit, `-n 4`). Video sources: pixabay,
+**Pictures — order of choice (editor, 25 Dec 2026).** Each story walks down this list and stops at the first fit:
+1. **The real picture/video from the source** of this very event, only where reuse is allowed: the official body's own
+   release (PMO, MFA, ministries, regional governments, UN/AU/EU/IGAD media pages with reuse terms), CC/public-domain
+   files (Commons), or footage AMG owns or has written permission for → `{"file": "path", "credit": "<source>"}`.
+   Outlets' and agencies' photos/TV/YouTube (Reuters, AFP, AP, Addis Standard, Fana/EBC TV …) are NOT reused without
+   written permission (copyright strikes remove the reel); in the phase-1 list say "real footage exists at <outlet>" so the
+   editor can get permission. Never Telegram post media (2c).
+2. **A very appropriate video**: `bin/pics.sh` / stock.py — the real place or object first (Pixabay has real Addis Ababa,
+   Commons real Ethiopian towns); a generic clip only if it shows exactly the subject (gold bars for a refinery, coffee
+   beans for coffee exports). Not for conflict stories (TikTok penalises old footage shown as the current event).
+3. **An appropriate photo** (`--photo`): the real place/object; conflict stories only a photo of the PLACE ("ፋይል ፎቶ").
+4. **The map of the news location alone**: `"pic": "map"` (no picture card; the map, pin, headline and body carry the
+   story). Use it whenever 1–3 give nothing fitting. The illustrated `pic` kinds only if the editor asks.
+**Never:** anything inappropriate or misleading (wrong country/city, foreign soldiers or flags, unrelated or "close
+enough" stock, graphic content, identifiable private people, people standing in for named officials), and never a
+repeated picture — not twice in one edition and not one used in an earlier edition (validate.py checks both against
+`editions/used_media.txt` on the media branch; bin/host.sh appends each edition's picks). When in doubt → map.
+Sources for 2–3: `python3 stock.py "words" DIR` (add `--photo` for photos, `--src a,b` to limit, `-n 4`). Video sources: pixabay,
   pexels, coverr, mixkit, commons_video, nasa, archive (Internet Archive: PD/CC BY/BY-SA only, "[trusted]" first, never TV
   news or talk shows), eu_av (EU Audiovisual Service, credit "© European Union", places/venues/aid work only). Photo
   sources: pixabay_photo, pexels_photo, commons, unsplash, flickr, openverse. Keys (PIXABAY, PEXELS, COVERR, UNSPLASH_ACCESS,
-  FLICKR, OPENVERSE_TOKEN) are optional; a source without its key is skipped. LOOK at the contact sheet and pick the MOST
-  ACCURATE picture — the real place/object first (Pixabay has real Addis Ababa clips, Commons has real Ethiopian towns),
-  a generic clip only if nothing real exists. Stock clips are labelled "ምስል · <source>", archive/EU clips "ፋይል ቪዲዮ".
+  FLICKR, OPENVERSE_TOKEN) are optional; a source without its key is skipped. LOOK at every contact sheet before choosing.
+  Stock clips are labelled "ምስል · <source>", archive/EU clips "ፋይል ቪዲዮ".
 - Every story shows a different picture (no repeated clip, photo or `pic`; validate.py warns). In the delivery message
   say which stories got a clip, a photo or the illustration.
 
@@ -226,11 +237,12 @@ Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md
 **Phase 2 (≈8 tool calls)**
 5. Facts for approved stories come from what phase 1 already read; fetch only what is still missing.
 6. One Bash: `bin/pics.sh <scratch dir> "query A" "query B" …` (non-conflict stories only), then Read the sheets in one turn.
+   Choose by the Pictures order (source → fitting video → fitting photo → `"pic": "map"`); nothing fitting = map, never a near-miss.
 7. Write edition.json once (copy field layout from this file, not from edition_example.json).
 8. Export keys, then `bin/build.sh <Evening|Morning> <date>` (prints rc, warnings, voice line). Fix warnings and rebuild only then.
 9. `bin/stills.sh "AMG <E> <date>.mp4" <scratch>/sheet.png` → Read the one sheet.
 10. SendUserFile (.mp4 + _script.txt) and ONE SendUserMessage with stories, picture types, doubts, caption, the post question.
-    Stage hosting early: `bin/host.sh <E> <date>` (prints the raw URL, checked 200).
+    Stage hosting early: `bin/host.sh <E> <date>` (prints the raw URL, checked 200, and records the picks in used_media.txt).
 **Posting (after yes; ≈4 calls)**
 11. FACEBOOK_GET_PAGE_POSTS limit 1 (no duplicate), then ONE multi-execute: FACEBOOK_CREATE_VIDEO_POST + INSTAGRAM_POST_IG_USER_MEDIA.
 12. ONE multi-execute: INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH (creation_id, max_wait_seconds 240). ONE COMPOSIO_REMOTE_WORKBENCH cell:
