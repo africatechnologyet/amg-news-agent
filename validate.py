@@ -63,7 +63,10 @@ def check(ed):
         if nw > 40: w.append(f"story {i}: narration {nw} words (target 15-25), scene gets long")
     # conflict stories: no stock b-roll (TikTok bans old/unrelated footage shown as the current event)
     for i, s in enumerate(st, 1):
-        if s.get("conflict") and s.get("video"): w.append(f"story {i}: conflict story uses a stock video clip - use a map/graphic card or a labelled place photo instead")
+        if s.get("conflict") and not s.get("quote") and not s.get("people") and not (s.get("video") or {}).get("file"):
+            # editor (25 Dec 2026): conflict stories with no own footage show the map of the location
+            if s.get("video") or s.get("photo"): w.append(f"story {i}: conflict story - stock video/photo dropped, map shown")
+            s.pop("video", None); s.pop("photo", None); s["pic"] = "map"
     # editor's rule (16 Dec 2026): every story shows a different picture - no repeated clip, photo or illustration
     import json as _j
     seen = {}

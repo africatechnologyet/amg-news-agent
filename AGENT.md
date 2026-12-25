@@ -144,8 +144,10 @@ Each story:
    editor can get permission. Never Telegram post media (2c).
 2. **A very appropriate video**: `bin/pics.sh` / stock.py — the real place or object first (Pixabay has real Addis Ababa,
    Commons real Ethiopian towns); a generic clip only if it shows exactly the subject (gold bars for a refinery, coffee
-   beans for coffee exports). Not for conflict stories (TikTok penalises old footage shown as the current event).
-3. **An appropriate photo** (`--photo`): the real place/object; conflict stories only a photo of the PLACE ("ፋይል ፎቶ").
+   beans for coffee exports). Not for conflict stories.
+3. **An appropriate photo** (`--photo`): the real place/object.
+   **Conflict stories** (editor, 25 Dec 2026): no stock video or photo at all — the map of the location (`"pic": "map"`),
+   or a quote card / AMG-owned footage. validate.py enforces this.
 4. **The map of the news location alone**: `"pic": "map"` (no picture card; the map, pin, headline and body carry the
    story). Use it whenever 1–3 give nothing fitting. The illustrated `pic` kinds only if the editor asks.
 **Never:** anything inappropriate or misleading (wrong country/city, foreign soldiers or flags, unrelated or "close
