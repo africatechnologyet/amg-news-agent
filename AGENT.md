@@ -9,7 +9,8 @@ git clone --depth 1 https://github.com/africatechnologyet/amg-news-agent ~/amg &
 ```
 
 ## 2. Gather news
-- Window: morning = since ~18:00 EAT yesterday; evening = since 06:00 EAT today.
+- Window: morning = since ~18:00 EAT yesterday; evening = since 06:00 EAT today. Get "now" from
+  `TZ=Africa/Addis_Ababa date` at the start of the run and again before any later time statement (see 7, Clock).
 - Every fact comes from a page retrieved in this run. Never invent numbers, quotes, posts or casualty figures.
 - Fana and EBC are the LEAST preferred sources. Read them, but cite any other outlet that has the same story. A
   Fana/EBC-only story is proposed only if very critical (major security/conflict development; official federal/ENDF
@@ -224,5 +225,9 @@ Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md
 10. SendUserFile (.mp4 + _script.txt) and ONE SendUserMessage with stories, picture types, doubts, caption, the post question.
     Stage hosting early: `bin/host.sh <E> <date>` (prints the raw URL, checked 200, and records the picks in used_media.txt).
 **Posting (after yes; 1–2 calls):** docs/POSTING.md → one workbench cell with bin/post_all.py, then one message with the links.
+**Clock (editor, 26 Dec 2026):** a session can run for hours between replies. Before every statement about time
+(the news window, "now", which edition is due, when the next run starts, any reply after a pause), run
+`TZ=Africa/Addis_Ababa date` in that same turn and use its output. Never infer the time from the task's fire time,
+earlier tool output, file timestamps or the last message (on 26 Dec the agent told the editor it was morning at 18:39 EAT).
 **Always:** batch independent calls in one turn; pipe long shell output through `grep`/`head`; no recaps, no narration;
 messages to the editor = list, files, question.
