@@ -164,6 +164,20 @@ Sources for 2–3: `python3 stock.py "words" DIR` (add `--photo` for photos, `--
 - Every story shows a different picture (no repeated clip, photo or `pic`; validate.py warns). In the delivery message
   say which stories got a clip, a photo or the illustration.
 
+## 4c. Look: "flight" (satellite map, flag countries)
+`"look": "flight"` at the top level of edition.json switches from the classic dark-red map to one non-stop camera flight over
+NASA's day satellite map: whole countries filled with their waving flag, then a dive to the place; cards take turns under the
+map (number → headline card → picture), timed in beats.py. Without the key the classic look is used. Same schema, plus:
+| field (story) | rule |
+|---|---|
+| hi | also decides which flags are shown (any country, not only the drawn-flag list). Two neighbours + `conflict: true` (or `front: true`) = their shared border burns red |
+| night | true = night map with city lights; only when the event happened at night |
+| fact | optional ["who/what (caption)", "2–4 words"] big card. It must be true when read alone: never cut off a "not" or "unverified", and name the claimant in the caption |
+| icons | optional, only with `num`: {"kind": person/house/soldier/truck/tree, "n": 1–80, "hot": how many orange, "note": "አንዱ ምስል 100 ሰው"}; n = the real number, or a note says what one icon stands for |
+| num_color | red / yellow / white / green / blue (default red for conflict, else yellow) |
+| dive | false = stay on the wide view. `link` stories stay wide by themselves |
+Give each story a fact, a number or a picture besides the headline card, so something new appears every few seconds.
+
 ## 4b. Narration — native broadcast Amharic
 - Speak like an EBC/Fana anchor, not translated English: short sentences, verb last, one idea each. No greeting.
   Connectors: "በሌላ ዜና፣", "በተያያዘ፣", "በኢኮኖሚው ዘርፍ፣", "በመዲናችን አዲስ አበባ፣".

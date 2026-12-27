@@ -58,7 +58,18 @@ if all(os.path.exists(os.path.join(AUD, n + ".mp3")) for n in NEED) and os.envir
     out[:] = 0  # ElevenLabs broadcast effects, each tied to an on-screen motion (times match render.py)
     A = {n: load(n) for n in NEED}
     add(A["intro_sting"], 0.0, 0.5)
-    for k, n in enumerate(names[1:-1] if "intro" in D else names[:-1]):
+    FLIGHT = ED.get("look") == "flight"
+    if FLIGHT:  # satellite flight look: sounds follow beats.py
+        import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import beats
+        for k, n in enumerate(names[1:-1] if "intro" in D else names[:-1]):
+            s0, d, st = ST[names.index(n)], D[n], ED["stories"][int(n)]; first = n == "0"
+            if not first: add(A["whoosh"], s0 - 0.05, 0.45); add(A["hit"], s0 + beats.FLY, 0.28); add(A["typing"], s0 + 0.55, 0.12); add(A["swipe"], s0 + 1.0, 0.22)
+            if st.get("dive") is not False and not st.get("link"): add(A["swipe"], s0 + beats.dive_at(first) + 0.2, 0.3)
+            for kind, a, b in beats.plan(st, d, first):
+                if a > 0: add(A["pop"], s0 + a, 0.3)
+                if kind == "num" and a > 0: add(A["typing"], s0 + a + 0.15, 0.1); add(A["ding"], s0 + a + 1.15, 0.22)
+            if st.get("link"): add(A["riser"], s0 + beats.FLY + 0.2, 0.2)
+    for k, n in enumerate([] if FLIGHT else names[1:-1] if "intro" in D else names[:-1]):
         s0, d, st = ST[names.index(n)] - (T0_ if n == "0" else 0), D[n], ED["stories"][int(n)]
         add(A["whoosh"], s0 - 0.1, 0.4)                  # camera flies to the new place (motion blur)
         add(A["hit"], s0 + 0.55, 0.28)                   # red ink spreads over the country

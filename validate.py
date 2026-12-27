@@ -15,6 +15,8 @@ def check(ed):
     if ed.get("edition") not in ("morning", "evening"): raise ValueError("edition must be 'morning' or 'evening'")
     ed.setdefault("narration", {}).setdefault("outro", "ከአፍሪካ ሚዲያ ግሩፕ። መልካም ግዜ።")  # defaults keep edition.json short
     ed.setdefault("intro_map", [38.5, 9.5, 34, ["231"]]); ed.setdefault("subtitles", True)
+    if ed.setdefault("look", "classic") not in ("classic", "flight"): w.append(f"look '{ed['look']}' unknown, using classic"); ed["look"] = "classic"
+    flight = ed["look"] == "flight"
     for k in (("intro", "outro") if ed.get("intro") else ("outro",)):
         if not ed.get("narration", {}).get(k): raise ValueError(f"narration.{k} missing")
     st = ed.get("stories") or []
@@ -34,7 +36,7 @@ def check(ed):
         if s.get("flag") not in (None, ""):
             raw = str(s["flag"]); s["flag"] = raw.zfill(3) if raw.isdigit() else raw
             if s["flag"] not in FLAG_IDS: w.append(f"story {i}: flag '{raw}' is not a drawn flag id, pin shown without a flag"); s["flag"] = ""
-        elif s["hi"][0] not in FLAG_IDS: w.append(f"story {i}: no flag drawing for {s['hi'][0]}, pin shown without a flag")
+        elif s["hi"][0] not in FLAG_IDS and not flight: w.append(f"story {i}: no flag drawing for {s['hi'][0]}, pin shown without a flag")
         if not (-180 <= float(s["lon"]) <= 180 and -70 <= float(s["lat"]) <= 75): raise ValueError(f"story {i}: bad lon/lat")
         s["span"] = min(max(float(s["span"]), 4), 120)
         if s.get("pic") not in PIC_KINDS:
@@ -51,6 +53,13 @@ def check(ed):
         if n:
             if not (isinstance(n, list) and len(n) == 4 and isinstance(n[1], (int, float))): raise ValueError(f"story {i}: num must be [prefix, number, suffix, caption]")
         else: s["num"] = None
+        if s.get("fact") and not (isinstance(s["fact"], list) and len(s["fact"]) == 2 and all(isinstance(x, str) and x for x in s["fact"])): w.append(f"story {i}: fact must be [caption, text], ignored"); s.pop("fact")
+        ic = s.get("icons")
+        if ic is not None:
+            if not isinstance(ic, dict) or not n or not isinstance(ic.get("n"), int) or not 1 <= ic["n"] <= 80: w.append(f"story {i}: icons need a num and n from 1 to 80, ignored"); s.pop("icons")
+            else:
+                if ic.setdefault("kind", "person") not in ("person", "house", "soldier", "truck", "tree"): w.append(f"story {i}: icons kind '{ic['kind']}' unknown, using person"); ic["kind"] = "person"
+                if ic["n"] != n[1] and not ic.get("note"): w.append(f"story {i}: {ic['n']} icons for {n[1]} - add a note saying what one icon stands for")
         if s.get("link") and len(s["link"]) < 2: raise ValueError(f"story {i}: link must be [lon, lat, label, sub]")
         for p_ in s.get("people", []):
             if p_.get("status") not in (None, "", "attending", "video", "down", "denied"): w.append(f"story {i}: people status '{p_.get('status')}' unknown")

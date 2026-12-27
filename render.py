@@ -1168,6 +1168,8 @@ def scene_outro():
 def get_scene(name):
     if name == 'intro': return scene_intro()
     if name == 'outro': return scene_outro()
+    if ED.get('look') == 'flight':  # satellite flight with flag countries (flight.py)
+        import flight; flight.bind(globals()); return flight.scene(int(name))
     return scene_story(int(name))
 
 if __name__ == '__main__':
