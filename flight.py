@@ -159,24 +159,37 @@ def shade_tex():
     return cv2.merge([np.repeat((t * b * 255).astype(np.uint8), 1080, 1)] * 3)
 
 # ---------------- elements ----------------
-def outline(text, size, color=WHT, sub="", center=False):
-    """Bold map lettering with a dark outline."""
-    s0, c0 = R.surf(8, 8); R.font(c0, R.FB, size); w = R.tw(c0, text); ss = int(size * 0.62); R.font(c0, R.FS, ss); w2 = R.tw(c0, sub) if sub else 0
-    W_ = int(max(w, w2)) + 28; H_ = int(size * 1.35 + (ss * 1.3 if sub else 0)) + 16; s, c = R.surf(W_, H_); c.set_line_join(cairo.LINE_JOIN_ROUND)
-    def put(t, face, sz, x, y, lw):
-        for op in ("s", "f"):
-            xx = x
-            for r, e in R.runs(t):
-                R._sel(c, face, sz, e); c.move_to(xx, y); c.text_path(r); adv = c.text_extents(r)[4]
-                if op == "s": c.set_source_rgba(0.02, 0.03, 0.07, 0.92); c.set_line_width(lw); c.stroke()
-                else: c.set_source_rgb(*color); c.fill()
-                xx += adv
-    put(text, R.FB, size, (W_ - w) / 2 if center else 14, 8 + size * 1.0, size * 0.30)
-    if sub: put(sub, R.FS, ss, 14, 8 + size * 1.35 + ss * 0.85, ss * 0.36)
+def sheen(c, x, y, w, h, r, rim=0.6):
+    """Glass finish for a plate: soft light from the top, a diagonal gleam and a bright rim."""
+    c.save(); R.rrect(c, x, y, w, h, r); c.clip()
+    g = cairo.LinearGradient(0, y, 0, y + h); g.add_color_stop_rgba(0, 1, 1, 1, 0.26); g.add_color_stop_rgba(0.42, 1, 1, 1, 0.05); g.add_color_stop_rgba(1, 1, 1, 1, 0.0); c.set_source(g); c.paint()
+    k = min(w, 900) * 0.22; c.move_to(x + w * 0.08, y); c.line_to(x + w * 0.08 + k, y); c.line_to(x + w * 0.08 + k - h * 0.7, y + h); c.line_to(x + w * 0.08 - h * 0.7, y + h); c.close_path(); c.set_source_rgba(1, 1, 1, 0.07); c.fill(); c.restore()
+    R.rrect(c, x + 1, y + 1, w - 2, h - 2, r); g = cairo.LinearGradient(x, y, x + w, y + h); g.add_color_stop_rgba(0, 1, 1, 1, min(1, rim + 0.3)); g.add_color_stop_rgba(0.5, 1, 1, 1, rim * 0.45); g.add_color_stop_rgba(1, 1, 1, 1, rim)
+    c.set_source(g); c.set_line_width(2.4); c.stroke()
+def gcomp(f, el, x, y, op=1.0, scale=1.0):
+    """Lay a glass plate on the picture: what lies behind the plate itself is blurred (its soft shadow is not)."""
+    if op <= 0.003: return
+    h0, w0 = el.shape[:2]; w, h = max(1, int(w0 * scale)), max(1, int(h0 * scale)); bx, by = int(round(x + (w0 - w) / 2)), int(round(y + (h0 - h) / 2))
+    x0, y0, x1, y1 = max(bx, 0), max(by, 0), min(bx + w, R.W), min(by + h, R.H)
+    if x1 - x0 > 8 and y1 - y0 > 8:
+        a = cv2.resize(el[..., 3], (w, h))[y0 - by:y1 - by, x0 - bx:x1 - bx]; m = cv2.convertScaleAbs(cv2.threshold(a, 84, 255, cv2.THRESH_BINARY)[1], alpha=min(op, 1)); m3 = cv2.merge([cv2.blur(m, (3, 3))] * 3)
+        roi = f[y0:y1, x0:x1]; sm = cv2.GaussianBlur(cv2.resize(roi, (max(2, (x1 - x0) // 6), max(2, (y1 - y0) // 6)), interpolation=cv2.INTER_AREA), (0, 0), 4.5); bl = cv2.convertScaleAbs(cv2.resize(sm, (x1 - x0, y1 - y0)), alpha=1.12, beta=6)
+        roi[:] = cv2.add(cv2.multiply(bl, m3, scale=1 / 255), cv2.multiply(roi, 255 - m3, scale=1 / 255))
+    R.comp(f, el, x, y, op, scale)
+def letters(c, t, face, size, x, y, col):
+    for r, e in R.runs(t): R._sel(c, face, size, e); c.set_source_rgb(*col); c.move_to(x, y); c.show_text(r); x += c.text_extents(r)[4]
+def plate(text, size, color=WHT, sub="", center=False):
+    """Place name on a small frosted-glass plate."""
+    s0, c0 = R.surf(8, 8); R.font(c0, R.FB, size); w = R.tw(c0, text); ss = int(size * 0.60); R.font(c0, R.FS, ss); w2 = R.tw(c0, sub) if sub else 0
+    W_ = int(max(w, w2)) + 44; H_ = int(size * 1.36 + (ss * 1.32 if sub else 0)) + 14; s, c = R.surf(W_ + 4, H_ + 4)
+    R.rrect(c, 2, 2, W_, H_, 18); c.set_source_rgba(0.05, 0.08, 0.16, 0.40); c.fill(); sheen(c, 2, 2, W_, H_, 18, 0.5)
+    letters(c, text, R.FB, size, 2 + ((W_ - w) / 2 if center else 22), 8 + size * 1.0, color)
+    if sub: letters(c, sub, R.FS, ss, 24, 8 + size * 1.30 + ss * 0.84, (0.93, 0.95, 1))
     return R.to_np(s)
 
 def _shadow(c, x, y, w, h, r):
-    for k in range(7, 0, -1): R.rrect(c, x - k * 2, y - k * 2 + 8, w + 4 * k, h + 4 * k, r + 2 * k); c.set_source_rgba(0, 0, 0, 0.055); c.fill()
+    for k in range(7, 0, -1): R.rrect(c, x - k * 2, y - k * 2 + 8, w + 4 * k, h + 4 * k, r + 2 * k); c.set_source_rgba(0, 0, 0, 0.035); c.fill()
+    c.save(); c.set_operator(cairo.OPERATOR_CLEAR); R.rrect(c, x, y, w, h, r); c.fill(); c.restore()   # nothing dark behind the glass
 
 def el_news(st):
     """White news card: outlet on a dark bar, key phrase waiting for its marker. Returns (dark layer, marker boxes)."""
@@ -192,8 +205,8 @@ def el_news(st):
         size -= 4
     lh = int(size * 1.42); h = 70 + 24 + lh * len(lines) + 66; m = 20; s, c = R.surf(w + 2 * m, h + 2 * m + 8); marks = []
     _shadow(c, m, m, w, h, 14); c.save(); R.rrect(c, m, m, w, h, 14); c.clip()
-    c.set_source_rgb(0.985, 0.985, 0.99); c.paint(); c.set_source_rgb(0.045, 0.06, 0.12); c.rectangle(m, m, w, 70); c.fill()
-    c.set_source_rgb(*R.RED); c.rectangle(m, m, 12, 70); c.fill(); c.restore()
+    c.set_source_rgba(0.98, 0.985, 1, 0.76); c.rectangle(m, m + 70, w, h); c.fill(); c.set_source_rgba(0.045, 0.06, 0.14, 0.62); c.rectangle(m, m, w, 70); c.fill()
+    c.set_source_rgb(*R.RED); c.rectangle(m, m, 12, 70); c.fill(); c.restore(); sheen(c, m, m, w, h, 14, 0.75)
     R.font(c, R.FB, 32); c.set_source_rgb(1, 1, 1); c.move_to(m + pad, m + 47); R.show(c, st["src"])
     D = st.get("date", R.DATE); R.font(c, R.FS, 24); c.set_source_rgba(1, 1, 1, 0.8); c.move_to(m + w - pad - R.tw(c, D), m + 45); R.show(c, D)
     y = m + 70 + 24; R.font(c, R.FB, size)
@@ -219,11 +232,11 @@ def draw_news(f, card, marks, x, y, op, sc, t):
             p = R.ease(tt / 0.45); tt -= 0.4
             if p <= 0: break
             r = el[int(y0):int(y1), int(a):int(a + (b - a) * p)]; r[..., :3] = cv2.multiply(r[..., :3].copy(), (0.66, 0.66, 1.0, 0)) if r.size else r[..., :3]
-    R.comp(f, el, x, y, op, sc)
+    gcomp(f, el, x, y, op, sc)
 
 def el_box(cap, h=0):
     w, m = 860, 20; h = h or 240; s, c = R.surf(w + 2 * m, h + 2 * m + 8); _shadow(c, m, m, w, h, 18)
-    R.rrect(c, m, m, w, h, 18); c.set_source_rgba(0.04, 0.055, 0.11, 0.95); c.fill_preserve(); c.set_source_rgba(1, 1, 1, 0.75); c.set_line_width(3); c.stroke()
+    R.rrect(c, m, m, w, h, 18); c.set_source_rgba(0.04, 0.06, 0.14, 0.50); c.fill(); sheen(c, m, m, w, h, 18, 0.75)
     R.font(c, R.FS, 34); c.set_source_rgba(1, 1, 1, 0.8); c.move_to(m + 36, m + 58); R.show(c, cap)
     return R.to_np(s)
 
@@ -243,29 +256,29 @@ def lay_icons(ic):
     A, B = el_icon(k, WHT, z - 8), el_icon(k, (1, 0.55, 0.25), z - 8); rows = (n + per - 1) // per
     return [((R.W - per * z) / 2 + (j % per) * z, (j // per) * z, B if j < int(ic.get("hot", 0)) else A) for j in range(n)], rows * z
 
-# ---------------- subtitles: big outlined words, the spoken one in yellow ----------------
+# ---------------- subtitles: big words on frosted glass, the spoken one in yellow ----------------
 def make_subs(name, text):
     L = R.VLEN.get(name)
     if not R.SUBS_ON or not L or not text: return []
     ch = R.sub_chunks(text, 44); tot = sum(R._wt(w) for c in ch for w in c.split()); t, out = R.VOFF, []
-    for c in ch:
-        ws = c.split(); size = 74; s0, c0 = R.surf(8, 8)
-        while size > 44:
+    for q in ch:
+        ws = q.split(); size = 68; s0, c0 = R.surf(8, 8)
+        while size > 42:
             R.font(c0, R.FB, size)
-            if R.tw(c0, c) < 900: break
+            if R.tw(c0, q) < 880: break
             size -= 4
-        el = [(outline(w, size), outline(w, size, YEL)) for w in ws]; R.font(c0, R.FB, size); sp = R.tw(c0, " "); wd = [e[0].shape[1] - 28 for e in el]
-        x = (R.W - sum(wd) - sp * (len(ws) - 1)) / 2; t0 = t; line = []
-        for w, e, n in zip(ws, el, wd): d = L * R._wt(w) / tot; line.append((t, t + d, e, x - 14)); t += d; x += n + sp
+        R.font(c0, R.FB, size); sp = R.tw(c0, " "); wd = [R.tw(c0, w) for w in ws]; W_ = int(sum(wd) + sp * (len(ws) - 1)) + 76; H_ = int(size * 1.36) + 26; t0 = t; line = []
+        for k, w in enumerate(ws):
+            s, c = R.surf(W_ + 4, H_ + 4); R.rrect(c, 2, 2, W_, H_, 30); c.set_source_rgba(0.05, 0.08, 0.16, 0.42); c.fill(); sheen(c, 2, 2, W_, H_, 30, 0.55); x = 40
+            for m, (v, n) in enumerate(zip(ws, wd)): letters(c, v, R.FB, size, x, 2 + H_ / 2 + size * 0.36, YEL if m == k else WHT); x += n + sp
+            d = L * R._wt(w) / tot; line.append((t, t + d, R.to_np(s))); t += d
         out.append((t0, t, line))
     return out
 def draw_subs(f, subs, t):
     for t0, t1, line in subs:
         if t0 - 0.03 <= t < t1:
-            for a, b, (w, y), x in line:
-                on = a <= t < b; p = R.back((t - a + 0.02) / 0.18) if on else 1
-                R.comp(f, y if on else w, x, 1412 , 1.0, 0.92 + 0.12 * p if on else 1.0)
-            return
+            for a, b, el in line:
+                if t < b or b == t1: gcomp(f, el, (R.W - el.shape[1]) / 2, 1412, min(1, (t - t0 + 0.06) / 0.1), 0.95 + 0.05 * R.back((t - t0 + 0.03) / 0.2)); return
 
 # ---------------- badges and effects ----------------
 BADGES = ("tank", "drone", "missile", "virus", "money", "ban_money", "bank", "ball", "house", "factory", "phone", "doc", "alarm", "people", "plane", "power", "shield", "vote", "water", "food")
@@ -308,7 +321,7 @@ def el_badge(k):
     z = 128; s, c = R.surf(z, z); m = z / 2
     for q in range(8, 0, -1): c.arc(m, m, 44 + q * 2.4, 0, 7); c.set_source_rgba(1, 0.15, 0.12, 0.05); c.fill()
     c.arc(m, m, 44, 0, 7); g = cairo.LinearGradient(0, m - 44, 0, m + 44); g.add_color_stop_rgb(0, 1, 0.33, 0.28); g.add_color_stop_rgb(1, 0.86, 0.10, 0.12); c.set_source(g); c.fill_preserve(); c.set_source_rgb(1, 1, 1); c.set_line_width(4.5); c.stroke()
-    c.translate(m - 26, m - 26); c.scale(52 / 24, 52 / 24); c.set_source_rgb(1, 1, 1); icon(c, k); return R.to_np(s)
+    c.save(); c.arc(m, m, 41, 0, 7); c.clip(); c.save(); c.translate(m, m - 25); c.scale(1, 0.62); c.arc(0, 0, 38, 0, 7); c.restore(); c.set_source_rgba(1, 1, 1, 0.24); c.fill(); c.restore(); c.translate(m - 26, m - 26); c.scale(52 / 24, 52 / 24); c.set_source_rgb(1, 1, 1); icon(c, k); return R.to_np(s)
 
 _SM = {}
 def _smoke():
@@ -424,8 +437,7 @@ def scene(i):
     elif st.get("video_path"): import photos; CLIP = photos.load_clip(st["video_path"]); credit = st.get("video_credit", st["cap"])
     elif st.get("photo_path"): import photos; PIC = photos.to_card(st["photo_path"]); credit = st.get("photo_credit", st["cap"])
     if CLIP or PIC is not None:
-        m = 20; s, c = R.surf(PW + 2 * m, PH + 52 + 2 * m + 8); _shadow(c, m, m, PW, PH + 52, 14); R.rrect(c, m, m, PW, PH + 52, 14); c.set_source_rgb(0.045, 0.06, 0.12); c.fill_preserve()
-        c.set_source_rgba(1, 1, 1, 0.75); c.set_line_width(3); c.stroke(); c.arc(m + 26, m + 26, 7, 0, 7); c.set_source_rgb(*R.RED); c.fill()
+        m = 20; s, c = R.surf(PW + 2 * m, PH + 52 + 2 * m + 8); _shadow(c, m, m, PW, PH + 52, 14); R.rrect(c, m, m, PW, PH + 52, 14); c.set_source_rgba(0.045, 0.06, 0.14, 0.52); c.fill(); sheen(c, m, m, PW, PH + 52, 14, 0.75); c.arc(m + 26, m + 26, 7, 0, 7); c.set_source_rgb(*R.RED); c.fill()
         R.font(c, R.FS, 23); c.set_source_rgb(1, 1, 1); c.move_to(m + 46, m + 35); R.show(c, credit); pframe = R.to_np(s)
     box = el_box(num[3] + (" · " + st["icons"]["note"] if st.get("icons", {}).get("note") else "")) if num else None; icons, ih = lay_icons(st["icons"]) if (num and st.get("icons")) else ([], 0)
     ncol = {"red": REDC, "yellow": YEL, "white": WHT, "green": (0.25, 0.85, 0.45), "blue": (0.45, 0.72, 1)}.get(st.get("num_color"), REDC if st.get("conflict") else YEL)
@@ -433,23 +445,24 @@ def scene(i):
         v = num[1]; return f"{num[0]}{v * p:.1f}{num[2]}" if isinstance(v, float) else f"{num[0]}{int(round(v * p)):,}{num[2]}"
     nsz = R.fit_size(num_txt(1), 130, 780) if num else 0
     FC = st.get("fact"); fact = (el_box(FC[0]), R.el_text(FC[1], R.fit_size(FC[1], 78, 780), color=YEL)) if FC else None
-    LINE = front_line(hi) if (st.get("conflict") or st.get("front")) else []; tag = outline(st["loc"][0], 54, sub=st["loc"][1] if len(st["loc"]) > 1 else "")
+    LINE = front_line(hi) if (st.get("conflict") or st.get("front")) else []; tag = plate(st["loc"][0], 46, sub=st["loc"][1] if len(st["loc"]) > 1 else "")
     BADGE = el_badge(st["badge"]) if st.get("badge") else None
-    LINK = st.get("link"); tag2 = outline(str(LINK[2]), 40, sub=str(LINK[3]) if len(LINK) > 3 else "") if LINK and len(LINK) > 2 else None
+    LINK = st.get("link"); tag2 = plate(str(LINK[2]), 36, sub=str(LINK[3]) if len(LINK) > 3 else "") if LINK and len(LINK) > 2 else None
     ctag = []
     for cid in hi[:3]:
         if cid in NAMES and NAMES[cid] != st["loc"][0]:
             big = max(R.COUNTRIES[cid]["polys"], key=lambda p: np.ptp(p[0][:, 0]) * np.ptp(p[0][:, 1]))[0]
-            ctag.append(((big[:, 0].min() + big[:, 0].max()) / 2, (big[:, 1].min() + big[:, 1].max()) / 2, outline(NAMES[cid], 50, center=True)))
+            ctag.append(((big[:, 0].min() + big[:, 0].max()) / 2, (big[:, 1].min() + big[:, 1].max()) / 2, plate(NAMES[cid], 40, center=True)))
     TP = beats.SPACE - 0.15 if first else FLY - 0.1
 
     def card(f, kind, t, t0, t1, K):
         op, sc = R.pop_in(t, t0) if not (first and t0 == 0) else (1.0, 1.0); out = R.ease((t - (t1 - 0.18)) / 0.18); op *= (1 - out) * K
         if op <= 0: return
         W = R.W
-        if kind == "src": h, w = news.shape[:2]; draw_news(f, news, marks, (W - w) / 2, SLOT - h + 24 + 30 * out, op, sc, t - t0 - 0.5)
+        def gleam(w, h): R.shimmer(f, (W - w) / 2 + 20, SLOT - h + 44, w - 40, h - 48, 16, t, op) if op > 0.95 and sc > 0.98 else None
+        if kind == "src": h, w = news.shape[:2]; draw_news(f, news, marks, (W - w) / 2, SLOT - h + 24 + 30 * out, op, sc, t - t0 - 0.5); gleam(w, h)
         elif kind in ("num", "fact"):
-            b = box if kind == "num" else fact[0]; h, w = b.shape[:2]; y = SLOT - h + 24; x = (W - w) / 2; R.comp(f, b, x, y + 30 * out, op, sc)
+            b = box if kind == "num" else fact[0]; h, w = b.shape[:2]; y = SLOT - h + 24; x = (W - w) / 2; gcomp(f, b, x, y + 30 * out, op, sc)
             p = R.ease((t - t0 - (0 if first and t0 == 0 else 0.15)) / 1.0) if not (first and t0 == 0) else 1.0
             el = R.el_text(num_txt(p), nsz, color=ncol) if kind == "num" else fact[1]
             R.comp(f, el, x + 44, y + 92 + (118 - el.shape[0]) / 2 + 4 + 30 * out, op, sc)
@@ -462,7 +475,7 @@ def scene(i):
             tot = len(PEOPLE) * 246
             for j, el in enumerate(PEOPLE): o, s_ = R.pop_in(t, t0 + 0.15 * j, 0.4); R.comp(f, el, (W - tot) / 2 + j * 246, SLOT - 300, o * op, s_)
         else:
-            h, w = pframe.shape[:2]; x, y = (W - w) / 2, SLOT - h + 24; R.comp(f, pframe, x, y, op, sc)
+            h, w = pframe.shape[:2]; x, y = (W - w) / 2, SLOT - h + 24; gcomp(f, pframe, x, y, op, sc)
             im = cv2.resize(CLIP[int(max(t - t0, 0) * 15) % len(CLIP)], (PW - 6, PH - 4), interpolation=cv2.INTER_AREA) if CLIP else cv2.resize(PIC[int(PIC.shape[0] * 0.03 * (t - t0) / (t1 - t0)):, :], (PW - 6, PH - 4), interpolation=cv2.INTER_AREA)
             R.comp(f, np.dstack([im[..., :3], np.full(im.shape[:2], 255, np.uint8)]), x + 23, y + 20 + 52, op, sc)
 
@@ -483,12 +496,12 @@ def scene(i):
         if LINK:
             x2, y2 = cm.xy(cur, LINK[0], LINK[1]); lp = R.prog(t, TP + 0.3, 0.9); R.link_arc(f, x, y, x2, y2, lp * K); R.pin(f, x2, y2, t + 0.5, R.prog(t, TP + 1.1, 0.3) * K)
             if tag2 is not None:
-                h2, w2 = tag2.shape[:2]; bx = min(max(x2 + 34, 10), R.W - w2 - 10); by = max(y2 - h2 / 2, 405); taken.append((bx, by, bx + w2, by + h2)); R.comp(f, tag2, bx, by, R.prog(t, TP + 1.1, 0.3) * K)
+                h2, w2 = tag2.shape[:2]; bx = min(max(x2 + 34, 10), R.W - w2 - 10); by = max(y2 - h2 / 2, 405); taken.append((bx, by, bx + w2, by + h2)); gcomp(f, tag2, bx, by, R.prog(t, TP + 1.1, 0.3) * K)
         for q_ in st.get("pins", []): a, b = cm.xy(cur, q_[0], q_[1]); R.pin(f, a, b, t + q_[0], pin * K)
         for lo, la, el in ctag:
             a, b = cm.xy(cur, lo, la); h2, w2 = el.shape[:2]; a, b = a - w2 / 2, b - h2 / 2
             if a < 8 or a + w2 > R.W - 8 or b < 405 or b + h2 > 860 or any(a < r[2] and r[0] < a + w2 and b < r[3] and r[1] < b + h2 for r in taken): continue
-            taken.append((a, b, a + w2, b + h2)); R.comp(f, el, a, b, pin * K)
+            taken.append((a, b, a + w2, b + h2)); gcomp(f, el, a, b, pin * K)
         if first and t < beats.SPACE + 0.2:   # every story of the edition glows on the globe
             la = lat_(cm.my); rr = globe.radius(cm.span, la); ga = _smooth((cm.span - 60) / 30)
             for j, s_ in enumerate(R.STORIES):
@@ -503,7 +516,7 @@ def scene(i):
                 R.comp(f, BADGE, x - BADGE.shape[1] / 2, y - BADGE.shape[0] / 2, po * K, ps * (1 + 0.03 * math.sin(t * 4)))
         else: R.pin(f, x, y, t, pin * K)
         if pin * K > 0.05:
-            e = (int(lx if side > 0 else lx + ww), int(ly + hh / 2)); cv2.polylines(f, [np.array([(int(x + (40 if BADGE is not None else 14) * side), int(y - (34 if BADGE is not None else 14))), (int(x + 62 * side), e[1]), e])], False, (255, 255, 255), 3, cv2.LINE_AA); R.comp(f, tag, lx, ly, pin * K)
+            e = (int(lx if side > 0 else lx + ww), int(ly + hh / 2)); cv2.polylines(f, [np.array([(int(x + (40 if BADGE is not None else 14) * side), int(y - (34 if BADGE is not None else 14))), (int(x + 62 * side), e[1]), e])], False, (255, 255, 255), 3, cv2.LINE_AA); gcomp(f, tag, lx, ly, pin * K)
         sw = R.prog(t, dur - 1.4, 0.3); R.comp(f, top, 0, 110, 1 - sw, blur=True); R.comp(f, topn, 0, 110, sw)
         te = R.type_line(f, L1, (R.W - L1[0].shape[1]) / 2, 200, t + (3 if first else 0), 0.55, K); R.type_line(f, L2, (R.W - L2[0].shape[1]) / 2, 300, t + (3 if first else 0), te + 0.05, K)
         for kind, a, b in PLAN:

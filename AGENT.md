@@ -182,7 +182,8 @@ Sources for 2–3: `python3 stock.py "words" DIR` (add `--photo` for photos, `--
 ## 4c. Look: "flight" = satellite (DEFAULT, editor 27 Dec 2026, 23:53: "satellite, appealing, like the reference video")
 Story 1 falls from a 3D Earth in space (headline and first card already on screen) to whole countries filled with their waving flag,
 then dives to the place; the camera flies on to the next story without a cut; cards take turns under the map (beats.py); the closing
-card is the night Earth with every story glowing. `"look": "classic"` gives the old dark-red map, only if the editor asks. Same schema, plus:
+card is the night Earth with every story glowing. Glassy finish (editor, 28 Dec 2026): frosted-glass cards, name plates and subtitles; no black stroke around any text.
+`"look": "classic"` gives the old dark-red map, only if the editor asks. Same schema, plus:
 | field (story) | rule |
 |---|---|
 | hi | also decides which flags are shown (any country, not only the drawn-flag list). Two neighbours + `conflict: true` (or `front: true`) = their shared border burns red |
