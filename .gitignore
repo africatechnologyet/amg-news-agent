@@ -2,5 +2,7 @@ __pycache__/
 *.mp4
 *.wav
 edition.json
-build.log
+build*.log
+local.json
+international.json
 *_script.txt

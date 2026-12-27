@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import voice, ethdate, validate
+PKG_OPENERS = {"local": "የሀገር ውስጥ ዜናዎች", "international": "ዓለም አቀፍ ዜናዎች"}  # editor, 27 Dec 2026: two separate videos
 OPENERS = {"morning": "የኢትዮጵያ ማለዳ ዜናዎች", "evening": "የኢትዮጵያ አመሻሽ ዜናዎች"}  # editor, 19 Dec 2026
 
 def main(src, out):
@@ -19,7 +20,7 @@ def main(src, out):
     ed.setdefault("intro_l1", "የጠዋት" if ed.get("edition") == "morning" else "የምሽት"); ed.setdefault("intro_l2", "ዜና")
     # editor, 19 Dec 2026: every edition opens with "የኢትዮጵያ ማለዳ ዜናዎች" (morning) / "የኢትዮጵያ አመሻሽ ዜናዎች" (evening):
     # spoken as the first words of story 1 and shown as the on-screen hook (or as the intro scene if "intro" is true)
-    opener = ed.get("opener", OPENERS.get(ed.get("edition"), ""))
+    opener = ed.get("opener") or PKG_OPENERS.get(ed.get("package")) or OPENERS.get(ed.get("edition"), "")
     if opener:
         if ed.get("intro"):
             ed["narration"].setdefault("intro", opener + "።"); ed["intro_l1"], ed["intro_l2"] = opener.rsplit(" ", 1)

@@ -86,9 +86,16 @@ Sudan-border story, its headline and key fact on screen from the first frame. No
 Editorial limits: claims are the speaker's (pill "መግለጫ"/"ሪፖርት"), never verified fact; no insults or ethnic/religious
 labels; no graphic content; no unverified casualty numbers.
 
-### 3d. Two packages (editor, 27 Dec 2026)
-Two SEPARATE videos: **local** (inside Ethiopia; opener "የሀገር ውስጥ ዜናዎች") and **international** (world news that matters to Ethiopians, told in Amharic; opener "ዓለም አቀፍ ዜናዎች").
-One phase-1 list with both groups, one approval, two edition files (`"opener"` set, `"look": "flight"`), two builds with different AMG_WORK folders, two captions. A story goes in one package only.
+### 3d. Two packages — EVERY edition is two separate videos (editor, 27 Dec 2026; overrides the single line-up above)
+- **Local** (`"package": "local"`, file local.json, name `<Morning|Evening>-Local`): news inside Ethiopia. Order: strongest
+  northern/Sudan-border story, other politics, economy/city/society, sport last. Target 5–6 stories.
+- **International** (`"package": "international"`, file international.json, name `<Morning|Evening>-International`): world news that
+  matters to Ethiopians, told in Amharic: Horn and Red Sea neighbours first, then Africa, Middle East, the big world story,
+  sport. Target 4–6 stories. Search: world top headlines + today; Africa today; Somalia/Kenya/Egypt/Eritrea; Middle East;
+  Ukraine/Russia; US/China; plus Al Jazeera, Reuters, BBC, AA morning briefing.
+- One phase-1 list with both groups, numbered 1…n straight through; the check boxes are 2 questions Local + 2 questions
+  International. A story goes in one package only, and in neither if an earlier edition had it without a real update.
+- Build, host and post each package separately (section 7): two captions, two posts per platform. The opener comes from `package`.
 
 ### 3b. Two-phase approval
 **Phase 1.** Build nothing. One SendUserMessage in English with 9–10 candidates numbered in line-up order, each: slot,
@@ -169,9 +176,9 @@ Sources for 2–3: `python3 stock.py "words" DIR` (add `--photo` for photos, `--
   say which stories got a clip, a photo or the illustration.
 
 ## 4c. Look: "flight" (satellite map, flag countries)
-`"look": "flight"` at the top level of edition.json switches from the classic dark-red map to one non-stop camera flight over
+The default look (`"look": "classic"` gives the old dark-red map): one non-stop camera flight over
 NASA's day satellite map: whole countries filled with their waving flag, then a dive to the place; cards take turns under the
-map (number → headline card → picture), timed in beats.py. Without the key the classic look is used. Same schema, plus:
+map (number → headline card → picture), timed in beats.py. Same schema, plus:
 | field (story) | rule |
 |---|---|
 | hi | also decides which flags are shown (any country, not only the drawn-flag list). Two neighbours + `conflict: true` (or `front: true`) = their shared border burns red |
@@ -197,7 +204,7 @@ Give each story a fact, a number or a picture besides the headline card, so some
 
 ## 5. Build
 ```
-cd ~/amg && python3 make_edition.py edition.json "AMG <Morning|Evening> <YYYY-MM-DD>.mp4"
+cd ~/amg && bin/build.sh <Morning|Evening>-Local <YYYY-MM-DD> local.json && bin/build.sh <Morning|Evening>-International <YYYY-MM-DD> international.json
 ```
 Export the keys from the scheduled task first; never write a key into a file, commit or message. Voice: ElevenLabs, the
 "AMG Narrator Native" voice (AMG_VOICE_ID). The editor decided against Addis AI (20 Dec 2026): never set ADDIS_API_KEY.
@@ -238,16 +245,16 @@ Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md
    serial and capped, media used in earlier editions already hidden — so pick from the sheets and the first build passes),
    then Read the sheets in one turn. Only if nothing fits: `PICS_ALL=1 bin/pics.sh` for that one query.
    Choose by the Pictures order (source → fitting video → fitting photo → `"pic": "map"`); nothing fitting = map, never a near-miss.
-7. Write edition.json once, short form: omit narration/intro_map/subtitles/date/num/detail/pill when default, `body` as a
+7. Write local.json and international.json once each (`"package"` set), short form: omit narration/intro_map/subtitles/date/num/detail/pill when default, `body` as a
    string with the key phrase in *stars*, add top-level "hook" (caption line 1). validate.py fills the rest.
-8. Export keys, then `bin/build.sh <Evening|Morning> <date>` (prints rc, warnings, voice line). Build ONCE (editor, 27 Dec 2026:
+8. Export keys, then `bin/build.sh <Evening|Morning>-Local <date> local.json` and `bin/build.sh <Evening|Morning>-International <date> international.json`, one after the other, each in its own Bash call (prints rc, warnings, voice line). Build ONCE (editor, 27 Dec 2026:
    three builds cost 15 min). Downloads retry on 429/5xx inside the build; never rebuild only to retry a download — if a clip
    still fails the story falls back to its photo/map, say so in the delivery message. Rebuild only for a real content warning.
    Recommend 5–6 stories in phase 1; if the editor approves more, build them and give the length in the delivery message.
-9. `bin/stills.sh "AMG <E> <date>.mp4" <scratch>/sheet.png` → Read the one sheet.
+9. For each package `bin/stills.sh "AMG <E> <date>.mp4" <scratch>/sheet.png` → Read the one sheet.
 10. SendUserFile (.mp4 + _script.txt) and ONE SendUserMessage with stories, picture types, doubts, caption, the post question.
-    Stage hosting early: `bin/host.sh <E> <date>` (prints the raw URL, checked 200, and records the picks in used_media.txt).
-**Posting (after yes; 1–2 calls):** docs/POSTING.md → one workbench cell with bin/post_all.py, then one message with the links.
+    Stage hosting early: `bin/host.sh <E> <date> <package>.json` per package (prints the raw URL, checked 200, and records the picks in used_media.txt).
+**Posting (after yes; 1–2 calls):** docs/POSTING.md → one workbench cell with bin/post_all.py per package (E = "Morning-Local", then "Morning-International"; Local first), then one message with the links.
 **Clock (editor, 26 Dec 2026):** a session can run for hours between replies. Before every statement about time
 (the news window, "now", which edition is due, when the next run starts, any reply after a pause), run
 `TZ=Africa/Addis_Ababa date` in that same turn and use its output. Never infer the time from the task's fire time,

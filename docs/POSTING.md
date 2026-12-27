@@ -24,6 +24,7 @@ posts/day in all), each with its own caption; post only the ones he picks.
 Facebook first (it reaches far more Ethiopians than Instagram). Once AMG has a Telegram channel, post there too.
 
 ## One-call posting (25 Dec 2026)
+Two packages per edition (27 Dec 2026): run everything below once with E = "<Morning|Evening>-Local" and once with E = "<Morning|Evening>-International".
 `bin/host.sh <E> <date>` (phase 2) puts the IG video AND the caption (`bin/caption.py`, from edition.json + its "hook")
 on the media branch. After yes, ONE COMPOSIO_REMOTE_WORKBENCH cell:
 ```python
