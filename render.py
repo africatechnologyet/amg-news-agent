@@ -8,6 +8,9 @@ DURS = json.load(open(os.path.join(WORK, 'durs.json')))
 W, H, FPS = 1080, 1920, 30
 HERE = os.path.dirname(os.path.abspath(__file__))
 COUNTRIES = pickle.load(open(os.path.join(HERE, 'assets', 'countries50.pkl'), 'rb'))
+_cr = [p for p in COUNTRIES['643']['polys'] if 32 < p[0][:, 0].min() < 33 and 44 < p[0][:, 1].min() < 45 and p[0][:, 0].max() < 37]
+if _cr:  # Crimea drawn with Ukraine, as in the UN's recognised borders
+    COUNTRIES['643']['polys'] = [p for p in COUNTRIES['643']['polys'] if all(p is not q for q in _cr)]; COUNTRIES['804']['polys'] = COUNTRIES['804']['polys'] + _cr
 for v in COUNTRIES.values():
     for poly in v['polys']:
         for i, r in enumerate(poly):

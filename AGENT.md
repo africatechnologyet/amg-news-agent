@@ -86,6 +86,10 @@ Sudan-border story, its headline and key fact on screen from the first frame. No
 Editorial limits: claims are the speaker's (pill "መግለጫ"/"ሪፖርት"), never verified fact; no insults or ethnic/religious
 labels; no graphic content; no unverified casualty numbers.
 
+### 3d. Two packages (editor, 27 Dec 2026)
+Two SEPARATE videos: **local** (inside Ethiopia; opener "የሀገር ውስጥ ዜናዎች") and **international** (world news that matters to Ethiopians, told in Amharic; opener "ዓለም አቀፍ ዜናዎች").
+One phase-1 list with both groups, one approval, two edition files (`"opener"` set, `"look": "flight"`), two builds with different AMG_WORK folders, two captions. A story goes in one package only.
+
 ### 3b. Two-phase approval
 **Phase 1.** Build nothing. One SendUserMessage in English with 9–10 candidates numbered in line-up order, each: slot,
 Amharic headline (l1/l2), one-line summary, outlet + URL (X posts: account, exact text, link); mark anything uncertain.
