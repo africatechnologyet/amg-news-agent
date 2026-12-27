@@ -35,15 +35,35 @@ PHOTO_SOURCES = ("pixabay_photo", "pexels_photo", "commons", "unsplash", "flickr
 NAMES = {"unsplash": "Unsplash", "flickr": "Flickr", "openverse": "Openverse", "archive": "Internet Archive", "eu_av": "European Union", "pixabay": "Pixabay", "pexels": "Pexels", "coverr": "Coverr", "mixkit": "Mixkit", "commons_video": "Wikimedia Commons",
          "nasa": "NASA", "pixabay_photo": "Pixabay", "pexels_photo": "Pexels", "commons": "Wikimedia Commons"}
 
+def _open(url, headers=None, timeout=40, tries=4):
+    """GET with retry on rate limits / busy servers (editor, 27 Dec 2026: a Pixabay 429 forced a whole rebuild)."""
+    import time, urllib.error
+    for k in range(tries):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **(headers or {})}), timeout=timeout).read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or k == tries - 1: raise
+            wait = int(e.headers.get("Retry-After") or 0) or 8 * (k + 1)
+        except (urllib.error.URLError, TimeoutError):
+            if k == tries - 1: raise
+            wait = 5 * (k + 1)
+        print(f"stock: retry in {min(wait, 40)}s ({url[:60]})"); time.sleep(min(wait, 40))
+
 def _json(url, headers=None, timeout=40):
-    return json.loads(urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **(headers or {})}), timeout=timeout).read())
+    return json.loads(_open(url, headers, timeout))
 
 def _text(url, timeout=40):
-    return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read().decode("utf-8", "replace")
+    return _open(url, None, timeout).decode("utf-8", "replace")
 
 def download(url, path, timeout=180):
-    open(path, "wb").write(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read())
+    open(path, "wb").write(_open(url, None, timeout))
     return path
+
+def used_media():
+    """Keys ("video pixabay:123", "photo commons:…") already used in earlier editions (media branch, bin/host.sh)."""
+    try:
+        return set(_text("https://raw.githubusercontent.com/africatechnologyet/amg-news-agent/media/editions/used_media.txt", 30).split("\n"))
+    except Exception: return set()
 
 # Each searcher returns candidates: {src, id, title, thumb, url, page, user, dur}
 def _pixabay(q, photo=False):
@@ -290,13 +310,17 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Preview free stock footage/photos from all sources")
     ap.add_argument("query"); ap.add_argument("outdir", nargs="?", default="stock_review")
     ap.add_argument("--photo", action="store_true"); ap.add_argument("--src", default=""); ap.add_argument("-n", type=int, default=6)
+    ap.add_argument("--show-used", action="store_true", help="also show media used in earlier editions")
     a = ap.parse_args(); os.makedirs(a.outdir, exist_ok=True)
     srcs = a.src.split(",") if a.src else (PHOTO_SOURCES if a.photo else VIDEO_SOURCES)
-    allc = []
-    for s in srcs:
-        res = search(s, a.query)
-        print(f"== {s}: {len(res)} result(s)")
-        for k, c in enumerate(res[:a.n]):
+    allc = []; used = set() if a.show_used else used_media(); kind = "photo" if a.photo else "video"
+    from concurrent.futures import ThreadPoolExecutor  # all sources at once (editor, 27 Dec 2026: faster runs)
+    with ThreadPoolExecutor(8) as ex: found = list(ex.map(lambda s: search(s, a.query), srcs))
+    for s, res in zip(srcs, found):
+        # hide clips/photos used in an earlier edition, so the first build passes validate.py (pick index stays valid)
+        fresh = [(k, c) for k, c in enumerate(res) if f"{kind} {s}:{c['id']}" not in used]
+        print(f"== {s}: {len(res)} result(s)" + (f", {len(res) - len(fresh)} already used (hidden)" if len(fresh) < len(res) else ""))
+        for k, c in fresh[:a.n]:
             c["_pick"] = k; allc.append(c)
             print(f"  {s}:{k}  id={c['id']}  {c['title'][:60]}  {('%ds' % float(c['dur'])) if c['dur'] else ''}  {c['page']}")
     sheet = contact_sheet(allc, os.path.join(a.outdir, re.sub(r"\W+", "_", a.query)[:40] + ("_photo" if a.photo else "") + ".jpg"))

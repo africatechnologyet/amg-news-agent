@@ -216,11 +216,16 @@ Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md
    when the editor's first reply comes without numbers, show the AskUserQuestion check boxes then, before building.
 **Phase 2 (≈8 tool calls)**
 5. Facts for approved stories come from what phase 1 already read; fetch only what is still missing.
-6. One Bash: `bin/pics.sh <scratch dir> "query A" "query B" …` (non-conflict stories only), then Read the sheets in one turn.
+6. One Bash: `bin/pics.sh <scratch dir> "query A" "query B" …` (non-conflict stories only; ~1 min: queries in parallel, Commons
+   serial and capped, media used in earlier editions already hidden — so pick from the sheets and the first build passes),
+   then Read the sheets in one turn. Only if nothing fits: `PICS_ALL=1 bin/pics.sh` for that one query.
    Choose by the Pictures order (source → fitting video → fitting photo → `"pic": "map"`); nothing fitting = map, never a near-miss.
 7. Write edition.json once, short form: omit narration/intro_map/subtitles/date/num/detail/pill when default, `body` as a
    string with the key phrase in *stars*, add top-level "hook" (caption line 1). validate.py fills the rest.
-8. Export keys, then `bin/build.sh <Evening|Morning> <date>` (prints rc, warnings, voice line). Fix warnings and rebuild only then.
+8. Export keys, then `bin/build.sh <Evening|Morning> <date>` (prints rc, warnings, voice line). Build ONCE (editor, 27 Dec 2026:
+   three builds cost 15 min). Downloads retry on 429/5xx inside the build; never rebuild only to retry a download — if a clip
+   still fails the story falls back to its photo/map, say so in the delivery message. Rebuild only for a real content warning.
+   Recommend 5–6 stories in phase 1; if the editor approves more, build them and give the length in the delivery message.
 9. `bin/stills.sh "AMG <E> <date>.mp4" <scratch>/sheet.png` → Read the one sheet.
 10. SendUserFile (.mp4 + _script.txt) and ONE SendUserMessage with stories, picture types, doubts, caption, the post question.
     Stage hosting early: `bin/host.sh <E> <date>` (prints the raw URL, checked 200, and records the picks in used_media.txt).
