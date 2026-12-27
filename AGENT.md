@@ -179,8 +179,10 @@ Sources for 2–3: `python3 stock.py "words" DIR` (add `--photo` for photos, `--
 - Every story shows a different picture (no repeated clip, photo or `pic`; validate.py warns). In the delivery message
   say which stories got a clip, a photo or the illustration.
 
-## 4c. Look: "flight" (satellite map, flag countries)
-The default look (`"look": "classic"` gives the old dark-red map): one non-stop camera flight over
+## 4c. Optional look: "flight" (satellite map, flag countries)
+**Default = the classic dark-red look (editor, 27 Dec 2026, 23:45).** Leave `look` out of the edition files. Use `"look": "flight"` only when
+the editor asks for the satellite look; this section then applies.
+With `"look": "flight"`: one non-stop camera flight over
 NASA's day satellite map: whole countries filled with their waving flag, then a dive to the place; cards take turns under the
 map (number → headline card → picture), timed in beats.py. Same schema, plus:
 | field (story) | rule |

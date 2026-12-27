@@ -15,7 +15,7 @@ def check(ed):
     if ed.get("edition") not in ("morning", "evening"): raise ValueError("edition must be 'morning' or 'evening'")
     ed.setdefault("narration", {}).setdefault("outro", "ከአፍሪካ ሚዲያ ግሩፕ። መልካም ግዜ።")  # defaults keep edition.json short
     ed.setdefault("intro_map", [38.5, 9.5, 34, ["231"]]); ed.setdefault("subtitles", True)
-    if ed.setdefault("look", "flight") not in ("classic", "flight"): w.append(f"look '{ed['look']}' unknown, using flight"); ed["look"] = "flight"
+    if ed.setdefault("look", "classic") not in ("classic", "flight"): w.append(f"look '{ed['look']}' unknown, using classic"); ed["look"] = "classic"
     flight = ed["look"] == "flight"
     if ed.get("package") not in (None, "local", "international"): raise ValueError("package must be 'local' or 'international'")
     for k in (("intro", "outro") if ed.get("intro") else ("outro",)):
