@@ -7,6 +7,7 @@ def media_key(d):  # same clip/photo whatever the search words: "<source>:<id>"
 
 PIC_KINDS = {"map", "debt", "border", "clinic", "airport", "health", "grads", "power", "money"}
 COUNTRY_IDS = set(pickle.load(open(os.path.join(HERE, "assets", "countries50.pkl"), "rb")).keys())
+BADGES = ("tank", "drone", "missile", "virus", "money", "ban_money", "bank", "ball", "house", "factory", "phone", "doc", "alarm", "people", "plane", "power", "shield", "vote", "water", "food")
 FLAG_IDS = {"231", "232", "262", "706", "404", "729", "887", "818", "728", "682", "784", "800"}
 REQ = ["tag", "l1", "l2", "lon", "lat", "span", "hi", "src", "body", "pill", "detail", "loc", "narration"]
 
@@ -15,7 +16,7 @@ def check(ed):
     if ed.get("edition") not in ("morning", "evening"): raise ValueError("edition must be 'morning' or 'evening'")
     ed.setdefault("narration", {}).setdefault("outro", "ከአፍሪካ ሚዲያ ግሩፕ። መልካም ግዜ።")  # defaults keep edition.json short
     ed.setdefault("intro_map", [38.5, 9.5, 34, ["231"]]); ed.setdefault("subtitles", True)
-    if ed.setdefault("look", "classic") not in ("classic", "flight"): w.append(f"look '{ed['look']}' unknown, using classic"); ed["look"] = "classic"
+    if ed.setdefault("look", "flight") not in ("classic", "flight"): w.append(f"look '{ed['look']}' unknown, using flight"); ed["look"] = "flight"
     flight = ed["look"] == "flight"
     if ed.get("package") not in (None, "local", "international"): raise ValueError("package must be 'local' or 'international'")
     for k in (("intro", "outro") if ed.get("intro") else ("outro",)):
@@ -54,6 +55,8 @@ def check(ed):
         if n:
             if not (isinstance(n, list) and len(n) == 4 and isinstance(n[1], (int, float))): raise ValueError(f"story {i}: num must be [prefix, number, suffix, caption]")
         else: s["num"] = None
+        if s.get("badge") and s["badge"] not in BADGES: w.append(f"story {i}: badge '{s['badge']}' unknown, plain pin used"); s.pop("badge")
+        if s.get("fx") and s["fx"] not in ("blast", "strike"): w.append(f"story {i}: fx '{s['fx']}' unknown, ignored"); s.pop("fx")
         if s.get("fact") and not (isinstance(s["fact"], list) and len(s["fact"]) == 2 and all(isinstance(x, str) and x for x in s["fact"])): w.append(f"story {i}: fact must be [caption, text], ignored"); s.pop("fact")
         ic = s.get("icons")
         if ic is not None:

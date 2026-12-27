@@ -179,15 +179,15 @@ Sources for 2–3: `python3 stock.py "words" DIR` (add `--photo` for photos, `--
 - Every story shows a different picture (no repeated clip, photo or `pic`; validate.py warns). In the delivery message
   say which stories got a clip, a photo or the illustration.
 
-## 4c. Optional look: "flight" (satellite map, flag countries)
-**Default = the classic dark-red look (editor, 27 Dec 2026, 23:45).** Leave `look` out of the edition files. Use `"look": "flight"` only when
-the editor asks for the satellite look; this section then applies.
-With `"look": "flight"`: one non-stop camera flight over
-NASA's day satellite map: whole countries filled with their waving flag, then a dive to the place; cards take turns under the
-map (number → headline card → picture), timed in beats.py. Same schema, plus:
+## 4c. Look: "flight" = satellite (DEFAULT, editor 27 Dec 2026, 23:53: "satellite, appealing, like the reference video")
+Story 1 falls from a 3D Earth in space (headline and first card already on screen) to whole countries filled with their waving flag,
+then dives to the place; the camera flies on to the next story without a cut; cards take turns under the map (beats.py); the closing
+card is the night Earth with every story glowing. `"look": "classic"` gives the old dark-red map, only if the editor asks. Same schema, plus:
 | field (story) | rule |
 |---|---|
 | hi | also decides which flags are shown (any country, not only the drawn-flag list). Two neighbours + `conflict: true` (or `front: true`) = their shared border burns red |
+| badge | ALWAYS set: round red icon on the place: tank, drone, missile, virus, money, ban_money, bank, ball, house, factory, phone, doc, alarm, people, plane, power, shield, vote, water, food. For disputed claims use a neutral one (shield, doc), never tank/missile |
+| fx | "blast" (explosions at the place) or "strike" (drones fly in and hit). Only for an attack the sources report as fact, never for a disputed claim, never for Ethiopia's own border accusations; not together with badge |
 | night | true = night map with city lights; only when the event happened at night |
 | fact | optional ["who/what (caption)", "2–4 words"] big card. It must be true when read alone: never cut off a "not" or "unverified", and name the claimant in the caption |
 | icons | optional, only with `num`: {"kind": person/house/soldier/truck/tree, "n": 1–80, "hot": how many orange, "note": "አንዱ ምስል 100 ሰው"}; n = the real number, or a note says what one icon stands for |
