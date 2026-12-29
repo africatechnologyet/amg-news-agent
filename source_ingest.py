@@ -11,9 +11,10 @@ Any news outlet, agency or public Telegram channel can be a source. Telegram: "u
   "https://t.me/<channel>/<number>" under "pages".
 Every manifest item has an "edition" object that can be pasted into a story: {"photo": {"file": …, "credit": …}} or {"video": …}.
 RIGHTS (AGENT.md, Media sources and rights): being fetched is not a permission. Items are marked "needs_permission" unless the source
-says "reuse": "allowed"; that is a warning before publishing (bin/rights_check.py), never a block. The original URLs and the creator,
+says "reuse": "allowed" or it is an outlet on AMG's permission register (permissions.json, editor 30 Dec 2026); that is a warning before publishing (bin/rights_check.py), never a block. The original URLs and the creator,
 caption, copyright and licence link the page states are kept as found. Nothing here is added to an edition automatically."""
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, time, warnings
+from rights import permitted  # AMG's outlet permission register (permissions.json)
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urljoin, urlparse
@@ -245,7 +246,8 @@ def ingest(src, out, opts, deadline):
                 if who and who not in credit: credit = f"{who} · {credit}"
                 items.append({"source_id": sid, "type": kind, "file": rel, "media_url": u, "article_url": url, "article_title": title,
                               "published": a.get("published", ""), "bytes": os.path.getsize(path), "sha256": digest, **extra, **facts,
-                              "reuse": src.get("reuse") or "needs_permission",
+                              "reuse": src.get("reuse") or ("allowed" if permitted(url, u, src.get("url"), credit) else "needs_permission"),
+                              **({"permission": permitted(url, u, src.get("url"), credit)["id"]} if not src.get("reuse") and permitted(url, u, src.get("url"), credit) else {}),
                               "edition": {"photo" if kind == "image" else "video": {"file": rel, "credit": credit}}})
         time.sleep(0.3)  # be polite to the site
     return {"id": sid, "url": src.get("url"), "articles_read": n_read, "errors": errors}, items
@@ -282,11 +284,12 @@ def main():
     except (OSError, ValueError): pass
     reports = [r for r, _ in results]; items = [i for _, its in results for i in its]
     ran, have = {r["id"] for r in reports}, {i["file"] for i in items}
-    reuse = {s["id"]: s.get("reuse", "needs_permission") for s in srcs}
+    reuse = {s["id"]: s.get("reuse") for s in srcs}   # None: the outlet register (permissions.json) or needs_permission decides
     # keep what earlier runs fetched while its file is still there, with the source's current rights setting
     for i in old["items"]:
         if i["source_id"] in known and i["file"] not in have and os.path.exists(os.path.join(HERE, i["file"])):
-            i["reuse"] = reuse.get(i["source_id"], i["reuse"]); items.append(i)
+            ok = permitted(i.get("article_url"), i.get("media_url"), (i.get("edition", {}).get("photo") or i.get("edition", {}).get("video") or {}).get("credit"))
+            i["reuse"] = reuse.get(i["source_id"]) or ("allowed" if ok else i.get("reuse", "needs_permission")); items.append(i)
     reports += [r for r in old["sources"] if r["id"] in known - ran]
     with open(man + ".tmp", "w", encoding="utf-8") as f:
         json.dump({"generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "sources": reports, "items": items},

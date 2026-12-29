@@ -171,6 +171,13 @@ Each story:
   (`https://t.me/<channel>`) or one post (`https://t.me/<channel>/<number>`). Paste the manifest item's `"edition"` object into the story.
 - Allowed as a source does NOT mean cleared. Never call a file licensed, cleared or permitted, and never set `"reuse": "allowed"`
   in sources.json or a story yourself: only the editor does, when AMG owns it, has written permission, or its licence permits the use.
+- **Permission register (editor, 30 Dec 2026): `permissions.json`.** AMG has permission to use content (photos, video, cartoons) from
+  Addis Fortune, Addis Standard, The Reporter, Capital, Tikvah-Ethiopia, Meseret Media, Wazema, Ethiopia Insight and Borkena in its
+  news editions, credited to the outlet ("ምስል · <outlet>"). Their media count as cleared: source_ingest.py marks them `"allowed"`
+  and bin/rights_check.py does not flag them. Prefer a registered outlet's own picture of the event over stock or the map. Credit the
+  creator as well when one is named, and still check the picture is the outlet's own (not a wire/agency photo it republished, e.g.
+  "Reuters", "AFP" in its caption) — those need the agency's permission. Contact names and methods were not documented: never invent
+  them. Add or remove an outlet only on the editor's word, with what is known.
 - Missing, unknown or `needs_permission` rights are warnings (bin/rights_check.py, printed by bin/host.sh). They never stop a build,
   hosting or posting. Copy them into the delivery message, so the editor decides knowing them: an owner can still have a post removed.
 - Keep the original URLs, creator, caption, copyright and licence as found; credit the creator and the outlet, on screen and in

@@ -24,7 +24,7 @@ Facebook first (it reaches far more Ethiopians than Instagram). Once AMG has a T
 
 ## Media rights before posting (editor, 29 Dec 2026)
 Photos and videos from any news outlet, agency or public Telegram channel may be in an edition (AGENT.md, Media sources and rights). Missing, unknown
-or `needs_permission` rights are warnings: they never stop bin/host.sh or the posting cells. When you ask the editor to post, include
+or `needs_permission` rights are warnings (outlets on the permission register, permissions.json, are cleared): they never stop bin/host.sh or the posting cells. When you ask the editor to post, include
 the MEDIA RIGHTS warnings bin/host.sh printed. A warning is not a permission, and a post going out does not make a file cleared.
 The build checks below (BUILD id, hashes, one post per edition) are separate and still stop a wrong or unfinished edition.
 

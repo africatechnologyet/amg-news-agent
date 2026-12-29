@@ -22,6 +22,30 @@ def manifest_item(path):
     except (OSError, ValueError): return None
     return next((i for i in items if i.get("file") and full(i["file"]) == full(path)), None)
 
+PERMISSIONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "permissions.json")
+def _register():
+    try:
+        with open(PERMISSIONS, encoding="utf-8") as f: return json.load(f).get("outlets", [])
+    except (OSError, ValueError): return []
+def permitted(*refs):
+    """The permissions.json record of the outlet these URLs or credit texts point to, or None. AMG's register of outlets whose
+    content it may use (editor, 30 Dec 2026): a URL on one of its domains or Telegram channels, or a credit naming it."""
+    from urllib.parse import urlparse
+    for o in _register():
+        doms = [d.lower() for d in o.get("domains") or []]; chans = [c.lower() for c in o.get("telegram") or []]
+        names = [x for x in (o.get("name"), o.get("name_am")) if x]
+        for r in refs:
+            r = str(r or "")
+            if not r: continue
+            try: host = (urlparse(r).hostname or "").lower()
+            except ValueError: host = ""
+            if host and any(host == d or host.endswith("." + d) for d in doms): return o
+            m = re.match(r"https?://(?:www\.)?(?:t|telegram)\.me/(?:s/)?([A-Za-z]\w+)", r)
+            if m and m.group(1).lower() in chans: return o
+            if r.lower().startswith("telegram @") and r[10:].split()[0].lower() in chans: return o
+            if not host and any(n in r for n in names): return o
+    return None
+
 def _words(r): return [SPELLED.get(w, w) for w in re.sub(r"[-_\s]+", " ", str(r.get("license") or "").lower()).split()]
 def is_cc(r): return _words(r)[:2] == ["cc", "by"]
 

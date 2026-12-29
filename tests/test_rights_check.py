@@ -258,7 +258,8 @@ class HostRightsWarning(unittest.TestCase):
             self.assertEqual(si.main(), 0); si.main()  # a rerun adds nothing
             self.assertEqual([p["url"] for p in si.telegram_posts("https://t.me/tikvahethiopia/2")], ["https://t.me/tikvahethiopia/2"])
         self.assertNotIn("WARNING", said.getvalue()); items = release.load(self.path("build/sources/manifest.json"))["items"]
-        self.assertEqual(len(items), len(outlets) + 2); self.assertEqual({i["reuse"] for i in items}, {"needs_permission"})  # never cleared by itself
+        self.assertEqual(len(items), len(outlets) + 2); self.assertEqual({i["source_id"] for i in items if i["reuse"] == "allowed"}, {"addis_standard", "tikvah"})  # only outlets on AMG's permission register (permissions.json)
+        self.assertEqual({i["reuse"] for i in items if i["source_id"] not in ("addis_standard", "tikvah")}, {"needs_permission"})  # everyone else: never cleared by itself
         by = {i["source_id"] + i["type"]: i for i in items}
         self.assertEqual({k: by["reutersimage"][k] for k in ("creator", "article_author", "copyright", "article_url", "media_url")},
                          {"creator": "Photographer 0/reuters", "article_author": "Writer 0", "copyright": "(c) reuters", "article_url": "https://www.reuters.com/story", "media_url": "https://www.reuters.com/lead.jpg"})
@@ -272,10 +273,11 @@ class HostRightsWarning(unittest.TestCase):
             k = "photo" if i["type"] == "image" else "video"
             self.assertTrue(s.get(k + "_path"), i["source_id"]); self.assertEqual(s[k + "_credit"], i["edition"][k]["credit"]); self.assertNotIn("ፋይል ፎቶ", s[k + "_credit"])
             self.assertEqual(s[k + "_rights"]["media_url"], i["media_url"]); self.assertIn(i["article_url"], rec["source_urls"])
-        err = self.publish(); self.assertIn(f"MEDIA RIGHTS - {len(items)} file(s) to check. Publication continues.", err)
+        err = self.publish(); self.assertIn(f"MEDIA RIGHTS - {len(items) - 1} file(s) to check. Publication continues.", err)  # the Tikvah photo (registered outlet, no other creator) needs no check
         for x in ("Rights status: needs_permission", "Rights status: unknown", "Rights status: Missing rights status", "Creator: Photographer 0/reuters", "Original file: https://www.reuters.com/lead.jpg",
-                  "Forwarded from: Eyewitness & Co", "the original creator may be someone else"): self.assertIn(x, err)
-        self.assertNotIn("Category: Approved", err); cap = self.media("editions/AMG_T_2026-12-29.txt").decode()
+                  "Forwarded from: Eyewitness & Co", "check that this covers Eyewitness & Co"): self.assertIn(x, err)  # Tikvah is registered: the forwarded creator is still checked
+        self.assertEqual(err.count("Category: Approved"), 2)  # Addis Standard + the forwarded Tikvah video: approved via permissions.json, creator still to check
+        self.assertIn("the source is approved: check that this covers Photographer 5/addis_standard", err); cap = self.media("editions/AMG_T_2026-12-29.txt").decode()
         for i in items: self.assertIn((i["edition"].get("photo") or i["edition"].get("video"))["credit"], cap)
         self.assertPosted(self.build)
 

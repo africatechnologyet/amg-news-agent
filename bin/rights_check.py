@@ -7,7 +7,7 @@ manifest (e.g. AMG's own footage), an optional "reuse" next to "file" in the sto
 import json, os, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, ROOT)
-from rights import APPROVED, STOCK, ASK, UNKNOWN, shown, category, conditions, needs_attribution, attribution
+from rights import permitted, APPROVED, STOCK, ASK, UNKNOWN, shown, category, conditions, needs_attribution, attribution
 MISSING = "Missing rights status"
 FACTS = (("creator", "Creator"), ("forwarded_from", "Forwarded from"), ("caption", "Caption at the source"), ("article_author", "Article author"),
          ("copyright", "Copyright notice"), ("page_license_url", "Licence link on the article page (may not cover this file)"), ("media_url", "Original file"))  # as stated by the source
@@ -48,9 +48,12 @@ def check(ed, items, caption=None):
             if m.get("file"):
                 i = known.get(full(m["file"]))
                 status = (i if i is not None else m).get("reuse") or MISSING  # the manifest wins over the story
-                i = i or {}; cat = {"allowed": APPROVED, "needs_permission": ASK}.get(status, UNKNOWN)
+                i = i or {}; reg = permitted(i.get("article_url"), i.get("media_url"), m.get("page"), credit) if status != "allowed" else None
+                if reg: status = "allowed"   # outlet on AMG's permission register (permissions.json)
+                cat = {"allowed": APPROVED, "needs_permission": ASK}.get(status, UNKNOWN)
                 name, src = os.path.basename(m["file"]), (m.get("credit"), i.get("source_id"), i.get("article_url") or i.get("media_url"))
                 lines = [f"{label}: {i[k]}" for k, label in FACTS if i.get(k)] + [f"On-screen credit: {credit or 'none'}"]
+                if reg: lines.append(f"Permission: {reg['name']} is on AMG's permission register (confirmed by AMG on {reg.get('confirmed_on')}; {reg.get('note')})")
                 why = [] if cat == APPROVED else ["no approval recorded"]
                 if cat != APPROVED and "//t.me/" in str(i.get("article_url")): why.append("posted on Telegram: the original creator may be someone else")
                 who = [i[k] for k in ("creator", "forwarded_from") if i.get(k)]

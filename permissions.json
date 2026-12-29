@@ -1,0 +1,173 @@
+{
+ "_about": "AMG's register of outlets whose content AMG may use in its news editions (photos, video, cartoons/illustrations), with credit to the outlet. Read by source_ingest.py and bin/rights_check.py (rights.py: permitted()). Add an outlet only on the editor's word, and record only what is known: never invent a contact, date or method.",
+ "outlets": [
+  {
+   "id": "addis_fortune",
+   "name": "Addis Fortune",
+   "name_am": "አዲስ ፎርቹን",
+   "domains": [
+    "addisfortune.news",
+    "addisfortune.net"
+   ],
+   "telegram": [
+    "addisfortune"
+   ],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · አዲስ ፎርቹን",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented."
+  },
+  {
+   "id": "addis_standard",
+   "name": "Addis Standard",
+   "name_am": "አዲስ ስታንዳርድ",
+   "domains": [
+    "addisstandard.com"
+   ],
+   "telegram": [
+    "AddisstandardEng"
+   ],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · አዲስ ስታንዳርድ",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented."
+  },
+  {
+   "id": "the_reporter",
+   "name": "The Reporter",
+   "name_am": "ዘ ሪፖርተር",
+   "domains": [
+    "thereporterethiopia.com",
+    "ethiopianreporter.com"
+   ],
+   "telegram": [
+    "thereporterethiopia",
+    "TheReporterEthiopia"
+   ],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · ዘ ሪፖርተር",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented."
+  },
+  {
+   "id": "capital",
+   "name": "Capital",
+   "name_am": "ካፒታል",
+   "domains": [
+    "capitalethiopia.com"
+   ],
+   "telegram": [
+    "capitalethiopia",
+    "Capitalethiopia"
+   ],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · ካፒታል",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented."
+  },
+  {
+   "id": "tikvah",
+   "name": "Tikvah-Ethiopia",
+   "name_am": "ቲክቫህ ኢትዮጵያ",
+   "domains": [],
+   "telegram": [
+    "tikvahethiopia"
+   ],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · ቲክቫህ ኢትዮጵያ",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented."
+  },
+  {
+   "id": "meseret",
+   "name": "Meseret Media",
+   "name_am": "መሠረት ሚዲያ",
+   "domains": [
+    "meseretmedia.org"
+   ],
+   "telegram": [
+    "meseretmedia"
+   ],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · መሠረት ሚዲያ",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented."
+  },
+  {
+   "id": "wazema",
+   "name": "Wazema",
+   "name_am": "ዋዜማ",
+   "domains": [
+    "wazemaradio.com",
+    "wazema.substack.com"
+   ],
+   "telegram": [],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · ዋዜማ",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented."
+  },
+  {
+   "id": "ethiopia_insight",
+   "name": "Ethiopia Insight",
+   "name_am": "ኢትዮጵያ ኢንሳይት",
+   "domains": [
+    "ethiopia-insight.com"
+   ],
+   "telegram": [],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · ኢትዮጵያ ኢንሳይት",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented."
+  },
+  {
+   "id": "borkena",
+   "name": "Borkena",
+   "name_am": "ቦርከና",
+   "domains": [
+    "borkena.com"
+   ],
+   "telegram": [],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · ቦርከና",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented."
+  }
+ ]
+}
