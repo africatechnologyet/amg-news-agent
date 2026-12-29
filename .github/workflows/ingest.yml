@@ -26,11 +26,11 @@ jobs:
           command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg; }
       - name: Fetch source media
         run: python source_ingest.py
-      - name: Upload build/sources
+      - name: Upload manifest only  # the repo is public: never upload the fetched photos/videos
         if: ${{ !cancelled() }}  # keep the manifest and its error list when a fetch fails
         uses: actions/upload-artifact@v7
         with:
-          name: sources-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/sources/
+          name: manifest-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/sources/manifest.json
           if-no-files-found: warn
           retention-days: 3
