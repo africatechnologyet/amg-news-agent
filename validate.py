@@ -40,7 +40,7 @@ def check(ed):
             if s["flag"] not in FLAG_IDS: w.append(f"story {i}: flag '{raw}' is not a drawn flag id, pin shown without a flag"); s["flag"] = ""
         elif s["hi"][0] not in FLAG_IDS and not flight: w.append(f"story {i}: no flag drawing for {s['hi'][0]}, pin shown without a flag")
         if not (-180 <= float(s["lon"]) <= 180 and -70 <= float(s["lat"]) <= 75): raise ValueError(f"story {i}: bad lon/lat")
-        s["span"] = min(max(float(s["span"]), 4), 120)
+        s["span"] = min(max(float(s["span"]), 0.08), 120)
         if s.get("pic") not in PIC_KINDS:
             w.append(f"story {i}: pic '{s.get('pic')}' unknown, using 'debt'"); s["pic"] = "debt"
         s.setdefault("cap", s["tag"])

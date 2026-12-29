@@ -7,6 +7,10 @@ import beats, globe
 R = None                                   # render.py's namespace
 PX, PY, TILT = 540, 660, math.radians(20)  # where the story's place sits on screen
 TW, TH, AX, AY = 2600, 3600, 1300, 1400    # map texture size, and the place's position in it
+CLOSE = 3.0      # spans below this (degrees across the screen) are "aerial": Landsat imagery, exact 1:10m borders, no flag fill (editor, 29 Dec 2026)
+try:
+    import pickle as _pk; B10 = _pk.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "borders10.pkl"), "rb"))  # Natural Earth 1:10m land borders (public domain)
+except Exception: B10 = []
 SLOT = 1385                                # bottom edge of the card zone (subtitles start at 1400)
 NAMES = {"231": "ኢትዮጵያ", "232": "ኤርትራ", "729": "ሱዳን", "728": "ደቡብ ሱዳን", "706": "ሶማሊያ", "262": "ጅቡቲ", "404": "ኬንያ", "818": "ግብፅ",
          "887": "የመን", "682": "ሳዑዲ ዓረቢያ", "784": "ኤምሬቶች", "800": "ኡጋንዳ", "180": "ዲ.አር. ኮንጎ", "422": "ሊባኖስ", "376": "እስራኤል", "804": "ዩክሬን", "368": "ኢራቅ", "566": "ናይጄሪያ", "192": "ኩባ", "688": "ሰርቢያ", "826": "ብሪታንያ", "840": "አሜሪካ", "156": "ቻይና", "643": "ሩሲያ", "792": "ቱርክ"}
@@ -33,6 +37,13 @@ def _gibs(layer, lon0, my0, ppd):
     im = cv2.imread(fn) if os.path.exists(fn) else None
     return None if im is None else cv2.resize(im, (TW, TH), interpolation=cv2.INTER_CUBIC)
 
+def _lines(c, P, lines):
+    for l in lines:
+        xs, ys = P(l[:, 0], l[:, 1])
+        if xs.max() < -200 or xs.min() > TW + 200 or ys.max() < -200 or ys.min() > TH + 200: continue
+        c.move_to(xs[0], ys[0])
+        for a, b in zip(xs[1:], ys[1:]): c.line_to(a, b)
+
 def _paths(c, P, polys, lon0):
     off = 360 * round((lon0 - np.mean(polys[0][0][:, 0])) / 360)
     for poly in polys:
@@ -51,12 +62,21 @@ class Tex:
     def __init__(s, lon, lat, span, hi=(), night=False, fa=0.92):
         s.lon, s.my, s.span, s.ppd = lon, float(R.merc(lat)), span, R.W / span
         P = lambda lo, la: (AX + (lo - s.lon) * s.ppd, AY - (R.merc(la) - s.my) * s.ppd)
-        im = _gibs("BlueMarble_ShadedRelief_Bathymetry", lon, s.my, s.ppd)
+        close = span < CLOSE
+        im = _gibs("Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual", lon, s.my, s.ppd) if close else None   # NASA Landsat 30 m: towns and roads show
+        if im is None: im = _gibs("BlueMarble_ShadedRelief_Bathymetry", lon, s.my, s.ppd)
         if im is None:
             im = np.empty((TH, TW, 3), np.uint8); im[:] = (70, 38, 16)
             for v in R.COUNTRIES.values(): im[_mask(P, v["polys"], lon) > 127] = (70, 105, 112)
         im = globe.grade(im, night, _gibs("VIIRS_Black_Marble", lon, s.my, s.ppd) if night else None)
         sf, c = R.surf(TW, TH)
+        if close and B10:
+            names = {R.COUNTRIES[h]["name"] for h in hi if h in R.COUNTRIES}
+            _lines(c, P, [l for a, b, ls in B10 for l in ls]); c.set_source_rgba(1, 1, 1, 0.5); c.set_line_width(2.2); c.stroke()
+            _lines(c, P, [l for a, b, ls in B10 if a in names or b in names for l in ls])
+            c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(12); c.stroke_preserve(); c.set_source_rgba(1, 1, 1, 0.95); c.set_line_width(4.5); c.stroke()
+            _over(im, R.to_np(sf)); s.plain = im; s.img = im; s.wave = None; s.P = P
+            return   # aerial view: the real ground, no flag painted over it
         for v in R.COUNTRIES.values(): _paths(c, P, v["polys"], lon)
         c.set_source_rgba(1, 1, 1, 0.42); c.set_line_width(1.8); c.stroke(); _over(im, R.to_np(sf))
         s.plain = im; s.img = im; s.wave = None; s.P = P
@@ -94,6 +114,9 @@ def _over(im, el):
 def front_line(hi):
     """The border shared by the first two highlighted countries, as lon/lat runs."""
     if len(hi) < 2: return []
+    na, nb = (R.COUNTRIES[h]["name"] if h in R.COUNTRIES else "" for h in hi[:2])
+    exact = [l for a, b, ls in B10 if {a, b} == {na, nb} for l in ls]
+    if exact: return exact
     key = lambda p: (round(float(p[0]), 4), round(float(p[1]), 4))
     B = {key(p) for poly in R.COUNTRIES[hi[1]]["polys"] for r in poly for p in r}; out = []
     for poly in R.COUNTRIES[hi[0]]["polys"]:
@@ -124,11 +147,18 @@ class Cam:
         k = tex.span / s.span; d = max(abs(s.lon - tex.lon), abs(s.my - tex.my)) * tex.ppd
         return min(1, max(0, (k - 0.62) / 0.3)) * min(1, max(0, (700 - d) / 300))
 
-def raw_span(st): return min(max(float(st["span"]), 5.0), 100.0)
+def raw_span(st): return min(max(float(st["span"]), 0.08), 100.0)
+def is_close(st):
+    """City/town story (span <= 8, or "close": true): the dive ends on the place itself, not on the whole country (editor, 29 Dec 2026)."""
+    c = st.get("close"); return bool(c) if c is not None else raw_span(st) <= 8
 def story_span(st):
-    """Close view: never so close that one flag fills the whole screen."""
-    o = opening(st); s = raw_span(st); return max(s, 0.62 * o[2]) if o and o[2] < 60 else s
-def flag_alpha(st): return 0.92 if (st.get("conflict") or not opening(st)) else 0.42
+    """Close view: never so close that one flag fills the whole screen, except city/town stories (is_close), whose flag is faded."""
+    o = opening(st); s = raw_span(st)
+    if is_close(st): return s
+    return max(s, 0.62 * o[2]) if o and o[2] < 60 else s
+def flag_alpha(st):
+    if is_close(st): return 0.45 if st.get("conflict") else 0.16   # zoomed in on a city: the place shows through the flag
+    return 0.92 if (st.get("conflict") or not opening(st)) else 0.42
 def opening(st):
     """Wide first view: (lon, Mercator y, span) that shows the story's countries whole, or None if the place view already does."""
     X, Y = [], []
@@ -146,7 +176,7 @@ def hold(i, t):
     """While a story is told: whole countries first, then a dive to the place, then a slow push-in."""
     st = R.STORIES[i]; d = R.DURS[str(i)]; s = story_span(st); lon, my = st["lon"], float(R.merc(st["lat"])); sp = s / (1 + 0.16 * t / max(d, 1)); o = opening(st)
     if o:
-        q = 0.0 if st.get("link") else _smooth((t - beats.dive_at(i == 0)) / beats.DIVE);   # a link needs both ends in view
+        q = 0.0 if st.get("link") else _smooth((t - beats.dive_at(i == 0)) / (beats.DIVE * (1.8 if s < CLOSE else 1)));   # a link needs both ends in view
         w = o[2] / (1 + 0.012 * t); sp = math.exp(math.log(w) * (1 - q) + math.log(sp) * q)
         k = q if abs(o[2] - s) < 1e-6 else min(1, max(0, (w - sp) / (w - s))) if w > s else q; lon, my = o[0] * (1 - k) + lon * k, o[1] * (1 - k) + my * k
     return Cam(lon + s * 0.006 * math.sin(t * 0.35), my + s * 0.004 * math.sin(t * 0.27), sp)
@@ -380,6 +410,9 @@ def scene(i):
     st = R.STORIES[i]; dur = R.DURS[str(i)]; n = int(dur * R.FPS); first = i == 0; FLY = beats.FLY; night = bool(st.get("night")); hi = [h for h in st["hi"] if h in R.COUNTRIES]
     cur = Tex(st["lon"], st["lat"], story_span(st), hi, night, flag_alpha(st)); SH = shade_tex(); op_ = opening(st)
     lat_ = lambda my: float(np.degrees(2 * np.arctan(np.exp(np.radians(my))) - np.pi / 2)); country = Tex(op_[0], lat_(op_[1]), op_[2], hi, night) if op_ else None
+    MIDS = []   # in-between textures so a long dive (country -> town) stays sharp all the way down
+    top = country.span if country else cur.span; sp_ = top / 3.5
+    while sp_ > cur.span * 1.4: MIDS.append(Tex(st["lon"], st["lat"], sp_, hi, night, flag_alpha(st))); sp_ /= 3.5
     prev = R.STORIES[i - 1] if i else None; ptex = wide = None
     if prev:
         phi = [h for h in prev["hi"] if h in R.COUNTRIES]; po = opening(prev) if prev.get("link") else None   # link stories end on the wide view
@@ -403,14 +436,16 @@ def scene(i):
         s1 = cv2.multiply(cv2.resize(np.clip(sh, 0, 255).astype(np.uint8), (R.W, R.H)), m, scale=a / 255); s2 = cv2.multiply(cv2.resize(np.clip(-sh, 0, 255).astype(np.uint8), (R.W, R.H)), m, scale=a / 255)
         return cv2.subtract(cv2.add(f, cv2.merge([s1] * 3)), cv2.merge([s2] * 3))
     q = 8; _YY, _XX = np.mgrid[0:R.H:q, 0:R.W:q].astype(np.float32)
-    for tx in (cur, ptex, country):
+    for tx in (cur, ptex, country, *MIDS):
         if tx is not None and tx.wave is not None: tx._w2 = cv2.resize(tx.wave, (TW // 2, TH // 2))
     def place(cm, t, flags=True):
         """The story's own ground: country texture when wide, place texture when close, cross-faded in between."""
         def one(tx): return wave(cm.shot(tx, tx.img), cm, tx, t, 1.0) if flags else cm.shot(tx, tx.plain)
-        if country is None: return one(cur)
-        a = cm.ok(cur)
-        return one(country) if a <= 0 else one(cur) if a >= 1 else cv2.addWeighted(one(cur), a, one(country), 1 - a, 0)
+        chain = [x for x in (country, *MIDS, cur) if x is not None]; oks = [cm.ok(x) for x in chain]
+        k = max([j for j, o in enumerate(oks) if o >= 1] or [0]); f = one(chain[k])   # finest texture that covers the view
+        for j in range(k + 1, len(chain)):   # a finer one still fading in
+            if oks[j] > 0: f = cv2.addWeighted(one(chain[j]), oks[j], f, 1 - oks[j], 0)
+        return f
     def ground(t):
         cm = cam(t); gw = _smooth((cm.span - 48) / 26)   # far out: the 3D Earth takes over from the flat map
         if gw <= 0: return flat(t, cm), cm

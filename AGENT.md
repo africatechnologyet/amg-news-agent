@@ -133,7 +133,7 @@ Each story:
 |---|---|
 | tag | 1–2 Amharic words (top-right label) |
 | l1, l2 | headline lines ≤ 22 characters; l2 is in the red box and ends with "።" |
-| lon, lat, span | location; map width in degrees (7 city, 14–20 country, 40 Africa) |
+| lon, lat, span | location; map width in degrees: 0.15–0.8 aerial view of a town/city (below 3 = NASA Landsat imagery, exact 1:10m borders, no flag fill; editor, 29 Dec 2026: zoom to the place itself, e.g. Gende Wuha with the Sudan border in view), 14–20 country, 40 Africa. Put lon/lat on the place itself |
 | hi | ISO numeric ids: Ethiopia 231, Eritrea 232, Djibouti 262, Somalia 706, Kenya 404, Sudan 729, South Sudan 728, Egypt 818, Yemen 887, Saudi Arabia 682, UAE 784, Uganda 800 |
 | pic | "map" = map only (default fallback, see Pictures); illustrations only on request: debt (government/finance), border (border/conflict), clinic (health facility), airport (aviation/diplomacy), health (programs), grads (education/youth/city), power (energy/construction), money (markets/banks) |
 | cap | 1–2 word picture caption |
