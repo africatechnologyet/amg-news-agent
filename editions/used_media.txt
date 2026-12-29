@@ -1,3 +1,4 @@
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u134e\u122d\u1279\u1295 (\u12ab\u122d\u1271\u1295)", "file": "/root/amg/footage/fortune/cartoon_60b.jpg", "reuse": "allowed"}
 video mixkit:12479
 video mixkit:31024
 video mixkit:33003
