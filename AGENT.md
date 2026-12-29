@@ -225,7 +225,7 @@ also writes "<OUT> IG.mp4" and "<OUT> clip N.mp4" (one per story).
   caption (6b) and the question to post. Push notification if available.
 
 ## 6b. Posting — only after the editor replies yes
-Facebook Page Africa Media Group, Instagram @africamediagroup.et, TikTok @africamediagroup.et (inbox) — nothing else.
+Facebook Page Africa Media Group, Instagram @africamediagroup.et, TikTok @africamediagroup.et (public, through the TikTok website: bin/tiktok_web.py) — nothing else.
 Ask: "Post this to Instagram, TikTok and the Africa Media Group Facebook Page now?" The caption is `bin/caption.py`
 (line 1 = edition.json "hook": short Amharic question or striking fact about story 1, never brand/date; neutral; no AI line).
 After yes read docs/POSTING.md (rules + one-call posting). Monday morning edition: also read docs/METRICS.md.
@@ -261,7 +261,7 @@ Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md
 9. For each package `bin/stills.sh "AMG <E> <date>.mp4" <scratch>/sheet.png` → Read the one sheet.
 10. SendUserFile (.mp4 + _script.txt) and ONE SendUserMessage with stories, picture types, doubts, caption, the post question.
     Stage hosting early: `bin/host.sh <E> <date> <package>.json` per package (prints the raw URL, checked 200, and records the picks in used_media.txt).
-**Posting (after yes; 1–2 calls):** docs/POSTING.md → one workbench cell with bin/post_all.py per package (E = "Morning-Local", then "Morning-International"; Local first), then one message with the links.
+**Posting (after yes; 2 cells per package):** docs/POSTING.md → per package (E = "Morning-Local", then "Morning-International"; Local first) one workbench cell with bin/post_all.py (Facebook + Instagram), then one cell with bin/tiktok_web.py (TikTok website, public), then one message with the links.
 **Clock (editor, 26 Dec 2026):** a session can run for hours between replies. Before every statement about time
 (the news window, "now", which edition is due, when the next run starts, any reply after a pause), run
 `TZ=Africa/Addis_Ababa date` in that same turn and use its output. Never infer the time from the task's fire time,

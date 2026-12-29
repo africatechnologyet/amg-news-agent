@@ -21,9 +21,5 @@ if cid:
         r, e2 = run_composio_tool("INSTAGRAM_GET_IG_MEDIA", {"ig_media_id": mid, "fields": "permalink"}); res["instagram"] = d(r).get("permalink", mid)
     else: res["instagram"] = "FAILED publish: %s (container %s — do not recreate before checking the profile)" % (e, cid)
 else: res["instagram"] = "FAILED container: %s" % e
-p = "/home/user/v.mp4"; open(p, "wb").write(requests.get(URL, timeout=120).content); up, err = upload_local_file(p)
-if err: res["tiktok"] = "FAILED staging: %s" % err
-else:
-    r, e = run_composio_tool("TIKTOK_UPLOAD_VIDEO", {"file_to_upload": {"name": "AMG_%s_%s.mp4" % (E, DT), "mimetype": "video/mp4", "s3key": up["s3key"]}, "publish": False})
-    res["tiktok"] = "inbox draft " + str(d(r).get("publish_id")) if not e else "FAILED: %s" % e
+res["tiktok"] = "next cell: bin/tiktok_web.py (TikTok website, public)"
 print(json.dumps(res, ensure_ascii=False))

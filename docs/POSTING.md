@@ -10,10 +10,9 @@ toolkit has no active connection, send him the COMPOSIO_MANAGE_CONNECTIONS link 
 3. Post each edition ONCE (one edition went out three times on 15 Dec and every copy did worse): check the Page's last post first.
    Facebook: FACEBOOK_CREATE_VIDEO_POST (page_id, file_url, title, description = caption). Instagram:
    INSTAGRAM_POST_IG_USER_MEDIA (media_type REELS, share_to_feed true, video_url, caption), then
-   INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH (max_wait_seconds 240). TikTok: public posting is refused (Composio's app is not
-   audited) — TIKTOK_UPLOAD_VIDEO with the file staged by upload_local_file in COMPOSIO_REMOTE_WORKBENCH, publish false;
-   it lands in his TikTok inbox to publish (Everyone, comments on). Tell him.
-4. Send all post links (FACEBOOK_GET_PAGE_VIDEOS permalink_url, INSTAGRAM_GET_IG_MEDIA permalink).
+   INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH (max_wait_seconds 240). TikTok (editor, 29 Dec 2026): PUBLIC post through the
+   TikTok website with bin/tiktok_web.py (see below). Never the TikTok API inbox any more (it doubled posts).
+4. Send all post links (FACEBOOK_GET_PAGE_VIDEOS permalink_url, INSTAGRAM_GET_IG_MEDIA permalink, TikTok video link).
 **Caption:** line 1 = a hook about the top story (short Amharic question or striking fact, e.g. "ቡድን ሰባት ስለ
 ኢትዮጵያ–ሱዳን ድንበር ምን አለ? 👇"), never the brand or date; neutral, claims attributed. Line 2 "የአፍሪካ ሚዲያ ግሩፕ ·
 <edition> · <date>". Then the story list, sources, image credits, "👉 ፎሎው ያድርጉ · ለወዳጆችዎ ሼር ያድርጉ" and #Ethiopia
@@ -30,7 +29,24 @@ on the media branch. After yes, ONE COMPOSIO_REMOTE_WORKBENCH cell:
 ```python
 E, DT = "Evening", "2026-12-25"; import requests; exec(requests.get("https://raw.githubusercontent.com/africatechnologyet/amg-news-agent/main/bin/post_all.py").text)
 ```
-It checks the last FB post (no duplicate), posts FB, creates + publishes the IG reel, stages the TikTok inbox draft and
-prints only {facebook, instagram, tiktok} links/status. On a FAILED line, fix that platform alone; never rerun the whole
-cell (Facebook and Instagram would post twice). TikTok public direct post is refused for Composio's unaudited app
-(`unaudited_client_can_only_post_to_private_accounts`, tested 25 Dec 2026): inbox only, the editor publishes in the app.
+It checks the last FB post (no duplicate), posts FB, creates + publishes the IG reel and prints only {facebook,
+instagram} links/status. On a FAILED line, fix that platform alone; never rerun the whole cell (Facebook and Instagram
+would post twice).
+
+## TikTok through the website (editor, 29 Dec 2026)
+The TikTok API refuses public posts from Composio's unaudited app (`unaudited_client_can_only_post_to_private_accounts`,
+tested 25 and 29 Dec 2026). So TikTok is posted on tiktok.com/tiktokstudio/upload from a Browser Use cloud browser
+(Composio instant account, free) whose saved profile holds the editor's TikTok login. The profile id is in the scheduled
+task's prompt as TT_PROFILE — never write it into this public repo. Then, in its OWN workbench cell (it uses await):
+```python
+E, DT = "Morning-Local", "2026-12-29"; TT_PROFILE = "<from the task prompt>"; import requests
+exec(requests.get("https://raw.githubusercontent.com/africatechnologyet/amg-news-agent/main/bin/tiktok_web.py").text)
+print(await tiktok_web(E, DT, TT_PROFILE))
+```
+- `{"tiktok": "<link>"}` = posted, Everyone, comments on, full caption. It skips a package whose hook is already in
+  TikTok Studio's post list. TikTok shows "Content under review" for a few minutes; that is normal.
+- `{"login": "<live link>"}` = the profile is signed out. Send the editor the link (it stays open 30 min): he signs in
+  himself, QR code easiest (app → Profile → ☰ → My QR code → scan icon, then Confirm on the phone). Never ask for or
+  accept his password. After he replies "done", run the same cell again (it reuses that browser).
+- On any FAILED line, do not post again blindly: open TikTok Studio's post list first (a post may have gone through).
+- `dry_run=True` only checks the login and posts nothing.
