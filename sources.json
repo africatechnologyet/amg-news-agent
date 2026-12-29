@@ -1,0 +1,9 @@
+[
+  {
+    "id": "africa_feed",
+    "url": "https://example.com/rss.xml",
+    "max_articles": 10,
+    "max_images_per_page": 6,
+    "max_videos_per_page": 2
+  }
+]
