@@ -305,6 +305,16 @@ class HostRightsWarning(unittest.TestCase):
             self.assertEqual({i["reuse"] for i in items}, {status or "needs_permission"}); self.assertEqual({i["page_license_url"] for i in items}, {"https://o.com/terms"})
         self.assertIn("check that this covers Cy/Reuters", self.one({"reuse": "allowed", "creator": "Cy/Reuters"}))
 
+    @unittest.skipUnless(INGEST, "needs requests and beautifulsoup4")
+    def test_configured_sources_and_the_six_hour_job(self):
+        import source_ingest as si, tg
+        srcs, ids = si.load_sources(os.path.join(REPO, "sources.json"), []); urls = [s["url"] for s in srcs]
+        self.assertTrue({"aljazeera", "addis_standard"} <= ids)
+        self.assertEqual({si.TELEGRAM.match(u)[1] for u in urls if "t.me/" in u}, set(tg.CHANNELS))  # exactly the channels verified in tg.py
+        self.assertFalse([s["id"] for s in srcs if s.get("reuse")])  # nothing is cleared in advance: every item gets needs_permission
+        with open(os.path.join(REPO, ".github", "workflows", "ingest.yml"), encoding="utf-8") as f: job = f.read()
+        self.assertEqual(re.findall(r"^\s+path:\s*(.*)$", job, re.M), ["build/sources/manifest.json"]); self.assertEqual(job.count("upload-artifact@"), 1); self.assertIn("contents: read", job)
+
     def test_every_unresolved_status_only_warns(self):
         for st in ({"reuse": "needs_permission"}, {"reuse": "unknown"}, {"reuse": ""}, {"reuse": None}, {"reuse": "anything else"}, {}):
             err = self.one({**st, "article_url": "https://t.me/tikvahethiopia/1"}); self.assertIn("Publication continues", err); self.assertNotIn("Category: Approved", err); self.assertPosted(self.build)
