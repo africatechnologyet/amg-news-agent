@@ -260,7 +260,7 @@ Same rules as above; this only fixes HOW to run each step cheaply. Read AGENT.md
    Recommend 5–6 stories in phase 1; if the editor approves more, build them and give the length in the delivery message.
 9. For each package `bin/stills.sh "AMG <E> <date>.mp4" <scratch>/sheet.png` → Read the one sheet.
 10. SendUserFile (.mp4 + _script.txt) and ONE SendUserMessage with stories, picture types, doubts, caption, the post question.
-    Stage hosting early: `bin/host.sh <E> <date> <package>.json` per package (prints the raw URL, checked 200, and records the picks in used_media.txt).
+    Stage hosting early: `bin/host.sh <E> <date> <package>.json` per package (prints the raw URL, checked 200, and `BUILD=<id>`, which both posting cells need; records the picks in used_media.txt).
 **Posting (after yes; 2 cells per package):** docs/POSTING.md → per package (E = "Morning-Local", then "Morning-International"; Local first) one workbench cell with bin/post_all.py (Facebook + Instagram), then one cell with bin/tiktok_web.py (TikTok website, public), then one message with the links.
 **Clock (editor, 26 Dec 2026):** a session can run for hours between replies. Before every statement about time
 (the news window, "now", which edition is due, when the next run starts, any reply after a pause), run

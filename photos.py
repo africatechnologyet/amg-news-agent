@@ -20,6 +20,12 @@ def _get(url, tries=5):
             if k == tries - 1: raise
             time.sleep(4 * (k + 1))
 
+def commons_rights(md):
+    """Licence facts of a Commons file, exactly as its page states them (extmetadata)."""
+    v = lambda k: " ".join(re.sub(r"<[^>]+>", "", html.unescape(str((md.get(k) or {}).get("value", "")))).split())
+    return {"source": "Wikimedia Commons", "author": v("Artist"), "license": v("LicenseShortName"), "license_url": v("LicenseUrl"),
+            "credit_line": v("Attribution"), "attribution_required": v("AttributionRequired").lower() == "true", "restrictions": v("Restrictions")}
+
 def search(query, n=12, titles=None):
     q = {"action": "query", "format": "json", "prop": "imageinfo|categories", "iiprop": "url|extmetadata|size",
          "iiurlwidth": 1280, "cllimit": "max", "clshow": "!hidden"}
@@ -33,15 +39,16 @@ def search(query, n=12, titles=None):
         cats = " ".join(c["title"] for c in p.get("categories", []))
         if not lic.lower().startswith(OK_LIC) or PEOPLE.search(cats + " " + p["title"]): continue
         if ii.get("width", 0) < 800 or ii.get("width", 1) < ii.get("height", 1): continue  # landscape, decent size
-        artist = re.sub(r"<[^>]+>", "", html.unescape(md.get("Artist", {}).get("value", ""))).strip() or "Wikimedia Commons"
+        artist = commons_rights(md)["author"] or "Wikimedia Commons"
         out.append({"title": p["title"], "url": ii.get("thumburl") or ii["url"], "orig": ii.get("url"), "bytes": ii.get("size", 0), "page": ii.get("descriptionurl", ""),
-                    "credit": f"ፎቶ: {artist[:28]} · {lic}", "license": lic})
+                    "credit": f"ፎቶ: {artist} · {lic}", "license": lic,
+                    "rights": {**commons_rights(md), "id": p["title"], "title": p["title"][5:], "page": ii.get("descriptionurl", "")}})
     return out
 
 def _fetch(photo, dst_dir):
-    """photo: {"commons": "search words"} or {"file": "local path"} (+ optional "credit"). Returns (path, credit, page) or None."""
+    """photo: {"commons": "search words"} or {"file": "local path"} (+ optional "credit"). Returns (path, credit, page, rights) or None."""
     if photo.get("file"):
-        return (photo["file"], photo.get("credit", ""), "") if os.path.exists(photo["file"]) else None
+        return (photo["file"], photo.get("credit", ""), "", None) if os.path.exists(photo["file"]) else None
     if any(photo.get(k) for k in ("pixabay_photo", "pexels_photo", "unsplash", "flickr", "openverse")):  # free photos (stock.py)
         import stock
         c = stock.choose(photo, ("pixabay_photo", "pexels_photo", "unsplash", "flickr", "openverse"))
@@ -50,13 +57,13 @@ def _fetch(photo, dst_dir):
             except Exception: pass
         if not c: return None
         path = os.path.join(dst_dir, f"photo_{c['src']}_{c['id']}.jpg"); stock.download(c["url"], path)
-        return (path, photo.get("credit") or stock.credit_for(c, photo=True), c["page"]) if cv2.imread(path) is not None else None
+        return (path, photo.get("credit") or stock.credit_for(c, photo=True), c["page"], c["rights"]) if cv2.imread(path) is not None else None
     hits = search(None, titles=photo["commons_file"]) if photo.get("commons_file") else search(photo["commons"])
     for hit in hits:
         try:
             data = _get(hit["url"]); path = os.path.join(dst_dir, "photo_" + re.sub(r"\W+", "_", hit["title"])[:60] + ".jpg")
             open(path, "wb").write(data)
-            if cv2.imread(path) is not None: return path, photo.get("credit") or hit["credit"], hit["page"]
+            if cv2.imread(path) is not None: return path, photo.get("credit") or hit["credit"], hit["page"], hit["rights"]
         except Exception as e:
             print("photo download failed:", hit["title"], e)
     return None
@@ -87,19 +94,19 @@ def _cached(kind, spec, fn, *args):
     meta = os.path.join(MCACHE, key + ".json")
     if os.path.exists(meta):
         m = json.load(open(meta))
-        if os.path.exists(m["path"]): return m["path"], m["credit"], m["page"]
+        if os.path.exists(m["path"]): return m["path"], m["credit"], m["page"], m.get("rights")  # None for files cached before licences were kept
     got = fn(spec, *args)
     if got:
         keep = os.path.join(MCACHE, key + os.path.splitext(got[0])[1]); shutil.copy(got[0], keep)
-        json.dump({"path": keep, "credit": got[1], "page": got[2]}, open(meta, "w"))
+        json.dump({"path": keep, "credit": got[1], "page": got[2], "rights": got[3]}, open(meta, "w"))
     return got
 
 def _fetch_video(spec, dst_dir, seconds=12):
     """spec: {"commons_file": "File:….webm", "start": 0}, {"file": "path", "credit": "…"} or a stock source from stock.py
-    ({"pixabay"|"pexels"|"coverr"|"mixkit"|"commons_video"|"nasa": "search words", "pick": n | "id": X}). Returns (clip.mp4 560x315 15 fps, credit, page)."""
+    ({"pixabay"|"pexels"|"coverr"|"mixkit"|"commons_video"|"nasa": "search words", "pick": n | "id": X}). Returns (clip.mp4 560x315 15 fps, credit, page, rights)."""
     import subprocess
     if spec.get("file"):
-        src, credit, page = spec["file"], spec.get("credit", ""), ""
+        src, credit, page, rights = spec["file"], spec.get("credit", ""), "", None
         if not os.path.exists(src): return None
     elif any(spec.get(k) for k in ("pixabay", "pexels", "coverr", "mixkit", "commons_video", "nasa", "archive", "eu_av")):
         import stock  # all free stock video sources (stock.py), editor 20 Dec 2026
@@ -110,17 +117,17 @@ def _fetch_video(spec, dst_dir, seconds=12):
         src = os.path.join(dst_dir, f"{c['src']}_" + re.sub(r"\W+", "_", str(c["id"]))[:40] + os.path.splitext(url.split("?")[0])[1])
         stock.download(url, src)
         spec = {**spec, "start": spec.get("start", c.get("start", 0))}  # EU shots start inside a longer video
-        credit, page = spec.get("credit") or stock.credit_for(c), c.get("page", "")
+        credit, page = spec.get("credit") or stock.credit_for(c), c.get("page", ""); rights = stock.asset_rights(c)
     else:
         hits = search(None, titles=spec["commons_file"])
         if not hits or hits[0]["bytes"] > 200_000_000: return None
         h = hits[0]; src = os.path.join(dst_dir, "vsrc_" + re.sub(r"\W+", "_", h["title"])[:50] + os.path.splitext(h["orig"])[1])
-        open(src, "wb").write(_get(h["orig"])); credit, page = spec.get("credit") or "ቪዲዮ: " + h["credit"].split(": ", 1)[-1], h["page"]
+        open(src, "wb").write(_get(h["orig"])); credit, page = spec.get("credit") or "ቪዲዮ: " + h["credit"].split(": ", 1)[-1], h["page"]; rights = h["rights"]
     out = os.path.join(dst_dir, "vclip_" + re.sub(r"\W+", "_", os.path.basename(src))[:50] + ".mp4")
     vf = "scale=672:378:force_original_aspect_ratio=increase,crop=672:378,scale=960:540,fps=15"
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(spec.get("start", 0)), "-i", src, "-t", str(seconds), "-an", "-vf", vf,
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", out], check=True)
-    return out, credit, page
+    return out, credit, page, rights
 
 def load_clip(path):
     """All frames of a prepared clip (BGR 560x315), for looping inside the picture card."""

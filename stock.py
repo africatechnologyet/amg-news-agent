@@ -35,6 +35,25 @@ PHOTO_SOURCES = ("pixabay_photo", "pexels_photo", "commons", "unsplash", "flickr
 NAMES = {"unsplash": "Unsplash", "flickr": "Flickr", "openverse": "Openverse", "archive": "Internet Archive", "eu_av": "European Union", "pixabay": "Pixabay", "pexels": "Pexels", "coverr": "Coverr", "mixkit": "Mixkit", "commons_video": "Wikimedia Commons",
          "nasa": "NASA", "pixabay_photo": "Pixabay", "pexels_photo": "Pexels", "commons": "Wikimedia Commons"}
 
+# General site terms of providers that state no licence per file: recorded as "provider_terms", never as the file's licence (rights.py)
+TERMS = {"pixabay": ("Pixabay Content License", "https://pixabay.com/service/license-summary/"), "pexels": ("Pexels License", "https://www.pexels.com/license/"),
+         "unsplash": ("Unsplash License", "https://unsplash.com/license"), "coverr": ("Coverr License", "https://coverr.co/license"),
+         "mixkit": ("Mixkit License (Free or Restricted, per clip)", "https://mixkit.co/license/"),
+         "eu_av": ("EU Audiovisual Service terms, credit © European Union", "https://audiovisual.ec.europa.eu/en/copyrights")}
+def rights_for(c):
+    name, url = TERMS.get(c["src"].replace("_photo", ""), ("", ""))
+    return {"source": NAMES[c["src"]], "id": c["id"], "title": c.get("title", ""), "page": c.get("page", ""), "author": c.get("user", ""), "license": "", "license_url": "",
+            **({"provider_terms": name, "provider_terms_url": url} if name else {}), **(c.get("rights") or {})}
+
+def asset_rights(c):
+    """The pick's licence facts; for Mixkit also the licence its own page states (read once, when the clip is used)."""
+    r = c["rights"]
+    if c["src"] == "mixkit":
+        try: m = re.search(r'"license"\s*:\s*"(https://mixkit\.co/license/#video(\w+))"', _text(c["page"]))
+        except Exception as e: print(f"stock: mixkit licence not read ({e})"); m = None
+        if m: r = {**r, "license": f"Mixkit Stock Video {m[2]} License", "license_url": m[1], **({} if m[2] == "Free" else {"restrictions": f"Mixkit {m[2]} licence"})}
+    return r
+
 def _open(url, headers=None, timeout=40, tries=4):
     """GET with retry on rate limits / busy servers (editor, 27 Dec 2026: a Pixabay 429 forced a whole rebuild)."""
     import time, urllib.error
@@ -142,9 +161,9 @@ def _commons_video(q):
         ii = (pg.get("imageinfo") or [{}])[0]; md = ii.get("extmetadata", {})
         lic = html.unescape(md.get("LicenseShortName", {}).get("value", ""))
         if not lic.lower().startswith(OK_LIC) or ii.get("size", 0) > 200_000_000: continue
-        artist = re.sub(r"<[^>]+>", "", html.unescape(md.get("Artist", {}).get("value", ""))).strip() or "Wikimedia Commons"
+        artist = photos.commons_rights(md)["author"] or "Wikimedia Commons"
         out.append({"id": pg["title"], "title": pg["title"][5:], "thumb": ii.get("thumburl", ""), "url": ii.get("url"),
-                    "page": ii.get("descriptionurl", ""), "user": f"{artist[:20]} · {lic}", "dur": float(md.get("Duration", {}).get("value", 0) or 0)})
+                    "page": ii.get("descriptionurl", ""), "user": f"{artist} · {lic}", "rights": photos.commons_rights(md), "dur": float(md.get("Duration", {}).get("value", 0) or 0)})
     return out
 
 def _nasa(q):
@@ -160,7 +179,7 @@ def _nasa(q):
 def _commons_photo(q):
     import photos
     return [{"id": h["title"], "title": h["title"][5:], "thumb": h["url"], "url": h["url"], "page": h["page"],
-             "user": h["credit"].replace("ፎቶ: ", ""), "dur": 0} for h in photos.search(q)]
+             "user": h["credit"].replace("ፎቶ: ", ""), "rights": h["rights"], "dur": 0} for h in photos.search(q)]
 
 
 ARCHIVE_OK = re.compile(r"publicdomain|/licenses/by/|/licenses/by-sa/")  # no NC (non-commercial) or ND (no-derivatives)
@@ -178,10 +197,12 @@ def _archive(q):
     for d in docs[:20]:
         ident = d["identifier"]; who = d.get("creator") or "Internet Archive"
         who = (who[0] if isinstance(who, list) else str(who)).strip()
-        lic = "PD" if "publicdomain" in d["licenseurl"] else ("CC BY-SA" if "by-sa" in d["licenseurl"] else "CC BY")
+        m = re.search(r"/licenses/(by(?:-sa)?)/([\d.]+)(?:/([a-z]{2})\b)?", d["licenseurl"])  # full name: version and country
+        lic = " ".join(x for x in ("CC", m[1].upper(), m[2], (m[3] or "").upper()) if x) if m else "CC0 1.0" if "/zero/" in d["licenseurl"] else "Public domain"
         out.append({"id": ident, "title": str(d.get("title", ""))[:80] + (" [trusted]" if trusted(d) else ""),
                     "thumb": f"https://archive.org/services/img/{ident}", "url": f"https://archive.org/metadata/{ident}",
-                    "page": f"https://archive.org/details/{ident}", "user": f"{str(who)[:18]} · {lic}", "dur": 0})
+                    "page": f"https://archive.org/details/{ident}", "user": f"{who} · {lic}", "dur": 0,
+                    "rights": {"title": str(d.get("title", "")), "author": who, "license": lic, "license_url": d["licenseurl"], "uploader_claim": not trusted(d)}})
     return out
 
 EU_API = "https://8hwk2cyeyb.execute-api.eu-west-1.amazonaws.com/parrotfish-prod/media/search?"
@@ -213,7 +234,9 @@ def _unsplash(q):
              "url": r["urls"]["regular"], "page": r["links"]["html"], "user": r.get("user", {}).get("name", "Unsplash"), "dur": 0,
              "track": r["links"].get("download_location")} for r in d.get("results", [])]
 
-FLICKR_OK = {"4": "CC BY", "5": "CC BY-SA", "7": "No known restrictions", "9": "CC0", "10": "Public Domain"}
+FLICKR_OK = {"4": "CC BY 2.0", "5": "CC BY-SA 2.0", "7": "No known restrictions", "9": "CC0 1.0", "10": "Public Domain Mark 1.0"}
+FLICKR_URL = {"4": "https://creativecommons.org/licenses/by/2.0/", "5": "https://creativecommons.org/licenses/by-sa/2.0/", "7": "https://www.flickr.com/commons/usage/",
+              "9": "https://creativecommons.org/publicdomain/zero/1.0/", "10": "https://creativecommons.org/publicdomain/mark/1.0/"}
 def _flickr(q):
     """Flickr photos under licences that allow news use with credit. Needs FLICKR_API_KEY (free at flickr.com/services/apps/create)."""
     key = os.environ.get("FLICKR_API_KEY")
@@ -226,9 +249,13 @@ def _flickr(q):
         url = ph.get("url_l") or ph.get("url_c") or ph.get("url_m")
         if url: out.append({"id": ph["id"], "title": ph.get("title", ""), "thumb": ph.get("url_m", url), "url": url,
                             "page": f"https://www.flickr.com/photos/{ph['owner']}/{ph['id']}",
-                            "user": f"{ph.get('ownername', 'Flickr')[:18]} · {FLICKR_OK.get(str(ph.get('license')), '')}", "dur": 0})
+                            "user": f"{ph.get('ownername', 'Flickr')} · {FLICKR_OK.get(str(ph.get('license')), '')}", "dur": 0,
+                            "rights": {"author": ph.get("ownername", ""), "license": FLICKR_OK.get(str(ph.get("license")), ""), "license_url": FLICKR_URL.get(str(ph.get("license")), "")}})
     return out
 
+def _ov_licence(r):
+    k, v = str(r.get("license") or "").lower(), str(r.get("license_version") or "")
+    return f"{'CC0' if k == 'cc0' else 'Public Domain Mark' if k == 'pdm' else 'CC ' + k.upper()} {v}".strip() if k else ""
 def _openverse(q):
     """Openverse: Creative Commons images from Flickr, museums and others, commercial use + modification allowed.
     Works without a key but is rate-limited; OPENVERSE_TOKEN (free registration at api.openverse.org) lifts the limit."""
@@ -236,8 +263,9 @@ def _openverse(q):
     d = _json("https://api.openverse.org/v1/images/?" + urllib.parse.urlencode({"q": q, "license_type": "commercial,modification",
               "page_size": 20, "aspect_ratio": "wide", "mature": "false"}), {"Authorization": "Bearer " + tok} if tok else None)
     return [{"id": r["id"], "title": r.get("title") or "", "thumb": r.get("thumbnail") or r["url"], "url": r["url"],
-             "page": r.get("foreign_landing_url", ""), "user": f"{(r.get('creator') or r.get('source') or 'Openverse')[:18]} · "
-             f"CC {str(r.get('license', '')).upper()}", "dur": 0} for r in d.get("results", [])]
+             "page": r.get("foreign_landing_url", ""), "user": f"{r.get('creator') or r.get('source') or 'Openverse'} · {_ov_licence(r)}", "dur": 0,
+             "rights": {"author": r.get("creator") or "", "license": _ov_licence(r),
+                        "license_url": r.get("license_url") or "", "attribution": r.get("attribution") or ""}} for r in d.get("results", [])]
 
 SEARCH = {"unsplash": _unsplash, "flickr": _flickr, "openverse": _openverse, "archive": _archive, "eu_av": _eu_av, "pixabay": _pixabay, "pexels": _pexels, "coverr": _coverr, "mixkit": _mixkit, "commons_video": _commons_video, "nasa": _nasa,
           "pixabay_photo": lambda q: _pixabay(q, True), "pexels_photo": lambda q: _pexels(q, True), "commons": _commons_photo}
@@ -247,7 +275,7 @@ def search(src, q):
         res = SEARCH[src](q)
     except Exception as e:
         print(f"stock: {src} search failed ({e})"); return []
-    for r in res: r["src"] = src
+    for r in res: r["src"] = src; r["rights"] = rights_for(r)
     return res
 
 def choose(spec, sources):
@@ -276,12 +304,12 @@ def resolve_url(c):
     return mp4[0].replace("http://", "https://") if mp4 else None
 
 def credit_for(c, photo=False):
-    if c["src"] == "unsplash": return f"ፎቶ: {c['user'][:22]} · Unsplash"
+    if c["src"] == "unsplash": return f"ፎቶ: {c['user']} · Unsplash"
     if c["src"] in ("commons_video",): return "ቪዲዮ: " + c["user"]
     if c["src"] == "eu_av": return "ፋይል ቪዲዮ · © European Union"
     if c["src"] == "archive": return "ፋይል ቪዲዮ · " + c["user"] + " · Internet Archive"
     who = c.get("user") or NAMES[c["src"]]
-    who = who if who == NAMES[c["src"]] else f"{who[:18]} · {NAMES[c['src']]}"
+    who = who if who == NAMES[c["src"]] else f"{who} · {NAMES[c['src']]}"
     return ("ፎቶ: " if photo else "ምስል · ") + who
 
 def contact_sheet(cands, out_png):

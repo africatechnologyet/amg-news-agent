@@ -6,4 +6,5 @@ build*.log
 local.json
 international.json
 *_script.txt
+*_media.json
 build/

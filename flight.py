@@ -473,7 +473,10 @@ def scene(i):
     elif st.get("photo_path"): import photos; PIC = photos.to_card(st["photo_path"]); credit = st.get("photo_credit", st["cap"])
     if CLIP or PIC is not None:
         m = 20; s, c = R.surf(PW + 2 * m, PH + 52 + 2 * m + 8); _shadow(c, m, m, PW, PH + 52, 14); R.rrect(c, m, m, PW, PH + 52, 14); c.set_source_rgba(0.045, 0.06, 0.14, 0.52); c.fill(); sheen(c, m, m, PW, PH + 52, 14, 0.75); c.arc(m + 26, m + 26, 7, 0, 7); c.set_source_rgb(*R.RED); c.fill()
-        R.font(c, R.FS, 23); c.set_source_rgb(1, 1, 1); c.move_to(m + 46, m + 35); R.show(c, credit); pframe = R.to_np(s)
+        def width(t, size): R.font(c, R.FS, size); return R.tw(c, t)
+        fs, lines = R.credit_fit(width, credit, PW - 66); R.font(c, R.FS, fs); c.set_source_rgb(1, 1, 1)
+        for y, t in zip((35,) if len(lines) == 1 else (22, 43), lines): c.move_to(m + 46, m + y); R.show(c, t)
+        pframe = R.to_np(s)
     box = el_box(num[3] + (" · " + st["icons"]["note"] if st.get("icons", {}).get("note") else "")) if num else None; icons, ih = lay_icons(st["icons"]) if (num and st.get("icons")) else ([], 0)
     ncol = {"red": REDC, "yellow": YEL, "white": WHT, "green": (0.25, 0.85, 0.45), "blue": (0.45, 0.72, 1)}.get(st.get("num_color"), REDC if st.get("conflict") else YEL)
     def num_txt(p):
