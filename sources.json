@@ -12,5 +12,54 @@
     "max_articles": 10,
     "max_images_per_page": 6,
     "max_videos_per_page": 2
+  },
+  {
+    "id": "addis_standard_telegram",
+    "url": "https://t.me/AddisstandardEng",
+    "max_articles": 10,
+    "max_images_per_page": 6,
+    "max_videos_per_page": 2
+  },
+  {
+    "id": "fana_telegram",
+    "url": "https://t.me/fanatelevision",
+    "max_articles": 10,
+    "max_images_per_page": 6,
+    "max_videos_per_page": 2
+  },
+  {
+    "id": "the_reporter_telegram",
+    "url": "https://t.me/thereporterethiopia",
+    "max_articles": 10,
+    "max_images_per_page": 6,
+    "max_videos_per_page": 2
+  },
+  {
+    "id": "capital_telegram",
+    "url": "https://t.me/capitalethiopia",
+    "max_articles": 10,
+    "max_images_per_page": 6,
+    "max_videos_per_page": 2
+  },
+  {
+    "id": "addis_fortune_telegram",
+    "url": "https://t.me/addisfortune",
+    "max_articles": 10,
+    "max_images_per_page": 6,
+    "max_videos_per_page": 2
+  },
+  {
+    "id": "meseret_media_telegram",
+    "url": "https://t.me/meseretmedia",
+    "max_articles": 10,
+    "max_images_per_page": 6,
+    "max_videos_per_page": 2
+  },
+  {
+    "id": "tikvah_telegram",
+    "url": "https://t.me/tikvahethiopia",
+    "max_articles": 10,
+    "max_images_per_page": 6,
+    "max_videos_per_page": 2
   }
 ]
