@@ -1,0 +1,36 @@
+# Fetches source images/videos listed in sources.json, for the editor to review (see source_ingest.py for the reuse rules).
+name: Ingest source media
+on:
+  schedule:
+    - cron: "17 */6 * * *"  # every 6 hours (UTC); off the full hour, when GitHub delays scheduled runs most
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ingest
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install requests beautifulsoup4 yt-dlp
+          # yt-dlp needs ffmpeg to join separate video and audio streams
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg; }
+      - name: Fetch source media
+        run: python source_ingest.py
+      - name: Upload build/sources
+        if: ${{ !cancelled() }}  # keep the manifest and its error list when a fetch fails
+        uses: actions/upload-artifact@v7
+        with:
+          name: sources-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/sources/
+          if-no-files-found: warn
+          retention-days: 3
