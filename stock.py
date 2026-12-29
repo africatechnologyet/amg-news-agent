@@ -186,7 +186,7 @@ ARCHIVE_OK = re.compile(r"publicdomain|/licenses/by/|/licenses/by-sa/")  # no NC
 ARCHIVE_TRUSTED = {"prelinger", "fedflix", "usgovfilms", "nasa"}       # collections whose licence is reliable
 def _archive(q):
     """Internet Archive films under public-domain / CC BY / CC BY-SA. Uploaders sometimes mislabel TV news as free:
-    prefer the trusted collections (listed first) and never use a news broadcast or a talk show."""
+    the trusted collections come first, and the rights check warns that any other licence is only the uploader's claim."""
     p = urllib.parse.urlencode({"q": f"({q}) AND mediatype:movies AND licenseurl:*", "rows": 60, "output": "json",
                                 "fl[]": ["identifier", "title", "licenseurl", "creator", "collection"]}, doseq=True)
     docs = _json("https://archive.org/advancedsearch.php?" + p).get("response", {}).get("docs", [])
@@ -212,7 +212,10 @@ def _eu_av(q):
     d = _json(EU_API + urllib.parse.urlencode({"keywords": q, "mediaType": "VIDEOSHOT"}))
     out = []
     for it in d.get("items", []):
-        if (it.get("copyright") or {}).get("holders") or (it.get("embargo") or "").strip(): continue  # third-party rights / embargoed
+        if (it.get("embargo") or "").strip(): continue  # not released yet
+        own = (it.get("copyright") or {}).get("holders") or []  # third parties, e.g. a news agency: credited, and the rights check warns
+        own = ", ".join(dict.fromkeys(h["content"] for h in own if h.get("language") == "EN" and h.get("content") != "European Union")) if any(h.get("language") == "EN" for h in own) \
+            else ", ".join(dict.fromkeys(h.get("content") or "?" for h in own))
         files = {f["type"]: f["url"] for f in it.get("solrVideoFiles", [])}
         url = next((files[k] for k in ("H264_720", "HDMP4", "H264_1080", "H264_480", "LR") if files.get(k, "").split("?")[0].lower().endswith(".mp4")), None)
         if not url: continue
@@ -220,7 +223,7 @@ def _eu_av(q):
         summ = (it.get("summaries") or [{}])[0].get("content", "")
         out.append({"id": it["reference"], "title": f"{title} ({summ})"[:90], "thumb": files.get("THUMB", ""), "url": url,
                     "page": f"https://audiovisual.ec.europa.eu/en/video/{it.get('videoReference', '')}",
-                    "user": "European Union", "dur": it.get("duration") or 0, "start": it.get("shotStart") or 0})
+                    "user": own or "European Union", **({"rights": {"restrictions": "third-party rights: " + own}} if own else {}), "dur": it.get("duration") or 0, "start": it.get("shotStart") or 0})
     return out
 
 
@@ -306,7 +309,7 @@ def resolve_url(c):
 def credit_for(c, photo=False):
     if c["src"] == "unsplash": return f"ፎቶ: {c['user']} · Unsplash"
     if c["src"] in ("commons_video",): return "ቪዲዮ: " + c["user"]
-    if c["src"] == "eu_av": return "ፋይል ቪዲዮ · © European Union"
+    if c["src"] == "eu_av": return "ፋይል ቪዲዮ · " + ("© European Union" if c["user"] == "European Union" else f"© {c['user']} · EU AV Service")
     if c["src"] == "archive": return "ፋይል ቪዲዮ · " + c["user"] + " · Internet Archive"
     who = c.get("user") or NAMES[c["src"]]
     who = who if who == NAMES[c["src"]] else f"{who} · {NAMES[c['src']]}"

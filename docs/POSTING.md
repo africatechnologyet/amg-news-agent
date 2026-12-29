@@ -22,6 +22,12 @@ name the editor on screen unless he asks.
 posts/day in all), each with its own caption; post only the ones he picks.
 Facebook first (it reaches far more Ethiopians than Instagram). Once AMG has a Telegram channel, post there too.
 
+## Media rights before posting (editor, 29 Dec 2026)
+Photos and videos from any news outlet, agency or public Telegram channel may be in an edition (AGENT.md, Media sources and rights). Missing, unknown
+or `needs_permission` rights are warnings: they never stop bin/host.sh or the posting cells. When you ask the editor to post, include
+the MEDIA RIGHTS warnings bin/host.sh printed. A warning is not a permission, and a post going out does not make a file cleared.
+The build checks below (BUILD id, hashes, one post per edition) are separate and still stop a wrong or unfinished edition.
+
 ## One-call posting (25 Dec 2026)
 Two packages per edition (27 Dec 2026): run everything below once with E = "<Morning|Evening>-Local" and once with E = "<Morning|Evening>-International".
 `bin/host.sh <E> <date>` (phase 2) puts the IG video AND the caption (`bin/caption.py`, from edition.json + its "hook")

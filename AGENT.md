@@ -77,7 +77,8 @@ tg.py): Addis Standard, Fana, The Reporter, Meseret Media, Capital, Addis Fortun
 "ethiopianewsagency", "ebcworld", "voaamharic". To add a channel, check https://t.me/<name> (official title, tens of
 thousands of subscribers, posts today). ENA, EBC, PMO, MFA and BBC/VOA/DW Amharic have no verified channel: use their sites.
 A post is a lead: open its article and cite that; an official body's own post is its statement (pill "መግለጫ"). In the list
-give channel, shortened text and t.me link. Never download or embed posts' photos or videos.
+give channel, shortened text and t.me link. A post's photos and videos may be used like any outlet's (section 4, Media sources
+and rights): fetch them with source_ingest.py; credit the channel, and the original creator if the post names one.
 
 ## 3. Line-up — 5–6 stories (about 60–75 s), in this order
 1–2. The biggest political/conflict stories, priority northern Ethiopia (Tigray, Amhara, Afar, Eritrea border). Lead
@@ -115,7 +116,7 @@ nothing more.
 
 ### 3c. Quote cards
 A story built on an official's post or statement gets `"quote": {"platform": "X", "name": "…", "handle": "@…", "text":
-"<≤ ~25 words>", "footer": "ፖስት በX · <date>"}`; it replaces the picture. Never screenshots, profile photos or agency photos.
+"<≤ ~25 words>", "footer": "ፖስት በX · <date>"}`; it replaces the picture. Never screenshots or profile photos.
 
 ## 4. edition.json (schema = edition_example.json)
 Top level: `edition` ("morning"|"evening"), `date_iso` (Addis date), `region_label` ("ከኢትዮጵያ"), `intro_map` [lon, lat,
@@ -145,34 +146,42 @@ Each story:
 | link | optional [lon, lat, "label", "sub"]: second pin + curved line |
 | global, pins | optional: worldwide story on the 3D globe, [[lon, lat], …] hotspots |
 | people | optional ≤ 4 {"name","role","status": attending/video/down/denied}: name cards, never photos |
-| video | clip in the picture card (muted loop ~12 s): {"<source>": "search words", "id": <id>} from stock.py, {"commons_file": "File:….webm"}, or {"file": "path", "credit": "…", "start": s} for footage AMG owns |
-| photo | {"commons_file": "File:….jpg"}, {"<pixabay_photo\|pexels_photo\|unsplash\|flickr\|openverse>": "…", "id": …} or {"file": "path", "credit": "…"}; also set as backup to a clip |
+| video | clip in the picture card (muted loop ~12 s): {"<source>": "search words", "id": <id>} from stock.py, {"commons_file": "File:….webm"}, or {"file": "path", "credit": "…", "start": s} for any outlet's, agency's, Telegram or AMG clip |
+| photo | {"commons_file": "File:….jpg"}, {"<pixabay_photo\|pexels_photo\|unsplash\|flickr\|openverse>": "…", "id": …} or {"file": "path", "credit": "…"} (any outlet's, agency's, Telegram or AMG photo); also set as backup to a clip |
 | flag | optional pin flag id (default first `hi`) |
 | conflict | true for security/fighting/build-ups/casualties |
 | narration | 1–2 sentences, 15–25 words, numbers in Amharic words |
 
 **Pictures — order of choice (editor, 25 Dec 2026).** Each story walks down this list and stops at the first fit:
-1. **The real picture/video from the source** of this very event, only where reuse is allowed: the official body's own
-   release (PMO, MFA, ministries, regional governments, UN/AU/EU/IGAD media pages with reuse terms), CC/public-domain
-   files (Commons), or footage AMG owns or has written permission for → `{"file": "path", "credit": "<source>"}`.
-   Outlets' and agencies' photos/TV/YouTube (Reuters, AFP, AP, Addis Standard, Fana/EBC TV …) are NOT reused without
-   written permission (copyright strikes remove the reel); in the phase-1 list say "real footage exists at <outlet>" so the
-   editor can get permission. Never Telegram post media (2c).
+1. **The real picture/video from the source** of this very event, from any source: the official body's own release, any news
+   outlet or agency, public Telegram channels, Commons, or AMG's own footage → `{"file": "path", "credit": "<creator> · <outlet>"}`.
+   See "Media sources and rights" below.
 2. **A very appropriate video**: `bin/pics.sh` / stock.py — the real place or object first (Pixabay has real Addis Ababa,
    Commons real Ethiopian towns); a generic clip only if it shows exactly the subject (gold bars for a refinery, coffee
    beans for coffee exports). Not for conflict stories.
 3. **An appropriate photo** (`--photo`): the real place/object.
-   **Conflict stories** (editor, 25 Dec 2026): no stock video or photo at all — the map of the location (`"pic": "map"`),
-   or a quote card / AMG-owned footage. validate.py enforces this.
+   **Conflict stories** (editor, 25 Dec 2026): no stock video or photo at all — a real photo/clip of this very event as a
+   `"file"` (any outlet or Telegram), a quote card, or the map of the location (`"pic": "map"`). validate.py enforces this.
 4. **The map of the news location alone**: `"pic": "map"` (no picture card; the map, pin, headline and body carry the
    story). Use it whenever 1–3 give nothing fitting. The illustrated `pic` kinds only if the editor asks.
+**Media sources and rights (editor, 29 Dec 2026; replaces the earlier ban on outlets' and Telegram media).**
+- All news outlets and media agencies are allowed as media sources: Reuters, AFP, AP, BBC, Al Jazeera, Addis Standard, Fana,
+  EBC and every other Ethiopian, African or international outlet, and all public Telegram channels. No source is rejected for being that source.
+- Fetch with `python3 source_ingest.py`: sources.json takes a feed, article pages (`"pages"`), a channel
+  (`https://t.me/<channel>`) or one post (`https://t.me/<channel>/<number>`). Paste the manifest item's `"edition"` object into the story.
+- Allowed as a source does NOT mean cleared. Never call a file licensed, cleared or permitted, and never set `"reuse": "allowed"`
+  in sources.json or a story yourself: only the editor does, when AMG owns it, has written permission, or its licence permits the use.
+- Missing, unknown or `needs_permission` rights are warnings (bin/rights_check.py, printed by bin/host.sh). They never stop a build,
+  hosting or posting. Copy them into the delivery message, so the editor decides knowing them: an owner can still have a post removed.
+- Keep the original URLs, creator, caption, copyright and licence as found; credit the creator and the outlet, on screen and in
+  the caption. Never crop out, blur or cover a watermark or credit.
 **Never:** anything inappropriate or misleading (wrong country/city, foreign soldiers or flags, unrelated or "close
 enough" stock, graphic content, identifiable private people, people standing in for named officials), and never a
 repeated picture — not twice in one edition and not one used in an earlier edition (validate.py checks both against
 `editions/used_media.txt` on the media branch; bin/host.sh appends each edition's picks). When in doubt → map.
 Sources for 2–3: `python3 stock.py "words" DIR` (add `--photo` for photos, `--src a,b` to limit, `-n 4`). Video sources: pixabay,
-  pexels, coverr, mixkit, commons_video, nasa, archive (Internet Archive: PD/CC BY/BY-SA only, "[trusted]" first, never TV
-  news or talk shows), eu_av (EU Audiovisual Service, credit "© European Union", places/venues/aid work only). Photo
+  pexels, coverr, mixkit, commons_video, nasa, archive (Internet Archive: PD/CC BY/BY-SA only, "[trusted]" first; any
+  other licence there is only the uploader's claim), eu_av (EU Audiovisual Service, credit "© European Union", places/venues/aid work only). Photo
   sources: pixabay_photo, pexels_photo, commons, unsplash, flickr, openverse. Keys (PIXABAY, PEXELS, COVERR, UNSPLASH_ACCESS,
   FLICKR, OPENVERSE_TOKEN) are optional; a source without its key is skipped. LOOK at every contact sheet before choosing.
   Stock clips are labelled "ምስል · <source>", archive/EU clips "ፋይል ቪዲዮ".

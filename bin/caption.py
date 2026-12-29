@@ -23,7 +23,7 @@ for s in (rec or ed)["stories"]:
         r = s.get(k + "_rights") or {}
         if rights.needs_attribution(r) and rights.attribution(r) not in full: full.append(rights.attribution(r))
         for key, v in (s.get(k) or {}).items():
-            c = v and (s[k].get("credit") if key == "file" else CRED.get(key))
+            c = v and ((s[k].get("credit") or s.get(k + "_credit")) if key == "file" else CRED.get(key))
             if c and c not in creds: creds.append(c)
 out = [ed["hook"], f"የአፍሪካ ሚዲያ ግሩፕ · {'አመሻሽ' if ed['edition'] == 'evening' else 'ማለዳ'}{PKG.get(ed.get('package'), '')} · {d}", ""]
 out += [f"{NUM[i]} {s['l1']} {s['l2'].rstrip('።')}" for i, s in enumerate(ed["stories"])]

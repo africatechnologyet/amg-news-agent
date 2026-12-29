@@ -944,10 +944,10 @@ def scene_story(i, frames=None):
     s1 = fit_size(st['l1'], 78, 960); s2 = fit_size(st['l2'], 78, 960); sz = min(s1, s2)
     L1 = el_line(st['l1'], sz); L2 = el_line(st['l2'], sz, box=True)
     CLIP = None; MAPCARD = None
-    if st.get('video_path'):  # news video clip (free licence or editor's own), plays muted in the card
+    if st.get('video_path'):  # news video clip (any source; rights are checked by bin/rights_check.py), plays muted in the card
         import photos; CLIP = photos.load_clip(st['video_path'])
         E['pframe'] = el_picframe(st.get('video_credit', st['cap'])); PIC = None
-    elif st.get('photo_path'):  # real news picture (free licence, credited on the card)
+    elif st.get('photo_path'):  # real news picture (any source, credited on the card)
         import photos; PIC = photos.to_card(st['photo_path']); E['pframe'] = el_picframe(st.get('photo_credit', st['cap']))
     elif st.get('pic') == 'map':  # editor (25 Dec 2026): no picture/video -> map card under the headline, zooming from Africa to the location
         AFR_SPAN = 100.0; S_ = float(st['span']); S_END = S_ / 1.6

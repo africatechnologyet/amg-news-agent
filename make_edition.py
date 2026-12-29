@@ -53,7 +53,7 @@ def main(src, out):
                 got = photos.fetch(st["photo"], work)
                 if got:
                     st["photo_path"], st["photo_credit"], page, st["photo_rights"] = got
-                    if st.get("conflict"): st["photo_credit"] = "ፋይል ፎቶ · " + st["photo_credit"]  # place photo, not the event
+                    if st.get("conflict") and not st["photo"].get("file"): st["photo_credit"] = "ፋይል ፎቶ · " + st["photo_credit"]  # place photo, not the event
                     if page: ed.setdefault("source_urls", []).append(page)
                 else: print(f"WARNING: story {i+1}: no usable photo found, using the illustration")
             except Exception as e: print(f"WARNING: story {i+1}: photo failed ({e}), using the illustration")

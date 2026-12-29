@@ -6,10 +6,13 @@
 Writes build/sources/<id>/images, build/sources/<id>/videos and build/sources/manifest.json. Reruns keep files already there.
 sources.json: a list of {"id", "url" (RSS/Atom feed, or one article page) and/or "pages": [article URLs]}, optional
   max_articles (10), max_images_per_page (6), max_videos_per_page (2),
-  "reuse": "allowed" + "credit": only if AMG owns the footage, has written permission, or the licence permits reuse.
+  "credit" (default: the site's name), "reuse": "allowed" only if AMG owns the footage, has written permission, or the licence permits reuse.
+Any news outlet, agency or public Telegram channel can be a source. Telegram: "url": "https://t.me/<channel>" (newest posts) or a post
+  "https://t.me/<channel>/<number>" under "pages".
 Every manifest item has an "edition" object that can be pasted into a story: {"photo": {"file": …, "credit": …}} or {"video": …}.
-RIGHTS (AGENT.md, Pictures): outlets' photos and videos are NOT reused without written permission, so items are marked
-"needs_permission" unless the source says "reuse": "allowed". Nothing here is added to an edition automatically."""
+RIGHTS (AGENT.md, Media sources and rights): being fetched is not a permission. Items are marked "needs_permission" unless the source
+says "reuse": "allowed"; that is a warning before publishing (bin/rights_check.py), never a block. The original URLs and the creator,
+caption, copyright and licence link the page states are kept as found. Nothing here is added to an edition automatically."""
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, time, warnings
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +26,8 @@ except ImportError as e:
 try: import cv2  # installed by setup.sh; without it image sizes are not checked
 except ImportError: cv2 = None
 
+import tg
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 UA = {"User-Agent": "Mozilla/5.0 (compatible; rss-media-fetcher/1.0)"}
 MAX_PAGE, MAX_IMAGE, MIN_IMAGE, MIN_WIDTH = 10_000_000, 20_000_000, 8_000, 400
@@ -30,13 +35,15 @@ JUNK = re.compile(r"(?<![a-z])(logos?|icons?|avatar|sprite|pixel|badge|banner|pl
 VIDEO_EXT = re.compile(r"\.(mp4|webm|mov|m4v|m3u8)$", re.I)
 EMBED = re.compile(r"(youtube(-nocookie)?\.com/embed/|player\.vimeo\.com/video/|dailymotion\.com/embed/|geo\.dailymotion\.com/player|"
                    r"facebook\.com/plugins/video)", re.I)
-BLOCKED = re.compile(r"(^|\.)(t\.me|telegram\.org|telesco\.pe|cdn-telegram\.org)$", re.I)  # AGENT.md 2c: never Telegram media
+TELEGRAM = re.compile(r"https?://(?:www\.)?(?:t|telegram)\.me/(?:s/)?([A-Za-z]\w{3,})(?:/(\d+))?/?(?:[?#].*)?$")  # a public channel, or one post
+CREATOR = re.compile(r"\[\s*(?:(?:file(?: photo)?|photo|image|video|source)\s*:)?\s*([^\[\]]*?/[^\[\]]+?)\s*\]\s*$|"  # "… [File: Name/AFP]"
+                     r"(?:^|[.!?|\[(–—-]\s*)(?:photo(?:graph)?|image|picture|video|credit|source|ፎቶ|ምስል)\s*(?:credit)?\s*(?::|፡|፦|\bby\s)\s*([^\[\]()|]{2,80}?)\s*[\])]?\s*$", re.I)
 
 def web_url(u, base=""):
-    """Absolute http(s) URL, or None for anything else (data:, file:, Telegram …)."""
+    """Absolute http(s) URL, or None for anything else (data:, file: …)."""
     try:
         u = urljoin(base, (u or "").strip()); p = urlparse(u)
-        return u if p.scheme in ("http", "https") and p.hostname and not BLOCKED.search(p.hostname) else None
+        return u if p.scheme in ("http", "https") and p.hostname else None
     except ValueError: return None
 
 def get(url, limit, tries=3):
@@ -72,6 +79,9 @@ def parse_feed(data, base):
                 href, rel = e.get("href"), e.get("rel", "alternate")
                 if rel == "alternate" and not a["url"]: a["url"] = web_url(href or txt, base)
             elif n == "title" and not media: a["title"] = a["title"] or txt
+            elif media and n == "credit": a["creator"] = a.get("creator") or txt
+            elif n == "copyright" or (n == "rights" and txt): a["copyright"] = a.get("copyright") or txt
+            elif n == "creator": a["article_author"] = a.get("article_author") or txt  # dc:creator = who wrote the article
             elif n in ("pubdate", "published", "updated", "date"): a["published"] = a["published"] or txt
             if n == "enclosure" or (media and n in ("content", "thumbnail")) or (n == "link" and e.get("rel") == "enclosure"):
                 u = web_url(e.get("url") or e.get("href"), base); kind = (e.get("type") or e.get("medium") or "").lower()
@@ -106,6 +116,36 @@ def parse_page(markup, base):
     clean = lambda us: list(dict.fromkeys(u for u in (web_url(x, base) for x in us if x) if u))
     return [u for u in clean(images) if not JUNK.search(urlparse(u).path)], clean(videos), title
 
+file_name = lambda u: urlparse(u or "").path.rsplit("/", 1)[-1]
+def page_facts(markup, base=""):
+    """What an article page itself states: ({article_author, copyright, page_license_url}, {picture file name: its caption})."""
+    s = BeautifulSoup(markup, "html.parser")
+    meta = lambda *names: next((m["content"].strip() for m in s.find_all("meta") if (m.get("name") or m.get("property") or "").lower() in names and m.get("content")), "")
+    lic = s.find(["a", "link"], rel="license"); caps = {}
+    for f in s.find_all("figure"):
+        c = f.find("figcaption"); text = c.get_text(" ", strip=True) if c else ""
+        for im in f.find_all("img") if text else []:
+            for u in [im.get("src"), im.get("data-src")] + (im.get("srcset") or "").replace(",", " ").split():
+                if file_name(u): caps[file_name(u)] = text if caps.get(file_name(u), text) == text else ""  # one name, two captions: unclear, so none
+    return {"article_author": meta("author", "article:author"), "copyright": meta("copyright", "dc.rights", "dcterms.rights"), "page_license_url": web_url(lic.get("href"), base) or "" if lic and lic.get("href") else ""}, caps
+
+def creator_in(caption):
+    """The photographer/agency named at the end of a caption, e.g. "… [File: Name/AFP]" or "… Photo: Name"; "" if none is stated."""
+    m = CREATOR.search(caption or ""); who = (m[1] or m[2]).strip() if m else ""
+    return who if re.search(r"[A-Z]|[^\W\d_a-z]", who) else ""  # a name, not "he/she" or "2024/25"
+
+def telegram_posts(url):
+    """Posts with pictures or clips of a public channel (newest first), or the one post the link names, in parse_feed's form."""
+    ch, pid = TELEGRAM.match(url).groups()
+    data, _ = get(f"https://t.me/s/{ch}" + (f"?before={int(pid) + 1}" if pid else ""), MAX_PAGE)
+    posts = [p for p in tg.parse(data.decode("utf-8", "replace")) if (p["images"] or p["videos"]) and (not pid or p["post"].split("/")[-1] == pid)]
+    if b"tgme_widget_message" not in data: raise ValueError("no public Telegram posts at this address")
+    if pid and not posts: raise ValueError("Telegram post not found, or it has no photo or video")
+    # Telegram's file links change on every visit: files are named after the post, so a rerun finds them again
+    return [{"url": "https://t.me/" + p["post"], "title": tg.headline(p["text"]), "published": p["time"].isoformat(), "images": p["images"], "videos": p["videos"],
+             "names": {u: f"{p['post']} {k} {n}" for k in ("images", "videos") for n, u in enumerate(p[k])}, "telegram": f"@{ch}",
+             **({"forwarded_from": p["forwarded_from"]} if p["forwarded_from"] else {})} for p in reversed(posts)]
+
 def image_ext(d):
     """Extension from the file's own first bytes; only types photos.py / OpenCV can open."""
     return ".jpg" if d[:3] == b"\xff\xd8\xff" else ".png" if d[:8] == b"\x89PNG\r\n\x1a\n" else ".webp" if d[:4] == b"RIFF" and d[8:12] == b"WEBP" else None
@@ -113,8 +153,8 @@ def image_ext(d):
 def existing(folder, key):
     return next((os.path.join(folder, f) for f in sorted(os.listdir(folder)) if re.fullmatch(key + r"\.(jpg|png|webp|mp4|webm|mov|m4v|mkv)", f)), None)
 
-def save_image(url, folder):
-    key = hashlib.sha1(url.encode()).hexdigest()[:16]; path = existing(folder, key)
+def save_image(url, folder, name=None):
+    key = hashlib.sha1((name or url).encode()).hexdigest()[:16]; path = existing(folder, key)
     if not path:
         data, _ = get(url, MAX_IMAGE); ext = image_ext(data)
         if not ext or len(data) < MIN_IMAGE: raise ValueError("not a usable JPEG/PNG/WebP picture")
@@ -133,8 +173,8 @@ def ytdlp():
     exe = shutil.which("yt-dlp")
     return ([[sys.executable, "-W", "ignore", "-m", "yt_dlp"]] if importlib.util.find_spec("yt_dlp") else []) + ([[exe]] if exe else [])
 
-def save_video(url, folder, deadline, referer):
-    key = hashlib.sha1(url.encode()).hexdigest()[:16]; path = existing(folder, key)
+def save_video(url, folder, deadline, referer, name=None):
+    key = hashlib.sha1((name or url).encode()).hexdigest()[:16]; path = existing(folder, key)
     if path: return path, {}
     args = ["--ignore-config", "--no-playlist", "--no-progress", "--no-warnings", "--max-filesize", "200M", "--socket-timeout", "20",
             "--retries", "2", "--match-filters", "!is_live", "-f", "bv*[height<=?720]+ba/b[height<=?720]/b", "--merge-output-format", "mp4",
@@ -159,21 +199,23 @@ def ingest(src, out, opts, deadline):
     articles, n_read = [], 0
     if src.get("url"):
         try:
-            data, final = get(src["url"], MAX_PAGE); feed = parse_feed(data, final)
+            if TELEGRAM.match(src["url"]): feed = telegram_posts(src["url"])
+            else: data, final = get(src["url"], MAX_PAGE); feed = parse_feed(data, final)
             if feed is None:
                 if re.search(rb"<(html|!doctype html)", data[:2000], re.I): feed = [{"url": src["url"]}]
                 else: raise ValueError("neither an RSS/Atom feed nor an HTML page")
             articles += feed[:src.get("max_articles", 10)]
         except Exception as e: fail(src["url"], e)
-    articles += [{"url": u} for u in src.get("pages", [])]
-    allowed = src.get("reuse") == "allowed"
+    for u in src.get("pages", []):
+        try: articles += telegram_posts(u) if TELEGRAM.match(u) else [{"url": u}]
+        except Exception as e: fail(u, e)
     for a in articles:
         if late(): fail(a.get("url"), "time limit reached, article skipped"); break
-        images, videos, title, url = list(a.get("images", [])), list(a.get("videos", [])), a.get("title", ""), a.get("url")
-        if url:
+        images, videos, title, url = list(a.get("images", [])), list(a.get("videos", [])), a.get("title", ""), a.get("url"); page, caps = {}, {}
+        if url and not a.get("telegram"):
             try:
                 data, final = get(url, MAX_PAGE); im, vi, t = parse_page(data, final)
-                images, videos, title = im + images, vi + videos, title or t; n_read += 1
+                images, videos, title = im + images, vi + videos, title or t; n_read += 1; page, caps = page_facts(data, final)
             except Exception as e: fail(url, e)
         else: n_read += 1
         for kind, urls, cap in (("image", images, src.get("max_images_per_page", 6)), ("video", videos, src.get("max_videos_per_page", 2))):
@@ -184,17 +226,26 @@ def ingest(src, out, opts, deadline):
                 if u in seen: continue
                 seen.add(u)
                 try:
-                    if kind == "image": path, extra = save_image(u, dirs[kind])
-                    else: path, extra = save_video(u, dirs[kind], deadline, url)
+                    if kind == "image": path, extra = save_image(u, dirs[kind], a.get("names", {}).get(u))
+                    else: path, extra = save_video(u, dirs[kind], deadline, url, a.get("names", {}).get(u))
                 except Exception as e: fail(u, e); continue
                 with open(path, "rb") as f: digest = hashlib.sha256(f.read()).hexdigest()
                 done += 1
-                if any(x["sha256"] == digest for x in items): continue  # same picture under another address
                 rel = os.path.relpath(path, HERE) if os.path.abspath(path).startswith(HERE + os.sep) else os.path.abspath(path)
-                credit = src.get("credit") or urlparse(url or u).hostname
+                caption = caps.get(file_name(u), "") if kind == "image" else ""
+                facts = {"creator": creator_in(caption) or (a.get("creator", "") if u in a.get("images", []) + a.get("videos", []) else ""), "caption": caption, "article_author": a.get("article_author") or page.get("article_author"),
+                         "copyright": a.get("copyright") or page.get("copyright"), "page_license_url": page.get("page_license_url"), "forwarded_from": a.get("forwarded_from")}
+                facts = {k: v for k, v in facts.items() if v}  # only what the source states
+                same = next((x for x in items if x["sha256"] == digest), None)
+                if same:  # same picture under another address: keep what this one adds
+                    for k, v in facts.items(): same.setdefault(k, v)
+                    continue
+                credit = src.get("credit") or (f"Telegram {a['telegram']}" if a.get("telegram") else urlparse(url or u).hostname)
+                who = facts.get("creator") or facts.get("forwarded_from")
+                if who and who not in credit: credit = f"{who} · {credit}"
                 items.append({"source_id": sid, "type": kind, "file": rel, "media_url": u, "article_url": url, "article_title": title,
-                              "published": a.get("published", ""), "bytes": os.path.getsize(path), "sha256": digest, **extra,
-                              "reuse": "allowed" if allowed else "needs_permission",
+                              "published": a.get("published", ""), "bytes": os.path.getsize(path), "sha256": digest, **extra, **facts,
+                              "reuse": src.get("reuse") or "needs_permission",
                               "edition": {"photo" if kind == "image" else "video": {"file": rel, "credit": credit}}})
         time.sleep(0.3)  # be polite to the site
     return {"id": sid, "url": src.get("url"), "articles_read": n_read, "errors": errors}, items
@@ -208,10 +259,10 @@ def load_sources(path, only):
         if not isinstance(sid, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", sid): raise ValueError(f"bad source id {sid!r} (letters, digits, _ and -)")
         if sid in ids: raise ValueError(f"source id {sid!r} is used twice")
         ids.add(sid); urls = ([s["url"]] if s.get("url") else []) + s.get("pages", [])
-        if not urls or not all(web_url(u) for u in urls): raise ValueError(f"{sid}: needs http(s) 'url' and/or 'pages' (no Telegram)")
+        if not urls or not all(web_url(u) for u in urls): raise ValueError(f"{sid}: needs http(s) 'url' and/or 'pages'")
         for k in ("max_articles", "max_images_per_page", "max_videos_per_page"):
             if not isinstance(s.get(k, 0), int) or s.get(k, 0) < 0: raise ValueError(f"{sid}: {k} must be a whole number, 0 or more")
-        if s.get("reuse") not in (None, "allowed", "needs_permission"): raise ValueError(f"{sid}: reuse must be 'allowed' or 'needs_permission'")
+        if s.get("reuse") not in (None, "allowed", "needs_permission", "unknown"): raise ValueError(f"{sid}: reuse must be 'allowed', 'needs_permission' or 'unknown'")
     if set(only) - ids: raise ValueError(f"unknown source {sorted(set(only) - ids)}")
     return [s for s in srcs if not only or s["id"] in only], ids
 
