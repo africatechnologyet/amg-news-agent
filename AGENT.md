@@ -178,6 +178,14 @@ Each story:
   creator as well when one is named, and still check the picture is the outlet's own (not a wire/agency photo it republished, e.g.
   "Reuters", "AFP" in its caption) — those need the agency's permission. Contact names and methods were not documented: never invent
   them. Add or remove an outlet only on the editor's word, with what is known.
+- **Citing is not republishing (editor, 30 Dec 2026).** Every outlet — Reuters, AP, AFP, Xinhua, Anadolu, EFE, BBC, CNN, Al Jazeera,
+  France 24, DW, Sky News, Euronews, NHK World, The Guardian, NYT, Washington Post, FT, WSJ, The Economist, The Independent, Politico,
+  Bloomberg, The Africa Report, Africanews, Daily Nation, The EastAfrican, Premium Times, Vanguard, News24, Mail & Guardian and any
+  other — may be read, cited and linked for facts, quotes and statements in research and narration. Never drop or delay a story
+  because of a media rights flag: the flag concerns only showing that outlet's own photo/video/graphic. Showing it needs an entry in
+  permissions.json (the nine outlets above), or a specific licence the editor names (e.g. an agency subscription), recorded there with
+  its real terms — never a blanket entry, never invented details. Without one, show the outlet's media only if the editor decides
+  so knowing the warning; otherwise use the next picture choice (cleared outlet, public domain/official release, stock, map).
 - Missing, unknown or `needs_permission` rights are warnings (bin/rights_check.py, printed by bin/host.sh). They never stop a build,
   hosting or posting. Copy them into the delivery message, so the editor decides knowing them: an owner can still have a post removed.
 - Keep the original URLs, creator, caption, copyright and licence as found; credit the creator and the outlet, on screen and in
