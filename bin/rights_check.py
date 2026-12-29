@@ -9,6 +9,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, ROOT)
 from rights import APPROVED, STOCK, ASK, UNKNOWN, shown, category, conditions, needs_attribution, attribution
 MISSING = "Missing rights status"
+FACTS = (("creator", "Creator"), ("forwarded_from", "Forwarded from"), ("caption", "Caption at the source"), ("article_author", "Article author"),
+         ("copyright", "Copyright notice"), ("page_license_url", "Licence link on the article page (may not cover this file)"), ("media_url", "Original file"))  # as stated by the source
 IG_LIMIT = 2200  # Instagram refuses longer captions
 full = lambda p: os.path.realpath(os.path.join(ROOT, p))  # edition and manifest paths are relative to the repo
 
@@ -47,8 +49,14 @@ def check(ed, items, caption=None):
                 i = known.get(full(m["file"]))
                 status = (i if i is not None else m).get("reuse") or MISSING  # the manifest wins over the story
                 i = i or {}; cat = {"allowed": APPROVED, "needs_permission": ASK}.get(status, UNKNOWN)
-                name, src, lines = os.path.basename(m["file"]), (m.get("credit"), i.get("source_id"), i.get("article_url") or i.get("media_url")), []
+                name, src = os.path.basename(m["file"]), (m.get("credit"), i.get("source_id"), i.get("article_url") or i.get("media_url"))
+                lines = [f"{label}: {i[k]}" for k, label in FACTS if i.get(k)] + [f"On-screen credit: {credit or 'none'}"]
                 why = [] if cat == APPROVED else ["no approval recorded"]
+                if cat != APPROVED and "//t.me/" in str(i.get("article_url")): why.append("posted on Telegram: the original creator may be someone else")
+                who = [i[k] for k in ("creator", "forwarded_from") if i.get(k)]
+                if cat == APPROVED and who: why.append("the source is approved: check that this covers " + ", ".join(who))
+                if any(x not in credit for x in who): why.append("on-screen credit lacks " + ", ".join(x for x in who if x not in credit))
+                if not credit: why.append("no on-screen credit")
             else:
                 r = s.get(kind + "_rights") or {}; key = next((k for k in m if k not in ("id", "pick", "start", "credit")), "stock")
                 name = f"{key} {r.get('id') or m.get('id') or m[key]}"; src = (r.get("source") or key, r.get("page")); status = None

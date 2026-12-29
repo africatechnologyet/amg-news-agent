@@ -31,7 +31,11 @@ def parse(page):
         text = html.unescape(re.sub(r"<br\s*/?>", "\n", tx.group(1)) if tx else "")
         text = re.sub(r"<[^>]+>", "", text).strip()
         links = [html.unescape(u) for u in re.findall(r'href="(https?://(?!t\.me)[^"]+)"', tx.group(1) if tx else "")]
-        out.append({"post": m.group(1), "time": dt.datetime.fromisoformat(t.group(1)), "text": text, "links": links})
+        fwd = re.search(r'class="tgme_widget_message_forwarded_from_name[^>]*>(.*?)</(?:a|span)>', blk, re.S)
+        out.append({"post": m.group(1), "time": dt.datetime.fromisoformat(t.group(1)), "text": text, "links": links,
+                    "images": [html.unescape(u) for u in re.findall(r"class=\"tgme_widget_message_photo_wrap[^>]*?background-image:url\('([^']+)'\)", blk)],
+                    "videos": [html.unescape(u) for u in re.findall(r'<video[^>]*?\ssrc="([^"]+)"', blk)],
+                    "forwarded_from": html.unescape(re.sub(r"<[^>]+>", "", fwd.group(1))).strip() if fwd else ""})
     return out
 
 def channel_posts(ch, start, end, max_pages=6):
@@ -64,7 +68,7 @@ if __name__ == "__main__":
     if sys.argv[1] == "--post":
         for ref in sys.argv[2:]:
             p = full_post(ref)
-            print(f"### https://t.me/{ref}\n" + (f"{p['time'].astimezone(EAT):%d %b %H:%M} EAT\n{p['text']}\n" + "\n".join(p["links"]) if p else "not found") + "\n")
+            print(f"### https://t.me/{ref}\n" + (f"{p['time'].astimezone(EAT):%d %b %H:%M} EAT\n{p['text']}\n" + "\n".join(p["links"] + [f"media: {len(p['images'])} photos, {len(p['videos'])} videos (fetch with source_ingest.py)"] * bool(p["images"] or p["videos"])) if p else "not found") + "\n")
         sys.exit()
     z = lambda s: dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
     start = z(sys.argv[1]); end = z(sys.argv[2]) if len(sys.argv) > 2 else dt.datetime.now(dt.timezone.utc)

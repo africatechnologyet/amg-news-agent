@@ -3,7 +3,8 @@ Licence facts of a pick ("video_rights"/"photo_rights" in the build record), alw
   license, license_url       the licence of this very file ("" = not stated)
   provider_terms, ..._url    the provider's general site terms: NOT a verified licence of the file
   title, author, credit_line (wording the author asks for), page, source, id, restrictions, uploader_claim"""
-import re
+import json, os, re
+MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "build", "sources", "manifest.json")
 APPROVED, PD, CC, STOCK, ASK, UNKNOWN = "Approved", "Public domain", "Creative Commons", "Licensed stock", "Permission required", "Unknown"
 
 def shown(s):
@@ -13,6 +14,14 @@ def shown(s):
     return ["video"] if s.get("video_path") else ["photo"] if s.get("photo_path") else []
 
 SPELLED = {"noncommercial": "nc", "noderivatives": "nd", "noderivs": "nd", "sharealike": "sa"}
+def manifest_item(path):
+    """What source_ingest.py recorded about a fetched file (original URLs, creator, copyright, "reuse" status …), or None."""
+    root = os.path.dirname(os.path.abspath(__file__)); full = lambda p: os.path.realpath(os.path.join(root, p))
+    try:
+        with open(MANIFEST, encoding="utf-8") as f: items = json.load(f).get("items", [])
+    except (OSError, ValueError): return None
+    return next((i for i in items if i.get("file") and full(i["file"]) == full(path)), None)
+
 def _words(r): return [SPELLED.get(w, w) for w in re.sub(r"[-_\s]+", " ", str(r.get("license") or "").lower()).split()]
 def is_cc(r): return _words(r)[:2] == ["cc", "by"]
 

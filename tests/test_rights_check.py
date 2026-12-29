@@ -7,6 +7,7 @@ from contextlib import redirect_stdout
 from unittest import mock
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PIPELINE = all(importlib.util.find_spec(m) for m in ("numpy", "cv2")) and shutil.which("ffmpeg")
+INGEST = all(importlib.util.find_spec(m) for m in ("requests", "bs4"))
 SRC = "build/sources/test_src/"
 sys.path[:0] = [REPO, os.path.join(REPO, "bin")]
 import release, rights, rights_check as rc, stock
@@ -27,7 +28,7 @@ class HostRightsWarning(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.tmp, True)
         self.repo, self.origin, fake = (os.path.join(self.tmp, x) for x in ("repo", "origin.git", "fakebin"))
-        for f in ("bin/host.sh", "bin/caption.py", "bin/build.sh", "bin/rights_check.py", "rights.py", "release.py", "validate.py", "ethdate.py", "make_edition.py", "photos.py", "stock.py", "voice.py", "say_am.json"):
+        for f in ("bin/host.sh", "bin/caption.py", "bin/build.sh", "bin/rights_check.py", "rights.py", "release.py", "validate.py", "ethdate.py", "make_edition.py", "photos.py", "stock.py", "source_ingest.py", "tg.py", "voice.py", "say_am.json"):
             os.makedirs(os.path.dirname(os.path.join(self.repo, f)), exist_ok=True); shutil.copy(os.path.join(REPO, f), os.path.join(self.repo, f))
         os.makedirs(os.path.join(self.repo, "assets")); pkl = os.path.join(self.repo, "assets", "countries50.pkl")
         if PIPELINE: shutil.copy(os.path.join(REPO, "assets", "countries50.pkl"), pkl)
@@ -217,18 +218,102 @@ class HostRightsWarning(unittest.TestCase):
         self.dump("build/sources/manifest.json", {"items": items})
         m = lambda name: {"file": SRC + name, "credit": "Publisher of " + name}
         self.ed["stories"] = [self.story("Clip used", video=m("clip.mp4"), photo=m("backup.jpg")), self.story("Clip gone", video=m("gone.mp4"), photo=m("used.jpg")),
-                              self.story("Conflict map", photo=m("conflict.jpg"), conflict=True), self.story("Quote", photo=m("quoted.jpg"), quote={"name": "n", "text": "t"}),
+                              self.story("Conflict photo", photo=m("conflict.jpg"), conflict=True), self.story("Conflict stock", photo={"pixabay_photo": "tank", "id": 1}, conflict=True), self.story("Quote", photo=m("quoted.jpg"), quote={"name": "n", "text": "t"}),
                               self.story("People", photo=m("people.jpg"), people=[{"name": "n", "role": "r"}]), self.story("Approved", photo=m("ok.jpg")), self.story("No status", photo=m("nostatus.jpg"))]
         self.dump("local.json", self.ed)
         b = subprocess.run([sys.executable, "-c", BUILD], cwd=self.repo, env=self.env, capture_output=True, text=True, timeout=60)
         self.assertEqual(b.returncode, 0, b.stdout + b.stderr)
         err = self.publish()
-        self.assertIn("MEDIA RIGHTS - 3 file(s)", err)
+        self.assertIn("MEDIA RIGHTS - 4 file(s)", err); self.assertNotIn("pixabay", err)
         used = self.media("editions/used_media.txt").decode()
-        for name in status: self.assertEqual(name in used, name in ("clip.mp4", "used.jpg", "ok.jpg", "nostatus.jpg"), name)
-        for name, st in (("clip.mp4", "needs_permission"), ("used.jpg", "unknown"), ("nostatus.jpg", "Missing rights status")):
+        for name in status: self.assertEqual(name in used, name in ("clip.mp4", "used.jpg", "ok.jpg", "nostatus.jpg", "conflict.jpg"), name)
+        for name, st in (("clip.mp4", "needs_permission"), ("used.jpg", "unknown"), ("conflict.jpg", "needs_permission"), ("nostatus.jpg", "Missing rights status")):
             self.assertIn(f"{name}\n    Source: Publisher of {name} · test_src · https://example.com/{name}\n    Rights status: {st}\n", err)
-        for name in ("backup.jpg", "gone.mp4", "conflict.jpg", "quoted.jpg", "people.jpg", "ok.jpg"): self.assertNotIn(name, err)
+        for name in ("backup.jpg", "gone.mp4", "quoted.jpg", "people.jpg", "ok.jpg"): self.assertNotIn(name, err)
+
+    # --- any news outlet, agency or Telegram may be a source (editor, 29 Dec 2026)
+    @unittest.skipUnless(PIPELINE and INGEST, "needs numpy, opencv, ffmpeg, requests and beautifulsoup4")
+    def test_outlet_and_telegram_media_pass_the_whole_workflow(self):
+        """Canned outlet pages and a Telegram channel -> source_ingest -> validate/photos/make_edition -> host.sh -> both posting scripts."""
+        import cv2, numpy as np
+        spec = importlib.util.spec_from_file_location("ingest_copy", self.path("source_ingest.py")); si = importlib.util.module_from_spec(spec); spec.loader.exec_module(si)
+        pic = lambda n: cv2.imencode(".jpg", np.random.RandomState(n).randint(0, 255, (360, 640, 3), np.uint8))[1].tobytes()
+        outlets = {"reuters": "www.reuters.com", "afp": "www.afp.com", "ap": "apnews.com", "bbc": "www.bbc.com", "aljazeera": "www.aljazeera.com", "addis_standard": "addisstandard.com", "fana": "www.fanamc.com", "ebc": "www.ebc.et"}
+        web, srcs = {}, []
+        for n, (sid, host) in enumerate(outlets.items()):
+            srcs.append({"id": sid, "pages": [f"https://{host}/story"]}); web[f"https://{host}/lead.jpg"] = pic(n)
+            web[f"https://{host}/story"] = (f'<html><head><meta property="og:title" content="Story {sid}"><meta name="author" content="Writer {n}"><meta name="copyright" content="(c) {sid}"></head><body><article><figure>'
+                                            f'<img src="/lead.jpg" width="640"><figcaption>A street [File: Photographer {n}/{sid}]</figcaption></figure></article></body></html>').encode()
+        post = lambda k, body: (f'<div class="tgme_widget_message_wrap x"><div data-post="tikvahethiopia/{k}">{body}<div class="tgme_widget_message_text x">News {k}</div><time datetime="2026-12-29T0{k}:00:00+00:00"></time></div></div>')
+        web["https://t.me/s/tikvahethiopia"] = "".join([post(1, "text only"),
+            post(2, "<a class=\"tgme_widget_message_photo_wrap 1\" href=\"x\" style=\"width:800px;background-image:url('https://cdn4.telesco.pe/file/a?t=1&amp;u=2')\"></a>"),
+            post(3, '<span class="tgme_widget_message_forwarded_from_name">Eyewitness &amp; Co</span><video src="https://cdn4.telesco.pe/file/v.mp4?token=1" class="x"></video>')]).encode()
+        web["https://t.me/s/tikvahethiopia?before=3"] = web["https://t.me/s/tikvahethiopia"]; web["https://cdn4.telesco.pe/file/a?t=1&u=2"] = pic(99)
+        srcs.append({"id": "tikvah", "url": "https://t.me/tikvahethiopia"}); self.dump("sources.json", srcs)
+        def video(url, folder, deadline, referer, name=None):
+            f = os.path.join(folder, si.hashlib.sha1((name or url).encode()).hexdigest()[:16] + ".mp4")
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=640x360:d=1", "-pix_fmt", "yuv420p", f], check=True, timeout=30); return f, {}
+        with mock.patch.object(si, "get", lambda u, limit, tries=3: (web[u], u)), mock.patch.object(si, "save_video", video), mock.patch.object(si.time, "sleep"), \
+             mock.patch.object(sys, "argv", ["source_ingest.py"]), redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(si.main(), 0); si.main()  # a rerun adds nothing
+            self.assertEqual([p["url"] for p in si.telegram_posts("https://t.me/tikvahethiopia/2")], ["https://t.me/tikvahethiopia/2"])
+        self.assertNotIn("WARNING", said.getvalue()); items = release.load(self.path("build/sources/manifest.json"))["items"]
+        self.assertEqual(len(items), len(outlets) + 2); self.assertEqual({i["reuse"] for i in items}, {"needs_permission"})  # never cleared by itself
+        by = {i["source_id"] + i["type"]: i for i in items}
+        self.assertEqual({k: by["reutersimage"][k] for k in ("creator", "article_author", "copyright", "article_url", "media_url")},
+                         {"creator": "Photographer 0/reuters", "article_author": "Writer 0", "copyright": "(c) reuters", "article_url": "https://www.reuters.com/story", "media_url": "https://www.reuters.com/lead.jpg"})
+        self.assertEqual(by["tikvahvideo"]["edition"]["video"]["credit"], "Eyewitness & Co · Telegram @tikvahethiopia")
+        del by["bbcimage"]["reuse"]; by["ebcimage"]["reuse"] = "unknown"; self.dump("build/sources/manifest.json", {"items": items})
+        self.ed["stories"] = [self.story(i["source_id"][:14], conflict=n % 2 == 0, **i["edition"]) for n, i in enumerate(items)]  # half are conflict stories
+        self.dump("local.json", self.ed)
+        b = subprocess.run([sys.executable, "-c", BUILD], cwd=self.repo, env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(b.returncode, 0, b.stdout + b.stderr); rec = release.load(self.path("AMG T 2026-12-29_media.json"))
+        for s, i in zip(rec["stories"], items):
+            k = "photo" if i["type"] == "image" else "video"
+            self.assertTrue(s.get(k + "_path"), i["source_id"]); self.assertEqual(s[k + "_credit"], i["edition"][k]["credit"]); self.assertNotIn("ፋይል ፎቶ", s[k + "_credit"])
+            self.assertEqual(s[k + "_rights"]["media_url"], i["media_url"]); self.assertIn(i["article_url"], rec["source_urls"])
+        err = self.publish(); self.assertIn(f"MEDIA RIGHTS - {len(items)} file(s) to check. Publication continues.", err)
+        for x in ("Rights status: needs_permission", "Rights status: unknown", "Rights status: Missing rights status", "Creator: Photographer 0/reuters", "Original file: https://www.reuters.com/lead.jpg",
+                  "Forwarded from: Eyewitness & Co", "the original creator may be someone else"): self.assertIn(x, err)
+        self.assertNotIn("Category: Approved", err); cap = self.media("editions/AMG_T_2026-12-29.txt").decode()
+        for i in items: self.assertIn((i["edition"].get("photo") or i["edition"].get("video"))["credit"], cap)
+        self.assertPosted(self.build)
+
+    @unittest.skipUnless(INGEST, "needs requests and beautifulsoup4")
+    def test_ingest_accepts_every_source_and_still_only_web_links(self):
+        import source_ingest as si
+        for u in ("https://www.reuters.com/a", "https://t.me/tikvahethiopia", "https://t.me/s/fanatelevision/12", "https://cdn4.telesco.pe/file/x.jpg"): self.assertEqual(si.web_url(u), u)
+        for u in ("file:///etc/passwd", "data:image/png;base64,x", "ftp://x/y", "javascript:x"): self.assertIsNone(si.web_url(u))
+        for text, who in (("A [File: Ann Bee/AFP]", "Ann Bee/AFP"), ("B (Photo: ENA)", "ENA"), ("Photo by Jane Doe", "Jane Doe"), ("ፎቶ፦ ኢዜአ", "ኢዜአ"), ("Season (2024/25)", ""), ("Voters (he/she)", ""), ("He painted a picture by the lake", ""), ("Protesters (and/or police)", ""), ("Crowd. Photo: Al Ain/Facebook", "Al Ain/Facebook"), ("No credit", "")): self.assertEqual(si.creator_in(text), who, text)
+
+    @unittest.skipUnless(INGEST, "needs requests and beautifulsoup4")
+    def test_ingest_never_invents_rights_or_creators(self):
+        import source_ingest as si
+        img = lambda n: b"\xff\xd8\xff" + bytes([n]) * 9000
+        fig = lambda src, cap: f'<figure><img src="{src}"><figcaption>{cap}</figcaption></figure>'
+        web = {"https://o.com/feed": b'<rss xmlns:media="http://search.yahoo.com/mrss/"><channel><item><title>T</title><link>https://o.com/a</link><media:content url="https://o.com/f.jpg" type="image/jpeg"/><media:credit>Feed Person</media:credit></item></channel></rss>',
+               "https://o.com/a": ('<article><a rel="license" href="/terms">x</a>' + fig("/1/p.jpg", "One [Ann/AFP]") + fig("/2/p.jpg", "Two [Bob/AP]") + fig("/c.jpg", "Three [File: Cy/Reuters]") + '<img src="/plain.jpg"></article>').encode(),
+               "https://o.com/f.jpg": img(1), "https://o.com/1/p.jpg": img(2), "https://o.com/2/p.jpg": img(3), "https://o.com/c.jpg": img(4), "https://o.com/plain.jpg": img(5)}
+        for status in (None, "unknown", "needs_permission", "allowed"):
+            src = {"id": "o", "url": "https://o.com/feed", **({"reuse": status} if status else {})}; f = os.path.join(self.tmp, "s.json")
+            with open(f, "w") as h: json.dump([src], h)
+            si.load_sources(f, [])
+            with mock.patch.object(si, "get", lambda u, limit, tries=3: (web[u], u)), mock.patch.object(si, "cv2", None), mock.patch.object(si.time, "sleep"):
+                rep, items = si.ingest(src, os.path.join(self.tmp, "out"), types.SimpleNamespace(no_videos=True), si.time.monotonic() + 60)
+            self.assertEqual(rep["errors"], []); by = {i["media_url"].split("o.com/")[1]: i for i in items}
+            self.assertEqual({k: i.get("creator") for k, i in by.items()}, {"f.jpg": "Feed Person", "1/p.jpg": None, "2/p.jpg": None, "c.jpg": "Cy/Reuters", "plain.jpg": None})
+            self.assertEqual({i["reuse"] for i in items}, {status or "needs_permission"}); self.assertEqual({i["page_license_url"] for i in items}, {"https://o.com/terms"})
+        self.assertIn("check that this covers Cy/Reuters", self.one({"reuse": "allowed", "creator": "Cy/Reuters"}))
+
+    def test_every_unresolved_status_only_warns(self):
+        for st in ({"reuse": "needs_permission"}, {"reuse": "unknown"}, {"reuse": ""}, {"reuse": None}, {"reuse": "anything else"}, {}):
+            err = self.one({**st, "article_url": "https://t.me/tikvahethiopia/1"}); self.assertIn("Publication continues", err); self.assertNotIn("Category: Approved", err); self.assertPosted(self.build)
+
+    def test_policy_documents_have_no_source_ban(self):
+        with open(os.path.join(REPO, "AGENT.md"), encoding="utf-8") as f: a = f.read()
+        with open(os.path.join(REPO, "docs", "POSTING.md"), encoding="utf-8") as f: d = f.read()
+        for x in ("are NOT reused", "Never Telegram post media", "Never download or embed posts", "agency photos"): self.assertNotIn(x, a)
+        self.assertIn("All news outlets and media agencies are allowed as media sources", a); self.assertIn("all public Telegram channels", a); self.assertIn("agency or public Telegram channel may be in an edition", d); self.assertIn("they never stop bin/host.sh", d)
 
     # --- a previous edition can never be posted after a failed rebuild
     def web(self, url, **k):
@@ -341,6 +426,12 @@ class CodeHygiene(unittest.TestCase):
         self.assertEqual(bad, []); self.assertEqual(len(stock.TERMS), 6)
 
 class Licences(unittest.TestCase):
+    def test_eu_clips_of_third_parties_are_kept_with_a_warning(self):
+        it = lambda n, who: {"reference": n, "copyright": {"holders": [{"language": "DE", "content": "x"}, {"language": "EN", "content": who}] if who else []}, "embargo": " ", "solrVideoFiles": [{"type": "HDMP4", "url": "https://x/a.mp4"}]}
+        with mock.patch.object(stock, "_json", return_value={"items": [it("1", None), it("2", "European Union"), it("3", "Reuters"), {**it("4", None), "embargo": "2027"}]}): c = stock.search("eu_av", "x")
+        self.assertEqual([stock.credit_for(x) for x in c], ["ፋይል ቪዲዮ · © European Union"] * 2 + ["ፋይል ቪዲዮ · © Reuters · EU AV Service"])
+        self.assertIn("third-party rights: Reuters", " ".join(rc.stock_item(c[2]["rights"], stock.credit_for(c[2]))[2]))
+
     def test_long_on_screen_credit_is_whole_and_readable(self):
         with open(os.path.join(REPO, "render.py"), encoding="utf-8") as f: s = f.read()
         ns = {}; i = s.index("def credit_fit("); exec(s[i:s.index("def spaced(", i)], ns); fit = ns["credit_fit"]

@@ -1,7 +1,9 @@
-"""News pictures from Wikimedia Commons (free licences only), with the credit line the licence requires.
-Never used for photos of identifiable people (public-figure photo rule): files in people/portrait categories are skipped."""
+"""News pictures: Wikimedia Commons (searches return free licences only; a file named by the editor may have any licence) and files
+fetched from any outlet, agency or public Telegram channel by source_ingest.py, with their credit line. Rights are warnings (bin/rights_check.py), not blocks.
+Commons is never used for photos of identifiable people (public-figure photo rule): files in people/portrait categories are skipped."""
 import json, os, re, urllib.parse, urllib.request, html
 import numpy as np, cv2
+from rights import manifest_item
 
 API = "https://commons.wikimedia.org/w/api.php"
 UA = {"User-Agent": "AMG-news-agent/1.0 (https://github.com/africatechnologyet/amg-news-agent)"}
@@ -37,11 +39,11 @@ def search(query, n=12, titles=None):
         ii = (p.get("imageinfo") or [{}])[0]; md = ii.get("extmetadata", {})
         lic = html.unescape(md.get("LicenseShortName", {}).get("value", ""))
         cats = " ".join(c["title"] for c in p.get("categories", []))
-        if not lic.lower().startswith(OK_LIC) or PEOPLE.search(cats + " " + p["title"]): continue
+        if not (titles or lic.lower().startswith(OK_LIC)) or PEOPLE.search(cats + " " + p["title"]): continue
         if ii.get("width", 0) < 800 or ii.get("width", 1) < ii.get("height", 1): continue  # landscape, decent size
         artist = commons_rights(md)["author"] or "Wikimedia Commons"
         out.append({"title": p["title"], "url": ii.get("thumburl") or ii["url"], "orig": ii.get("url"), "bytes": ii.get("size", 0), "page": ii.get("descriptionurl", ""),
-                    "credit": f"ፎቶ: {artist} · {lic}", "license": lic,
+                    "credit": f"ፎቶ: {artist}" + (f" · {lic}" if lic else ""), "license": lic,
                     "rights": {**commons_rights(md), "id": p["title"], "title": p["title"][5:], "page": ii.get("descriptionurl", "")}})
     return out
 
@@ -139,5 +141,12 @@ def load_clip(path):
     return fr
 
 
-def fetch(photo, dst_dir): return _cached("photo", photo, _fetch, dst_dir)
-def fetch_video(spec, dst_dir, seconds=12): return _cached("video", spec, _fetch_video, dst_dir, seconds)
+def _sourced(spec, got):
+    """A fetched file keeps its origin: article/post URL, creator and rights status, read fresh from the manifest (never from the cache)."""
+    i = manifest_item(spec["file"]) if got and spec.get("file") else None
+    if not i: return got
+    ed = i.get("edition") or {}; credit = (ed.get("photo") or ed.get("video") or {}).get("credit", "")
+    return got[0], got[1] or credit, i.get("article_url") or i.get("media_url") or "", {k: v for k, v in i.items() if k != "edition"}
+
+def fetch(photo, dst_dir): return _sourced(photo, _cached("photo", photo, _fetch, dst_dir))
+def fetch_video(spec, dst_dir, seconds=12): return _sourced(spec, _cached("video", spec, _fetch_video, dst_dir, seconds))

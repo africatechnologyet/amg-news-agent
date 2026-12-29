@@ -81,9 +81,11 @@ def check(ed):
     # conflict stories: no stock b-roll (TikTok bans old/unrelated footage shown as the current event)
     for i, s in enumerate(st, 1):
         if s.get("conflict") and not s.get("quote") and not s.get("people") and not (s.get("video") or {}).get("file"):
-            # editor (25 Dec 2026): conflict stories with no own footage show the map of the location
-            if s.get("video") or s.get("photo"): w.append(f"story {i}: conflict story - stock video/photo dropped, map shown")
-            s.pop("video", None); s.pop("photo", None); s["pic"] = "map"
+            # editor (25 Dec 2026): stock never stands in for a conflict; a real news photo/clip ("file", any outlet or Telegram) is shown
+            real = (s.get("photo") or {}).get("file")
+            if s.get("video") or (s.get("photo") and not real): w.append(f"story {i}: conflict story - stock video/photo dropped, {'news photo' if real else 'map'} shown")
+            s.pop("video", None)
+            if not real: s.pop("photo", None); s["pic"] = "map"
     # editor's rule (16 Dec 2026): every story shows a different picture - no repeated clip, photo or illustration
     import json as _j
     seen = {}
