@@ -1,7 +1,14 @@
 [
   {
-    "id": "africa_feed",
-    "url": "https://example.com/rss.xml",
+    "id": "aljazeera",
+    "url": "https://www.aljazeera.com/xml/rss/all.xml",
+    "max_articles": 10,
+    "max_images_per_page": 6,
+    "max_videos_per_page": 2
+  },
+  {
+    "id": "addis_standard",
+    "url": "https://addisstandard.com/feed/",
     "max_articles": 10,
     "max_images_per_page": 6,
     "max_videos_per_page": 2
