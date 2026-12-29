@@ -172,7 +172,7 @@ Each story:
 - Allowed as a source does NOT mean cleared. Never call a file licensed, cleared or permitted, and never set `"reuse": "allowed"`
   in sources.json or a story yourself: only the editor does, when AMG owns it, has written permission, or its licence permits the use.
 - **Permission register (editor, 30 Dec 2026): `permissions.json`.** AMG has permission to use content (photos, video, cartoons) from
-  Addis Fortune, Addis Standard, The Reporter, Capital, Tikvah-Ethiopia, Meseret Media, Wazema, Ethiopia Insight and Borkena in its
+  Addis Fortune, Addis Standard, The Reporter, Capital, Tikvah-Ethiopia, Meseret Media, Wazema, Ethiopia Insight, Borkena, Fana and EBC in its
   news editions, credited to the outlet ("ምስል · <outlet>"). Their media count as cleared: source_ingest.py marks them `"allowed"`
   and bin/rights_check.py does not flag them. Prefer a registered outlet's own picture of the event over stock or the map. Credit the
   creator as well when one is named, and still check the picture is the outlet's own (not a wire/agency photo it republished, e.g.
@@ -183,7 +183,7 @@ Each story:
   Bloomberg, The Africa Report, Africanews, Daily Nation, The EastAfrican, Premium Times, Vanguard, News24, Mail & Guardian and any
   other — may be read, cited and linked for facts, quotes and statements in research and narration. Never drop or delay a story
   because of a media rights flag: the flag concerns only showing that outlet's own photo/video/graphic. Showing it needs an entry in
-  permissions.json (the nine outlets above), or a specific licence the editor names (e.g. an agency subscription), recorded there with
+  permissions.json (the outlets above), or a specific licence the editor names (e.g. an agency subscription), recorded there with
   its real terms — never a blanket entry, never invented details. Without one, show the outlet's media only if the editor decides
   so knowing the warning; otherwise use the next picture choice (cleared outlet, public domain/official release, stock, map).
 - Missing, unknown or `needs_permission` rights are warnings (bin/rights_check.py, printed by bin/host.sh). They never stop a build,

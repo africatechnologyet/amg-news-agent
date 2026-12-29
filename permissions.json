@@ -168,6 +168,43 @@
    "method": null,
    "conditions": null,
    "note": "Authorization confirmed by AMG. Contact name and permission method not documented."
+  },
+  {
+   "id": "fana",
+   "name": "Fana Media Corporation",
+   "name_am": "ፋና",
+   "domains": [
+    "fanamc.com",
+    "fanabc.com"
+   ],
+   "telegram": [
+    "fanatelevision"
+   ],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · ፋና",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented. State media: still the least preferred news source (AGENT.md 2); label it on screen, e.g. 'ፋና (የመንግሥት ሚዲያ)'."
+  },
+  {
+   "id": "ebc",
+   "name": "Ethiopian Broadcasting Corporation (EBC)",
+   "name_am": "ኢቢሲ",
+   "domains": [
+    "ebc.et"
+   ],
+   "telegram": [],
+   "scope": "all content (photos, video, cartoons) in AMG news editions, credited to the outlet",
+   "credit": "ምስል · ኢቢሲ",
+   "confirmed_by": "AMG (editor Biruk Endale), in the editor's conversation with the agent",
+   "confirmed_on": "2026-12-30",
+   "contact": null,
+   "method": null,
+   "conditions": null,
+   "note": "Authorization confirmed by AMG. Contact name and permission method not documented. State media: still the least preferred news source (AGENT.md 2); label it on screen, e.g. 'ፋና (የመንግሥት ሚዲያ)'."
   }
  ]
 }
