@@ -17,3 +17,4 @@ video pixabay:382154
 video pixabay:45358
 video pixabay:49049
 video pixabay:79634
+video {"credit": "\u134b\u12ed\u120d \u126a\u12f2\u12ee \u00b7 \u12e8\u12a0\u121c\u122a\u12ab \u12cd\u132d \u1309\u12f3\u12ed \u121a\u1292\u1235\u1274\u122d (DVIDS)", "file": "/root/amg/footage/dvids_gedion.mp4", "start": 9}
