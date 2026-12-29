@@ -4,15 +4,17 @@ import sys, os, json, subprocess, shutil, datetime
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import voice, ethdate, validate
+import voice, ethdate, validate, release
 PKG_OPENERS = {"local": "የሀገር ውስጥ ዜናዎች", "international": "ዓለም አቀፍ ዜናዎች"}  # editor, 27 Dec 2026: two separate videos
 OPENERS = {"morning": "የኢትዮጵያ ማለዳ ዜናዎች", "evening": "የኢትዮጵያ አመሻሽ ዜናዎች"}  # editor, 19 Dec 2026
 
 def main(src, out):
+    record = os.path.splitext(out)[0] + "_media.json"  # the "finished build" record (release.py): gone until this build has succeeded
+    if os.path.exists(record): os.remove(record)
     work = os.environ.setdefault("AMG_WORK", "/tmp/amg_work")
     if os.path.exists(work): shutil.rmtree(work)
     os.makedirs(work)
-    ed = json.load(open(src))
+    ed = json.load(open(src)); build, source = release.new_id(), release.source_hash(ed)
     ed, warns = validate.check(ed)
     for wmsg in warns: print('WARNING:', wmsg)
     if "date_short" not in ed:
@@ -39,7 +41,7 @@ def main(src, out):
             try:
                 got = photos.fetch_video(st["video"], work)
                 if got:
-                    st["video_path"], st["video_credit"], page = got
+                    st["video_path"], st["video_credit"], page, st["video_rights"] = got
                     if any(st["video"].get(k) for k in ("pixabay", "pexels", "coverr", "mixkit", "nasa")) and not st["video_credit"].startswith("ምስል"):
                         st["video_credit"] = "ምስል · " + st["video_credit"].replace("ቪዲዮ: ", "")  # stock clip label (editor, 20 Dec 2026: "ምስል")
                     if page: ed.setdefault("source_urls", []).append(page)
@@ -50,7 +52,7 @@ def main(src, out):
             try:
                 got = photos.fetch(st["photo"], work)
                 if got:
-                    st["photo_path"], st["photo_credit"], page = got
+                    st["photo_path"], st["photo_credit"], page, st["photo_rights"] = got
                     if st.get("conflict"): st["photo_credit"] = "ፋይል ፎቶ · " + st["photo_credit"]  # place photo, not the event
                     if page: ed.setdefault("source_urls", []).append(page)
                 else: print(f"WARNING: story {i+1}: no usable photo found, using the illustration")
@@ -113,5 +115,6 @@ def main(src, out):
                                 "-movflags", "+faststart", cp], check=True)
                 print("CLIP", k, cp, round(d, 1), "s")
             t += d
+    release.finish(record, ed, build, source, ig)  # last step: what was really rendered + build id; bin/host.sh publishes nothing without it
 
 if __name__ == "__main__": main(sys.argv[1], sys.argv[2])

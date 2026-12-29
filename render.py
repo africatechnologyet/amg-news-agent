@@ -59,6 +59,18 @@ def show(c, t):
     for r, e in runs(t): _sel(c, face, size, e); c.show_text(r)
     _sel(c, face, size, False)
 
+def credit_fit(width, text, room, start=23, small=17, least=12):
+    """Font size and line(s) for an on-screen credit: one line down to `small`, then two lines, so a long author + licence stays whole
+    and readable. width(text, size) measures it. Below `least` nothing shrinks further (bin/rights_check.py warns about long credits)."""
+    for fs in range(start, small - 1, -1):
+        if width(text, fs) <= room: return fs, [text]
+    words = text.split(" ")
+    for fs in range(small, least - 1, -1):
+        k = max((i for i in range(1, len(words) + 1) if width(" ".join(words[:i]), fs) <= room), default=1)
+        lines = [" ".join(words[:k]), " ".join(words[k:])]
+        if width(lines[1], fs) <= room: break
+    return fs, [x for x in lines if x]
+
 def spaced(c, x, y, t, sp):
     for ch in t:
         c.move_to(x, y); show(c, ch); x += tw(c, ch) + (sp * 0.3 if iseth(ch) else sp)
@@ -671,12 +683,10 @@ def el_picframe(cap):
     s, c = surf(w + 12, h + 12)
     rrect(c, 4, 4, w + 4, h + 4, 18); glass_fill(c)
     c.set_source_rgba(1, 1, 1, 0.32); c.set_line_width(2); c.stroke()
-    fs_ = 18
-    while fs_ > 12:
-        font(c, FM, fs_)
-        if spaced_w(c, cap, 2) <= w - 110: break
-        fs_ -= 1
-    c.set_source_rgba(1, 1, 1, 0.8); spaced(c, 22, h - 8, cap, 2)
+    def width(t, size): font(c, FM, size); return spaced_w(c, t, 2)
+    fs_, lines = credit_fit(width, cap, w - 110, start=18, small=14); font(c, FM, fs_)
+    c.set_source_rgba(1, 1, 1, 0.8)
+    for y, t in zip((h - 8,) if len(lines) == 1 else (h - 25, h - 8), lines): spaced(c, 22, y, t, 2)
     c.set_source_rgb(*RED); c.rectangle(w - 70, h - 22, 56, 6); c.fill()
     return to_np(s)
 

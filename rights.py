@@ -1,0 +1,43 @@
+"""Licence rules shared by stock.py, bin/caption.py, bin/rights_check.py and bin/host.sh (standard library only).
+Licence facts of a pick ("video_rights"/"photo_rights" in the build record), always as the source states them, never shortened:
+  license, license_url       the licence of this very file ("" = not stated)
+  provider_terms, ..._url    the provider's general site terms: NOT a verified licence of the file
+  title, author, credit_line (wording the author asks for), page, source, id, restrictions, uploader_claim"""
+import re
+APPROVED, PD, CC, STOCK, ASK, UNKNOWN = "Approved", "Public domain", "Creative Commons", "Licensed stock", "Permission required", "Unknown"
+
+def shown(s):
+    """The one picture a rendered story shows, by the same order as render.py and flight.py: quote/people cards replace any
+    picture, then the clip, then the photo; otherwise the map or an illustration (no media file)."""
+    if s.get("quote") or s.get("people"): return []
+    return ["video"] if s.get("video_path") else ["photo"] if s.get("photo_path") else []
+
+SPELLED = {"noncommercial": "nc", "noderivatives": "nd", "noderivs": "nd", "sharealike": "sa"}
+def _words(r): return [SPELLED.get(w, w) for w in re.sub(r"[-_\s]+", " ", str(r.get("license") or "").lower()).split()]
+def is_cc(r): return _words(r)[:2] == ["cc", "by"]
+
+def category(r):
+    """From the file's own licence; without a recognised one: the provider's terms, else Unknown. Never "Approved"."""
+    words = _words(r)
+    if {"nc", "nd"} & set(words): return ASK  # AMG is commercial and crops/edits media
+    if {"cc0", "pdm", "pd"} & set(words) or words[:2] == ["public", "domain"]: return PD
+    if is_cc(r): return CC
+    return STOCK if r.get("provider_terms") else UNKNOWN
+
+def needs_attribution(r): return is_cc(r) or bool(r.get("attribution_required"))
+
+def conditions(r):
+    """What the licence asks for besides the credit; each one is a question for the editor, never settled here."""
+    words = _words(r) if is_cc(r) else []; out = []
+    if "nc" in words: out.append("NonCommercial: commercial reuse is not allowed; AMG needs the author's permission")
+    if "nd" in words: out.append("NoDerivatives: edited versions are not allowed, and AMG crops and edits pictures; the author's permission is needed")
+    if "sa" in words: out.append("ShareAlike: the credit alone is not enough; the edited picture, and possibly the whole video, must be offered "
+                                 "under the same licence. Editor to decide, or choose another picture")
+    return out
+
+def attribution(r):
+    """Full line for the post caption: title, author, licence + link, source page, and that the picture was edited."""
+    who = r.get("author") or ""; line = r.get("credit_line") or ""
+    who = line if line and who in line else " / ".join(x for x in (who, line) if x)
+    lic = (r.get("license") or "") + (f" ({r['license_url']})" if r.get("license_url") else "")
+    return " · ".join(x for x in (f'"{r["title"]}"' if r.get("title") else "", who, lic, r.get("page") or "", "የተስተካከለ (cropped/edited)") if x)

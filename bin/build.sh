@@ -7,5 +7,8 @@ J=${3:-edition.json}; L="build_$1.log"; export AMG_WORK="/tmp/amg_work_$1"
 if [ "${AMG_INGEST:-0}" = 1 ]; then
  ( cd "$(dirname "$0")/.." && python3 source_ingest.py --max-seconds "${AMG_INGEST_SECONDS:-120}" 2>&1 | tail -20 )
 fi
+# A rebuild first takes back the hosted earlier build and its record: if this build fails, the old edition cannot be posted by mistake.
+"$(dirname "$0")/host.sh" --withdraw "$1" "$2" || { echo "rc=1"; echo "BUILD NOT STARTED: the hosted earlier build could not be checked or withdrawn (network?)"; exit 1; }
+rm -f "$(dirname "$0")/../AMG $1 ${2}_media.json"
 cd "$(dirname "$0")/.." && timeout 590 python3 make_edition.py "$J" "AMG $1 $2.mp4" > "$L" 2>&1; echo "rc=$?"
 grep -iE "warning|error|^voice|espeak" "$L" | head -20; ls "AMG $1 $2"*.mp4 "AMG $1 $2_script.txt" 2>/dev/null | wc -l | sed 's/$/ output files/'

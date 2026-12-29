@@ -27,8 +27,11 @@ Two packages per edition (27 Dec 2026): run everything below once with E = "<Mor
 `bin/host.sh <E> <date>` (phase 2) puts the IG video AND the caption (`bin/caption.py`, from edition.json + its "hook")
 on the media branch. After yes, ONE COMPOSIO_REMOTE_WORKBENCH cell:
 ```python
-E, DT = "Evening", "2026-12-25"; import requests; exec(requests.get("https://raw.githubusercontent.com/africatechnologyet/amg-news-agent/main/bin/post_all.py").text)
+E, DT, BUILD = "Evening", "2026-12-25", "<BUILD= line of bin/host.sh>"; import requests; exec(requests.get("https://raw.githubusercontent.com/africatechnologyet/amg-news-agent/main/bin/post_all.py").text)
 ```
+BUILD is the id printed by the last successful `bin/host.sh` of this edition. "NOT POSTED: …" means that build is not the one hosted: a
+rebuild takes the earlier build back, so after a failed build or host.sh nothing can be posted until both succeed again. Never look for
+a way around it. Only "hook" may be edited after a build; any other change to the edition file needs a rebuild.
 It checks the last FB post (no duplicate), posts FB, creates + publishes the IG reel and prints only {facebook,
 instagram} links/status. On a FAILED line, fix that platform alone; never rerun the whole cell (Facebook and Instagram
 would post twice).
@@ -39,9 +42,9 @@ tested 25 and 29 Dec 2026). So TikTok is posted on tiktok.com/tiktokstudio/uploa
 (Composio instant account, free) whose saved profile holds the editor's TikTok login. The profile id is in the scheduled
 task's prompt as TT_PROFILE — never write it into this public repo. Then, in its OWN workbench cell (it uses await):
 ```python
-E, DT = "Morning-Local", "2026-12-29"; TT_PROFILE = "<from the task prompt>"; import requests
+E, DT, BUILD = "Morning-Local", "2026-12-29", "<BUILD= line of bin/host.sh>"; TT_PROFILE = "<from the task prompt>"; import requests
 exec(requests.get("https://raw.githubusercontent.com/africatechnologyet/amg-news-agent/main/bin/tiktok_web.py").text)
-print(await tiktok_web(E, DT, TT_PROFILE))
+print(await tiktok_web(E, DT, TT_PROFILE, BUILD))
 ```
 - `{"tiktok": "<link>"}` = posted, Everyone, comments on, full caption. It skips a package whose hook is already in
   TikTok Studio's post list. TikTok shows "Content under review" for a few minutes; that is normal.
