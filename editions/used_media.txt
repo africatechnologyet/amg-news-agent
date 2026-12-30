@@ -1,5 +1,9 @@
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u1295\u12f3\u122d\u12f5", "file": "/root/amg/footage/addis_standard/saudi_death_row_card.jpg", "page": "https://t.me/AddisstandardEng/24613", "reuse": "allowed"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u134e\u122d\u1279\u1295 (\u12ab\u122d\u1271\u1295)", "file": "/root/amg/footage/fortune/cartoon_60b.jpg", "reuse": "allowed"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "footage/morning1230/capital_sez.jpg"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12d8 \u122a\u1356\u122d\u1270\u122d", "file": "footage/morning1230/reporter_sidama.jpg"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u134b\u1293", "file": "footage/morning1230/fana_redwan.jpg"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u134b\u1293", "file": "footage/morning1230/fana_refugee_camp.jpg"}
 video mixkit:12479
 video mixkit:31024
 video mixkit:33003
@@ -11,6 +15,7 @@ video pixabay:165407
 video pixabay:182237
 video pixabay:200682
 video pixabay:202749
+video pixabay:204306
 video pixabay:20857
 video pixabay:291448
 video pixabay:31577
