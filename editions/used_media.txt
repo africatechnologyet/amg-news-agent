@@ -1,5 +1,8 @@
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u1295\u12f3\u122d\u12f5", "file": "/root/amg/footage/addis_standard/saudi_death_row_card.jpg", "page": "https://t.me/AddisstandardEng/24613", "reuse": "allowed"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u1295\u12f3\u122d\u12f5", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/9a62cdce7709eb06.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u134e\u122d\u1279\u1295 (\u12ab\u122d\u1271\u1295)", "file": "/root/amg/footage/fortune/cartoon_60b.jpg", "reuse": "allowed"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/9d5dc88a1bef4a1d.jpg"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/bfb5ea17c529a51f.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "footage/morning1230/capital_sez.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12d8 \u122a\u1356\u122d\u1270\u122d", "file": "footage/morning1230/reporter_sidama.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u134b\u1293", "file": "footage/morning1230/fana_redwan.jpg"}
@@ -25,4 +28,5 @@ video pixabay:382154
 video pixabay:45358
 video pixabay:49049
 video pixabay:79634
+video pixabay:89769
 video {"credit": "\u134b\u12ed\u120d \u126a\u12f2\u12ee \u00b7 \u12e8\u12a0\u121c\u122a\u12ab \u12cd\u132d \u1309\u12f3\u12ed \u121a\u1292\u1235\u1274\u122d (DVIDS)", "file": "/root/amg/footage/dvids_gedion.mp4", "start": 9}
