@@ -1,5 +1,7 @@
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u1295\u12f3\u122d\u12f5", "file": "/root/amg/footage/addis_standard/saudi_death_row_card.jpg", "page": "https://t.me/AddisstandardEng/24613", "reuse": "allowed"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u1295\u12f3\u122d\u12f5", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/491933f0fb0a56e5.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u1295\u12f3\u122d\u12f5", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/9a62cdce7709eb06.jpg"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u1295\u12f3\u122d\u12f5", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/f02d71f81fc3e262.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u134e\u122d\u1279\u1295 (\u12ab\u122d\u1271\u1295)", "file": "/root/amg/footage/fortune/cartoon_60b.jpg", "reuse": "allowed"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/9d5dc88a1bef4a1d.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/bfb5ea17c529a51f.jpg"}
