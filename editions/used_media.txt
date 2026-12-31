@@ -1,3 +1,5 @@
+photo pixabay_photo:2229019
+photo pixabay_photo:7881948
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u1295\u12f3\u122d\u12f5", "file": "/root/amg/footage/addis_standard/saudi_death_row_card.jpg", "page": "https://t.me/AddisstandardEng/24613", "reuse": "allowed"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u1295\u12f3\u122d\u12f5", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/491933f0fb0a56e5.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u1295\u12f3\u122d\u12f5", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/9a62cdce7709eb06.jpg"}
@@ -29,6 +31,7 @@ video pixabay:31577
 video pixabay:344231
 video pixabay:382154
 video pixabay:45358
+video pixabay:47170
 video pixabay:49049
 video pixabay:79634
 video pixabay:89769
