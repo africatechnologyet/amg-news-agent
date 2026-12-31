@@ -5,6 +5,7 @@ photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u1235\u1273\u129
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12a0\u12f2\u1235 \u134e\u122d\u1279\u1295 (\u12ab\u122d\u1271\u1295)", "file": "/root/amg/footage/fortune/cartoon_60b.jpg", "reuse": "allowed"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/9d5dc88a1bef4a1d.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/bfb5ea17c529a51f.jpg"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/fa0890bc-a2b8-58de-88fa-7bb0c828ba14/scratchpad/src/capital_tg/images/32eb208141bdb04d.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "footage/morning1230/capital_sez.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12d8 \u122a\u1356\u122d\u1270\u122d", "file": "footage/morning1230/reporter_sidama.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u134b\u1293", "file": "footage/morning1230/fana_redwan.jpg"}
