@@ -11,6 +11,8 @@ photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/29a5318c-c533-5695-ad96-a91e44d6567e/scratchpad/src/capital/images/3f90ce71662f5a3b.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/29a5318c-c533-5695-ad96-a91e44d6567e/scratchpad/src/capital/images/4e8b0d7c5d561164.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/29a5318c-c533-5695-ad96-a91e44d6567e/scratchpad/src/capital/images/fc1f74ac18fa745a.jpg"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/7aae7b35-dcc2-5889-89bc-f96fab204a04/scratchpad/src/capital_fx/images/7448d765fe570649.jpg"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/7aae7b35-dcc2-5889-89bc-f96fab204a04/scratchpad/src/capital_gold/images/125d20190b0c0bd2.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/9d5dc88a1bef4a1d.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/eb617f4d-6cd3-5fd6-9090-0a9fe1918b86/scratchpad/src/tg/images/bfb5ea17c529a51f.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "/tmp/claude-0/-home-claude-amg-news-agent/fa0890bc-a2b8-58de-88fa-7bb0c828ba14/scratchpad/src/capital_tg/images/32eb208141bdb04d.jpg"}
@@ -18,8 +20,10 @@ photo {"credit": "\u121d\u1235\u120d \u00b7 \u12ab\u1352\u1273\u120d", "file": "
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u12d8 \u122a\u1356\u122d\u1270\u122d", "file": "footage/morning1230/reporter_sidama.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u134b\u1293", "file": "/tmp/claude-0/-home-claude-amg-news-agent/29a5318c-c533-5695-ad96-a91e44d6567e/scratchpad/src/fana/images/5c4a79e75f840fba.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u134b\u1293", "file": "/tmp/claude-0/-home-claude-amg-news-agent/29a5318c-c533-5695-ad96-a91e44d6567e/scratchpad/src/fana/images/c1b4e10607bdead2.jpg"}
+photo {"credit": "\u121d\u1235\u120d \u00b7 \u134b\u1293", "file": "/tmp/claude-0/-home-claude-amg-news-agent/7aae7b35-dcc2-5889-89bc-f96fab204a04/scratchpad/src/fana_nebiat/images/63263a77f6354980.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u134b\u1293", "file": "footage/morning1230/fana_redwan.jpg"}
 photo {"credit": "\u121d\u1235\u120d \u00b7 \u134b\u1293", "file": "footage/morning1230/fana_refugee_camp.jpg"}
+photo {"credit": "\u12e8\u1353\u1275\u122d\u12eb\u122d\u12a9 \u1218\u120d\u12d5\u12ad\u1275 \u00b7 \u1272\u12ad\u126b\u1205 \u12a2\u1275\u12ee\u1335\u12eb", "file": "/tmp/claude-0/-home-claude-amg-news-agent/7aae7b35-dcc2-5889-89bc-f96fab204a04/scratchpad/src/tikvah_patriarch/images/bd4adf0cff674a48.jpg"}
 video mixkit:12479
 video mixkit:31024
 video mixkit:33003
